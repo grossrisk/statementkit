@@ -1,0 +1,23 @@
+Statement,Header,Account ID,Currency,Period,When Generated
+Statement,Data,Account ID,BBB0000002
+Statement,Data,Currency,USD
+Statement,Data,Period,"November 1, 2026 - November 30, 2026"
+Statement,Data,When Generated,"December 1, 2026, 04:02:11 EST"
+Realized & Unrealized Performance Summary,Header,Symbol,Realized S/T Profit,Realized S/T Loss,Realized L/T Profit,Realized L/T Loss,Realized Total,Unrealized S/T Profit,Unrealized S/T Loss,Unrealized L/T Profit,Unrealized L/T Loss,Unrealized Total,Asset Category,Currency
+Realized & Unrealized Performance Summary,Data,ACME,100,0,0,0,100,50,0,0,0,50,Stock,USD
+Realized & Unrealized Performance Summary,Data,ABC,200,0,0,0,200,0,0,0,0,0,Stock,USD
+Realized & Unrealized Performance Summary,Data,LOT,10,0,0,0,10,5,0,0,0,5,Stock,USD
+Realized & Unrealized Performance Summary,Data,ZZQ,7,0,0,0,7,0,0,0,0,0,Stock,USD
+Realized & Unrealized Performance Summary,Data,BAD,1,0,0,0,1,1,0,0,0,1,Stock,USD
+Realized & Unrealized Performance Summary,Data,FOO,0,0,0,0,0,25,0,0,0,25,Stock,USD
+Realized & Unrealized Performance Summary,Data,Total,318,0,0,0,318,81,0,0,0,81,Stock,USD
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stock,USD,ACME,10,1,90,900,95,950,50,
+Open Positions,Data,Lot,Stock,USD,ACME,4,1,92,368,95,380,12,
+Open Positions,Data,Lot,Stock,USD,LOT,7,1,20,140,21,147,7,
+Open Positions,Data,Summary,Stock,USD,ZZQ,0,1,10,0,10,0,0,
+Open Positions,Data,Summary,Stock,USD,BAD,N/A,1,1,1,1,1,0,
+Open Positions,Data,Summary,Stock,USD,FOO,5,1,40,200,45,225,25,
+Open Positions,Data,Totals,,USD,Total,999,1,,1609,,1607,92,
+Dividends,Header,Currency,Account,Symbol,Date,Description,Amount
+Dividends,Data,USD,BBB0000002,XYZ,20261110,CASH DIVIDEND,30

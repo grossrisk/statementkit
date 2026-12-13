@@ -202,7 +202,7 @@ and its Flex XML twin produce field-identical fragments).
 | `subaccount-ledger` | Change in NAV, Cash Report (per account) | `legs[]{account,series,metrics,excluded_rows}, notes` |
 | `subset-calendar` | Change in NAV (selected tickers) | `calendar, marks, non_usd_rows` |
 | `subset-ledger` | Change in NAV, Trades (selected tickers) | `roots[]{root,realized,commissions,dividends,borrow_fee,total,metrics}, subset_periods[]{period_from,period_to,total}, metrics, capital_bases[]{kind,k,return_annualized,volatility_annualized,cum_ratio}, grand_total, non_usd_rows, unattributed_rows, notes` |
-| `symbol-pnl` | Trades, Open Positions, Change in NAV | `snapshots, symbols[]{symbol,realized,delta_unrealized,dividends,borrow_fee,all_in}, total, notes` |
+| `symbol-pnl` | Trades, Open Positions, Change in NAV | `snapshots, symbols[]{symbol,realized,delta_unrealized,dividends,borrow_fee,all_in,is_open?}, total, notes` |
 | `tail-risk` | Change in NAV / stated returns | `frequency, points, from, to, skew, excess_kurtosis, tail_ratio, levels[]{alpha,var_hist_ratio,cvar_hist_ratio,var_norm_ratio,var_cf_ratio,var_amount,cvar_amount}` |
 | `ticker-map` | all ticker-bearing sections | `sections, vocabulary_symbols, notes` |
 | `trades` | Trades | `blocks, fills, transfers, marker_close_rows, closes_matched, closes_censored, hold_seconds, hours[]{class,hour,fills}, realized_pnl, notes` |
@@ -1296,6 +1296,8 @@ Example output:
 ### symbol-pnl
 
 Per-symbol all-in P&L on the latest snapshot view: Realized Total from the newest Realized & Unrealized Performance Summary plus the change in Unrealized Total against the prior period-end snapshot, plus dividends, minus borrow fee. Only the all_in column is additive-safe, since delta_unrealized spans opens/closes and price drift. A symbol absent from the latest summary contributes nothing, and option roots are not rolled up into their underlying; there is no x-ray view.
+
+`is_open` rides a record only when the symbol is in the newest unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and so does every record when the newest unit printed no `Open Positions` section — absence means not-held or unknown, never a data hole. It states as-of-period-end, never a live position. The `total` row carries no `is_open` key. (`contribution` prints the PA-family vendor flag as `still_open`, tri-state, a separate published contract.)
 
 **Statements:** Monthly; Vector runs on two month-end snapshots (symbol_pnl_m1a/m1b, Sep and Oct); the delta needs consecutive period-end summaries.
 
