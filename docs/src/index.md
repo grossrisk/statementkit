@@ -8,16 +8,11 @@ All parsing and derivation logic lives in the Rust core and nowhere else.
 A binding that re-implements logic, or behaves differently from another
 binding, is a bug; every binding runs the same shared test vectors.
 
-- Version 0.7.3: correctness release on the development books. Section
-  total rows no longer enter `income`, `dividends` or `financing-legs`
-  detail sums; `Borrow Fee Details` rows are dated by `Value Date`;
-  rows with a missing or unparseable date are dropped and counted in a
-  note instead of printing `????`; undefined ratios print `null`,
-  never `NaN`; the `dividends` calendar labels itself
-  `accrual (pay date)` and adds `accrual_only_net`. New target
-  `benchmark-series`: daily benchmark differences and account percents
-  from portfolio-analysis dailies. 48 targets; the ABI shape is
-  unchanged.
+- Version 0.7.4: position status. `symbol-pnl` records for positions held
+  at the newest statement's period end (its `Open Positions` book) carry
+  `is_open: true`; `contribution` replaces the tri-state `still_open` with
+  the same presence-only `is_open` — **breaking**: closed and guard-cell
+  rows print no key. 48 targets; the ABI shape is unchanged.
 - Supported inputs: **Interactive Brokers activity-statement CSV** exports,
   **Flex XML** exports, and **portfolio-analysis export CSVs**
   (performance and risk reports). The parsing entry point is the same for

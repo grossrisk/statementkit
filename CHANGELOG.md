@@ -3,7 +3,7 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.4 — 2026-12-13
 
 - **BREAKING** `contribution`: the record key `still_open` is replaced
   by `is_open` with presence-only encoding: a row whose `Open` column
