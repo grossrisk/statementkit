@@ -3,6 +3,19 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- **BREAKING** `contribution`: the record key `still_open` is replaced
+  by `is_open` with presence-only encoding: a row whose `Open` column
+  prints `Yes` carries `is_open: true`; `No` and guard/blank cells
+  print no key (previously `false`/`null`). Consumers reading the old
+  key or expecting tri-state values must switch.
+- `symbol-pnl`: records for positions held at the newest unit's
+  period end (membership in its `Open Positions` book: Summary rows,
+  quantity != 0) carry `is_open: true`; closed symbols and sessions
+  without a book omit the key entirely. The `total` row never
+  carries it.
+
 ## 0.7.3 — 2026-12-12
 
 - New target `benchmark-series`: daily benchmark and account percent

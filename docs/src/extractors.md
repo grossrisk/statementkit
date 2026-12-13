@@ -163,7 +163,7 @@ and `5034.92`.
 | `holdings` | Open Position Summary | `as_of, symbol, description, instrument, sector, currency, quantity, close_price, market_value, cost_basis, unrealized_pnl, fx_rate_to_base, frag: notes` |
 | `concentration` | Concentration | `dimension, name, as_of, long_amount, long_pct, short_amount, short_pct, gross_amount, gross_pct, net_amount, net_pct, frag: notes` |
 | `perf-attribution` | Performance Attribution vs. <label> | `benchmark, contributions[]{benchmark,sector,account_contribution_pct,benchmark_contribution_pct,difference_pct}, effects[]{benchmark,sector,allocation_effect_pct,selection_effect_pct,total_effect_pct}, notes` |
-| `contribution` | Performance by Symbol; by Long Short | `symbol, description, instrument, sector, avg_weight_pct, return_pct, contribution_pct, unrealized_pnl, realized_pnl, still_open, frag: notes` |
+| `contribution` | Performance by Symbol; by Long Short | `symbol, description, instrument, sector, avg_weight_pct, return_pct, contribution_pct, unrealized_pnl, realized_pnl, is_open?, frag: notes` |
 | `trade-summary` | Trade Summary | `instrument, currency, symbol, description, sector, bought.quantity, bought.avg_price, bought.proceeds, bought.proceeds_base, sold.quantity, sold.avg_price, sold.proceeds, sold.proceeds_base, frag: notes` |
 | `xirr` | Deposits And Withdrawals + NAV (projected) | `period, period_from, period_to, opening_nav, closing_nav, flows_net, flow_source, flows, pnl, xirr_period, xirr_annualized, twr_approx, return_on_opening_capital, return_on_average_capital, frag: notes` |
 | `interest` | Interest Details (projected) | `rows, rate_dates, buckets[]{bucket,currency_group,rows,received_usd,paid_usd}, received_usd, paid_usd, net, nav_interest_component, residual, accrual_summary, notes` |
@@ -702,7 +702,7 @@ Example output:
 
 ### contribution
 
-Per-security contribution roll-ups from the `Performance by Symbol` and `Performance by Long Short` sections: one record per security: `{symbol, description, instrument, sector, [side,] avg_weight_pct, return_pct, contribution_pct, unrealized_pnl, realized_pnl, still_open}`. The Long/Short table leads with a `Long/Short` column that becomes `side`; symbol rows carry no side key at all. `Open` prints `Yes`/`No` and maps to the boolean `still_open`; anything else the vendor prints there (blank, `-`) renders `null`. The vendor guard-cells the Return column (`< -1,234.56` / `> 100.0` markers that bound a value instead of stating it) and those render `null` and are counted, never truncated into a number. `Total` and `Total <group>` subtotal rows (which print group P&L sums that would double any sum of securities) are excluded and counted.
+Per-security contribution roll-ups from the `Performance by Symbol` and `Performance by Long Short` sections: one record per security: `{symbol, description, instrument, sector, [side,] avg_weight_pct, return_pct, contribution_pct, unrealized_pnl, realized_pnl, [is_open]}`. The Long/Short table leads with a `Long/Short` column that becomes `side`; symbol rows carry no side key at all. `Open` printing `Yes` carries `is_open: true`; any other print (`No`, blank, guard `-`) omits the key — presence-only, the same encoding as `symbol-pnl`. The vendor guard-cells the Return column (`< -1,234.56` / `> 100.0` markers that bound a value instead of stating it) and those render `null` and are counted, never truncated into a number. `Total` and `Total <group>` subtotal rows (which print group P&L sums that would double any sum of securities) are excluded and counted.
 
 **Exports:** Analysis CSV; the vector feeds `pa_contrib_m1.csv` (both tables, a `< -12.00` guard-cell, blank P&L cells, a `-` Open cell, `Total` and `Total <group>` rows).
 
@@ -711,9 +711,9 @@ Example output:
 ```json
 {
   "records": [
-    { "symbol": "ACME", "description": "Acme Manufacturing Corp", "instrument": "Stocks", "sector": "Financials", "avg_weight_pct": 2.5, "return_pct": 4, "contribution_pct": 0.1, "unrealized_pnl": 1250, "realized_pnl": 300, "still_open": true },
-    { "symbol": "ACMF", "description": "Acme Futures Position", "instrument": "Futures", "sector": "Energy", "avg_weight_pct": 0.5, "return_pct": null, "contribution_pct": -0.06, "unrealized_pnl": null, "realized_pnl": null, "still_open": null },
-    { "symbol": "ACMS", "description": "Acme Short Basket", "instrument": "Futures", "sector": "Energy", "side": "Short", "avg_weight_pct": 0.4, "return_pct": -1, "contribution_pct": -0.004, "unrealized_pnl": -90, "realized_pnl": 0, "still_open": false }
+    { "symbol": "ACME", "description": "Acme Manufacturing Corp", "instrument": "Stocks", "sector": "Financials", "avg_weight_pct": 2.5, "return_pct": 4, "contribution_pct": 0.1, "unrealized_pnl": 1250, "realized_pnl": 300, "is_open": true },
+    { "symbol": "ACMF", "description": "Acme Futures Position", "instrument": "Futures", "sector": "Energy", "avg_weight_pct": 0.5, "return_pct": null, "contribution_pct": -0.06, "unrealized_pnl": null, "realized_pnl": null },
+    { "symbol": "ACMS", "description": "Acme Short Basket", "instrument": "Futures", "sector": "Energy", "side": "Short", "avg_weight_pct": 0.4, "return_pct": -1, "contribution_pct": -0.004, "unrealized_pnl": -90, "realized_pnl": 0 }
   ],
   "notes": [
     "Total subtotal rows excluded: 4",
@@ -1297,7 +1297,7 @@ Example output:
 
 Per-symbol all-in P&L on the latest snapshot view: Realized Total from the newest Realized & Unrealized Performance Summary plus the change in Unrealized Total against the prior period-end snapshot, plus dividends, minus borrow fee. Only the all_in column is additive-safe, since delta_unrealized spans opens/closes and price drift. A symbol absent from the latest summary contributes nothing, and option roots are not rolled up into their underlying; there is no x-ray view.
 
-`is_open` rides a record only when the symbol is in the newest unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and so does every record when the newest unit printed no `Open Positions` section — absence means not-held or unknown, never a data hole. It states as-of-period-end, never a live position. The `total` row carries no `is_open` key. (`contribution` prints the PA-family vendor flag as `still_open`, tri-state, a separate published contract.)
+`is_open` rides a record only when the symbol is in the newest unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and so does every record when the newest unit printed no `Open Positions` section — absence means not-held or unknown, never a data hole. It states as-of-period-end, never a live position. The `total` row carries no `is_open` key. (`contribution` carries the same presence-only key from the PA-family vendor `Open` column.)
 
 **Statements:** Monthly; Vector runs on two month-end snapshots (symbol_pnl_m1a/m1b, Sep and Oct); the delta needs consecutive period-end summaries.
 

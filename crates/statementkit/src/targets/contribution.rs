@@ -3,10 +3,11 @@
 //!
 //! Both tables print one row per security: `{symbol, description,
 //! instrument, sector, [side,] avg_weight_pct, return_pct,
-//! contribution_pct, unrealized_pnl, realized_pnl, still_open}`.
+//! contribution_pct, unrealized_pnl, realized_pnl, [is_open]}`.
 //! The Long/Short table leads with a `Long/Short` column that becomes
-//! `side`; the symbol table has no side. `Open` prints `Yes`/`No` and
-//! maps to `still_open` (anything else — blank, `-` — renders null).
+//! `side`; the symbol table has no side. `Open` printing `Yes` carries
+//! `is_open: true`; any other print (`No`, blank, guard `-`) omits the
+//! key.
 //! The vendor guard-cells the Return column with `< -x` / `> x`
 //! markers and leaves cells blank or `-`; those render null and are
 //! counted, never truncated into a number. `Total` and `Total <group>`
@@ -38,14 +39,6 @@ fn text(row: &RowRef, col: &str) -> Value {
     match row.cell(col).map(str::trim).filter(|t| !t.is_empty()) {
         Some(t) => Value::Str(t.to_string()),
         None => Value::Null,
-    }
-}
-
-fn still_open(row: &RowRef) -> Value {
-    match row.cell("Open").map(str::trim) {
-        Some("Yes") => Value::Bool(true),
-        Some("No") => Value::Bool(false),
-        _ => Value::Null,
     }
 }
 
@@ -121,7 +114,9 @@ impl Target for Contribution {
             "realized_pnl",
             opt_num(cell_dec(row, "Realized_P&L", &mut bad)),
         ));
-        rec.push(pair("still_open", still_open(row)));
+        if row.cell("Open").map(str::trim) == Some("Yes") {
+            rec.push(pair("is_open", Value::Bool(true)));
+        }
         self.bad_cells += usize::from(bad);
         self.records.push(Value::Obj(rec));
     }

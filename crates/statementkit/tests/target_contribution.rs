@@ -31,14 +31,15 @@ fn symbol_rows_have_no_side_long_short_rows_do() {
 }
 
 #[test]
-fn open_yes_no_maps_bool_guard_cells_null_counted() {
+fn open_yes_presence_only_guard_cells_null_counted() {
     let report = report_files(&CONTRIB, 7);
-    assert!(report.contains("\"still_open\":true"), "{report}");
-    assert!(report.contains("\"still_open\":false"), "{report}");
+    assert!(report.contains("\"is_open\":true"), "{report}");
+    // presence-only: closed (`No`) and guard-cell records omit the key
+    assert!(!report.contains("\"is_open\":false"), "{report}");
+    assert!(!report.contains("\"is_open\":null"), "{report}");
     // the `< -12.00` vendor guard-cell never enters as a number
     assert!(!report.contains("12.00"), "{report}");
     assert!(report.contains("\"return_pct\":null"), "{report}");
-    assert!(report.contains("\"still_open\":null"), "{report}");
     assert!(
         report.contains("rows with non-numeric cells: 1"),
         "{report}"
