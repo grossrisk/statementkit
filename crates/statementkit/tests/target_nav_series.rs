@@ -136,9 +136,8 @@ fn unknown_target_names_are_rejected_with_the_list() {
 #[test]
 fn pa_allocation_rows_become_points_with_chain_identity() {
     let report = report_csv(&[&fixture("pa_daily_m1.csv")]);
-    let first = "{\"records\":[{\"period_from\":\"2026-01-19\",\"period_to\":\"2026-01-19\",\"\
-                 frequency\":\"daily\",\"closing_nav\":1000200,\"flows_net\":0,\"\
-                 identity_exact\":true}";
+    // single-line pin: a \-continued literal breaks silently
+    let first = "{\"records\":[{\"period_from\":\"2026-01-19\",\"period_to\":\"2026-01-19\",\"frequency\":\"daily\",\"closing_nav\":1000200,\"flows_net\":0,\"implied_pnl\":200,\"identity_exact\":true}";
     assert!(report.contains(first), "{report}");
     assert!(
         report
@@ -158,6 +157,14 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
         6,
         "{report}"
     );
+    // the four zero-flow days carry implied P&L; the two flow days do
+    // not, and no point here breaks the chain, so no note either
+    assert_eq!(
+        report.match_indices("\"implied_pnl\":").count(),
+        4,
+        "{report}"
+    );
+    assert!(!report.contains("implied_pnl suppressed"), "{report}");
     assert!(
         report.contains("NAV chain residuals against printed returns: 0"),
         "{report}"
@@ -174,12 +181,61 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
 fn pa_points_without_printed_returns_render_null_identity() {
     let report = report_csv(&[&fixture("pa_mix_m1.csv")]);
     assert!(report.contains("\"frequency\":\"monthly\""), "{report}");
+    // first point: no anchor, no prior -> no implied P&L
     assert!(
         report.contains("\"closing_nav\":1000000,\"flows_net\":0,\"identity_exact\":null"),
         "{report}"
     );
+    // unevaluable is not broken: chained points still emit the diff
+    assert!(
+        report.contains(
+            "\"closing_nav\":1015000,\"flows_net\":0,\"implied_pnl\":15000,\"identity_exact\":null"
+        ),
+        "{report}"
+    );
+    assert_eq!(
+        report.match_indices("\"implied_pnl\":").count(),
+        4,
+        "{report}"
+    );
     assert!(
         report.contains("NAV chain residuals against printed returns: 0"),
+        "{report}"
+    );
+}
+
+#[test]
+fn implied_pnl_is_suppressed_on_broken_chain_points() {
+    let report = report_csv(&[&fixture("pa_daily_m1.csv"), &fixture("pa_daily_m2.csv")]);
+    // m2's first day chains from m1's closing zero: the chain check
+    // fails, so the key is suppressed and counted in a note.
+    assert!(
+        report.contains("\"period_from\":\"2026-02-02\",\"period_to\":\"2026-02-02\",\"frequency\":\"daily\",\"closing_nav\":1014223.567813932,\"flows_net\":0,\"identity_exact\":false}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("implied_pnl suppressed on points with a broken NAV chain: 1"),
+        "{report}"
+    );
+    // 26 points, two flow days, one suppressed break: 23 carry the key
+    assert_eq!(
+        report.match_indices("\"implied_pnl\":").count(),
+        23,
+        "{report}"
+    );
+}
+
+#[test]
+fn broken_chain_file_suppresses_every_point() {
+    let report = report_csv(&[&fixture("pa_full_m1.csv")]);
+    assert!(
+        report.contains("implied_pnl suppressed on points with a broken NAV chain: 5"),
+        "{report}"
+    );
+    assert!(!report.contains("\"implied_pnl\":"), "{report}");
+    // the point head renders exactly the pre-derivation bytes
+    assert!(
+        report.contains("{\"records\":[{\"period_from\":\"2026-01-01\",\"period_to\":\"2026-01-31\",\"frequency\":\"monthly\",\"closing_nav\":1000000,\"flows_net\":0,\"identity_exact\":false}"),
         "{report}"
     );
 }
@@ -201,5 +257,6 @@ fn pa_points_are_stamped_when_the_session_spans_accounts() {
 fn activity_files_never_render_point_keys() {
     let report = report_csv(&[&fixture("daily_sample.csv"), &fixture("monthly_sample.csv")]);
     assert!(!report.contains("flows_net"), "{report}");
+    assert!(!report.contains("\"implied_pnl\":"), "{report}");
     assert!(!report.contains("NAV chain residuals"), "{report}");
 }

@@ -4,9 +4,13 @@
 //! session). Portfolio-analysis files contribute point records: the
 //! printed `NAV` column of the `Allocation by …` sections, one point
 //! per period, deduped across the two sections, with same-day
-//! `Deposits & Withdrawals` rows as `flows_net` (0 when a period has
-//! no flow rows). A point carries only `period_from, period_to,
-//! frequency, closing_nav, flows_net, identity_exact`.
+//! `Deposits & Withdrawals` rows as `flows_net` (0 when a
+//! period has no flow rows). A point carries `period_from, period_to,
+//! frequency, closing_nav, flows_net, identity_exact` plus presence-
+//! only `implied_pnl` = `closing_t - closing_{t-1}` (the file's first
+//! day chains from the `BeginningNAV` anchor): emitted exactly where
+//! `flows_net` is 0 and `identity_exact` is not `false`; a broken
+//! chain suppresses the key and counts a note.
 //!
 //! Per block record: period (raw and ISO), starting/ending value,
 //! each change component, all-in P&L (`Ending - Starting - Deposits &
@@ -288,6 +292,7 @@ impl Target for NavSeries {
         let mut recs = self.records.clone();
         let mut points = 0usize;
         let mut residuals = 0usize;
+        let mut suppressed = 0usize;
         for (acct, periods) in &self.alloc.by_acct {
             let mut prev: Option<Dec> = None;
             for (period, (nav, anchor)) in periods {
@@ -298,7 +303,8 @@ impl Target for NavSeries {
                     .copied()
                     .unwrap_or(Dec::ZERO);
                 let ret = self.pa_rets.get(&(acct.clone(), period.clone()));
-                let exact = match (prev.or(*anchor), ret) {
+                let prior = prev.or(*anchor);
+                let exact = match (prior, ret) {
                     (Some(p), Some(&r)) => {
                         let unit = Dec::ONE.to_scaled();
                         let pred = Dec::scaled(p.to_scaled() * (unit + r.to_scaled() / 100) / unit)
@@ -313,14 +319,34 @@ impl Target for NavSeries {
                     }
                     _ => None,
                 };
+                // D3 emission: prior NAV (walk head or file anchor),
+                // zero flows, and a chain that did not fail. Flow days
+                // wait on flow-day semantics; a broken chain is the
+                // anomaly that counts a note.
+                let mut implied = None;
+                if flows == Dec::ZERO {
+                    match exact {
+                        Some(false) => suppressed += 1,
+                        _ => implied = prior.map(|p| *nav - p),
+                    }
+                }
                 prev = Some(*nav);
-                recs.push((acct.clone(), point_json(period, *nav, flows, exact)));
+                recs.push((
+                    acct.clone(),
+                    point_json(period, *nav, flows, implied, exact),
+                ));
             }
         }
         if points > 0 {
             notes.push(Value::Str(format!(
                 "NAV chain residuals against printed returns: {}",
                 residuals
+            )));
+        }
+        if suppressed > 0 {
+            notes.push(Value::Str(format!(
+                "implied_pnl suppressed on points with a broken NAV chain: {}",
+                suppressed
             )));
         }
         if self.pa_bad > 0 || self.alloc.bad > 0 {
@@ -336,9 +362,15 @@ impl Target for NavSeries {
     }
 }
 
-fn point_json(period: &Period, nav: Dec, flows: Dec, exact: Option<bool>) -> Value {
+fn point_json(
+    period: &Period,
+    nav: Dec,
+    flows: Dec,
+    implied: Option<Dec>,
+    exact: Option<bool>,
+) -> Value {
     let (from, to) = period;
-    Value::Obj(vec![
+    let mut keys = vec![
         ("period_from".to_string(), Value::Str(from.clone())),
         ("period_to".to_string(), Value::Str(to.clone())),
         (
@@ -347,14 +379,18 @@ fn point_json(period: &Period, nav: Dec, flows: Dec, exact: Option<bool>) -> Val
         ),
         ("closing_nav".to_string(), Value::num(&nav)),
         ("flows_net".to_string(), Value::num(&flows)),
-        (
-            "identity_exact".to_string(),
-            match exact {
-                Some(b) => Value::Bool(b),
-                None => Value::Null,
-            },
-        ),
-    ])
+    ];
+    if let Some(v) = implied {
+        keys.push(("implied_pnl".to_string(), Value::num(&v)));
+    }
+    keys.push((
+        "identity_exact".to_string(),
+        match exact {
+            Some(b) => Value::Bool(b),
+            None => Value::Null,
+        },
+    ));
+    Value::Obj(keys)
 }
 
 fn record_json(block: Block, bad_identity: &mut usize, bad_period: &mut usize) -> Value {

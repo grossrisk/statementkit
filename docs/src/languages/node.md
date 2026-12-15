@@ -137,3 +137,7 @@ Portfolio exports print at two frequencies, told apart by
 `meta.files[*].frequency`: monthly files carry one series row per
 period, daily files one per business day; the shared
 `portfolio_daily.json` envelope pins the daily record shapes.
+`nav-series` point records carry `period_from, period_to, frequency,
+`closing_nav, flows_net, identity_exact` plus presence-only
+`implied_pnl` — the NAV difference against the prior point — emitted
+exactly where `flows_net` is `0` and `identity_exact` is not `false`.
