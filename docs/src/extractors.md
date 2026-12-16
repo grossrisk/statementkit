@@ -1334,11 +1334,11 @@ Example output:
 
 The NAV chain: one target, both families. From activity statements it is one record per statement block of the `Change in Combined NAV` EAV: starting/ending value, each change component, all-in P&L (Ending - Start - Deposits & Withdrawals) and the block's self-reconciliation. An absent component is reported null and counted as 0 in the identity, so it is never mistaken for a printed zero.
 
-From a portfolio-analysis export it is one POINT record per period (daily exports: one per business day), harvested from the `NAV` column the `Allocation by …` sections print, deduped across the paired sections. `flows_net` sums same-day `Deposits & Withdrawals` `Amount` rows; `identity_exact` checks the chain `closing_t = closing_{t-1} × (1 + r_t/100) + flows_t`, where `r_t` is the file's own printed portfolio return for that period (`return-series`' scope column) and the head is seeded by `Key Statistics BeginningNAV`, never by a derived value. It renders `null` when the chain is unevaluable (no printed return or anchor for the period); residuals are counted in a note, never adjusted. A file that prints no `NAV` column simply yields no points. Presence-only `implied_pnl` = `closing_t − closing_{t-1}` rides a point exactly where `flows_net` is `0` and `identity_exact` is not `false` (the first day chains from the same `BeginningNAV` seed), a broken chain suppressing the key and counting a note.
+From a portfolio-analysis export it is one POINT record per period (daily exports: one per business day), harvested from the `NAV` column the `Allocation by …` sections print, deduped across the paired sections. `flows_net` sums same-day `Deposits & Withdrawals` `Amount` rows; `identity_exact` checks the flow-at-open chain `closing_t = (closing_{t-1} + flows_t) × (1 + r_t/100)`, where `r_t` is the file's own printed portfolio return for that period (`return-series`' scope column) and the head is seeded by `Key Statistics BeginningNAV`, never by a derived value. It renders `null` when the chain is unevaluable (no printed return or anchor for the period); residuals are counted in a note, never adjusted. A file that prints no `NAV` column simply yields no points. Presence-only `implied_pnl` = `closing_t − closing_{t-1}` minus the day's flow compounded at the day's return (the first day chains from the same `BeginningNAV` seed): it rides every point whose chain evaluates without breaking. Where identity is `null` it rides zero-flow points only, and there the value is the plain difference (a flow day without a printed return cannot be corrected); a broken chain suppresses the key and counts a note.
 
 **Statements:** Any frequency; one record per fed file, daily or period record: the vector holds a daily record (Sep 8) and a month-range record fed from daily_sample.csv + monthly_sample.csv. Flex XML files feed the same chain: the header arrives under the raw `ChangeInNAV` tag, and when the stated period text does not parse the record falls back to the statement's `Period From`/`Period To` dates (equal endpoints make a daily record, as in a daily Activity Flex).
 
-**Portfolio exports:** any frequency; points and blocks never mix inside one file (portfolio files yield only points). The vector `portfolio_daily.json` pins the daily point head (`identity_exact: true` at the seeded head); `portfolio_stream.json` pins the monthly rollup head. When a session spans accounts, points carry `account` like every stamped target.
+**Portfolio exports:** any frequency; points and blocks never mix inside one file (portfolio files yield only points). The vector `portfolio_daily.json` pins the daily point head (`identity_exact: true` at the seeded head) and the flow-day pair — a broken deposit day renders no `implied_pnl`, an exactly-chaining redemption day renders `"implied_pnl": 0`; `portfolio_stream.json` pins the monthly rollup head. When a session spans accounts, points carry `account` like every stamped target.
 
 Example output (portfolio daily export; one point per business day):
 
@@ -1355,17 +1355,19 @@ Example output (portfolio daily export; one point per business day):
       "identity_exact": true
     },
     {
-      "period_from": "2026-01-22",
-      "period_to": "2026-01-22",
+      "period_from": "2026-01-26",
+      "period_to": "2026-01-26",
       "frequency": "daily",
-      "closing_nav": 1057203.360392,
-      "flows_net": 50000,
+      "closing_nav": 0,
+      "flows_net": -1054031.750310824,
+      "implied_pnl": 0,
       "identity_exact": true
     },
     { "…": "remaining 4 points, same shape" }
   ],
   "notes": [
-    "NAV chain residuals against printed returns: 0"
+    "NAV chain residuals against printed returns: 1",
+    "implied_pnl suppressed on points with a broken NAV chain: 1"
   ]
 }
 ```

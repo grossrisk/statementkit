@@ -7,10 +7,16 @@
 //! `Deposits & Withdrawals` rows as `flows_net` (0 when a
 //! period has no flow rows). A point carries `period_from, period_to,
 //! frequency, closing_nav, flows_net, identity_exact` plus presence-
-//! only `implied_pnl` = `closing_t - closing_{t-1}` (the file's first
-//! day chains from the `BeginningNAV` anchor): emitted exactly where
-//! `flows_net` is 0 and `identity_exact` is not `false`; a broken
-//! chain suppresses the key and counts a note.
+//! only `implied_pnl`. The chain check is flow-at-open:
+//! `closing_t = (closing_{t-1} + flows_t)·(1 + r_t/100)` — the
+//! convention measured on the real exports (D2 ruling). `implied_pnl`
+//! = `closing_t - closing_{t-1}` minus the flow compounded at the
+//! day's return (0 on zero-flow points; the first point chains from
+//! the `BeginningNAV` anchor): emitted on every evaluable point whose
+//! chain is not broken; `null` identity still emits the plain diff
+//! only where flows are 0 (a flow day without a printed return
+//! cannot be corrected). A broken chain suppresses the key and
+//! counts a note.
 //!
 //! Per block record: period (raw and ISO), starting/ending value,
 //! each change component, all-in P&L (`Ending - Starting - Deposits &
@@ -304,31 +310,36 @@ impl Target for NavSeries {
                     .unwrap_or(Dec::ZERO);
                 let ret = self.pa_rets.get(&(acct.clone(), period.clone()));
                 let prior = prev.or(*anchor);
-                let exact = match (prior, ret) {
+                let mut exact = None;
+                let mut implied = None;
+                match (prior, ret) {
                     (Some(p), Some(&r)) => {
                         let unit = Dec::ONE.to_scaled();
-                        let pred = Dec::scaled(p.to_scaled() * (unit + r.to_scaled() / 100) / unit)
-                            + flows;
+                        let gain = unit + r.to_scaled() / 100;
+                        // flow-at-open: the day's flow earns the day's
+                        // return (D2 ruling over the real exports).
+                        let pred = Dec::scaled((p + flows).to_scaled() * gain / unit);
                         let d = (pred.to_scaled() - nav.to_scaled()).abs();
                         let scale = pred.to_scaled().abs().max(nav.to_scaled().abs());
                         let ok = d <= scale / 10000;
                         if !ok {
                             residuals += 1;
+                            suppressed += 1;
                         }
-                        Some(ok)
+                        exact = Some(ok);
+                        if ok {
+                            let f_adj = if flows == Dec::ZERO {
+                                Dec::ZERO
+                            } else {
+                                Dec::scaled(flows.to_scaled() * gain / unit)
+                            };
+                            implied = Some(*nav - p - f_adj);
+                        }
                     }
-                    _ => None,
-                };
-                // D3 emission: prior NAV (walk head or file anchor),
-                // zero flows, and a chain that did not fail. Flow days
-                // wait on flow-day semantics; a broken chain is the
-                // anomaly that counts a note.
-                let mut implied = None;
-                if flows == Dec::ZERO {
-                    match exact {
-                        Some(false) => suppressed += 1,
-                        _ => implied = prior.map(|p| *nav - p),
+                    (Some(p), None) if flows == Dec::ZERO => {
+                        implied = Some(*nav - p);
                     }
+                    _ => {}
                 }
                 prev = Some(*nav);
                 recs.push((

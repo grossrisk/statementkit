@@ -139,15 +139,20 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
     // single-line pin: a \-continued literal breaks silently
     let first = "{\"records\":[{\"period_from\":\"2026-01-19\",\"period_to\":\"2026-01-19\",\"frequency\":\"daily\",\"closing_nav\":1000200,\"flows_net\":0,\"implied_pnl\":200,\"identity_exact\":true}";
     assert!(report.contains(first), "{report}");
-    assert!(
-        report
-            .contains("\"closing_nav\":1057203.360392,\"flows_net\":50000,\"identity_exact\":true"),
-        "{report}"
-    );
-    // redemption day: printed zero closes the chain against the flow
+    // The fixture chain is built flow-at-CLOSE (pa_daily.rs pins that
+    // arithmetic), so under the open convention (D2) the deposit day is
+    // a genuinely broken chain point: no key, false, counted note.
     assert!(
         report.contains(
-            "\"closing_nav\":0,\"flows_net\":-1054031.750310824,\"identity_exact\":true}],\"notes\""
+            "\"closing_nav\":1057203.360392,\"flows_net\":50000,\"identity_exact\":false}"
+        ),
+        "{report}"
+    );
+    // redemption day: printed zero closes the open-convention chain
+    // against the flow, and the corrected diff is exactly 0.
+    assert!(
+        report.contains(
+            "\"closing_nav\":0,\"flows_net\":-1054031.750310824,\"implied_pnl\":0,\"identity_exact\":true}],\"notes\""
         ),
         "{report}"
     );
@@ -157,16 +162,19 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
         6,
         "{report}"
     );
-    // the four zero-flow days carry implied P&L; the two flow days do
-    // not, and no point here breaks the chain, so no note either
+    // five evaluable points carry implied P&L; the deposit day breaks
+    // the open chain, is suppressed, and counts a note
     assert_eq!(
         report.match_indices("\"implied_pnl\":").count(),
-        4,
+        5,
         "{report}"
     );
-    assert!(!report.contains("implied_pnl suppressed"), "{report}");
     assert!(
-        report.contains("NAV chain residuals against printed returns: 0"),
+        report.contains("\"NAV chain residuals against printed returns: 1\""),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"implied_pnl suppressed on points with a broken NAV chain: 1\""),
         "{report}"
     );
     assert!(!report.contains("\"components\":{"), "{report}");
@@ -214,15 +222,93 @@ fn implied_pnl_is_suppressed_on_broken_chain_points() {
         "{report}"
     );
     assert!(
-        report.contains("implied_pnl suppressed on points with a broken NAV chain: 1"),
+        report.contains("implied_pnl suppressed on points with a broken NAV chain: 2"),
         "{report}"
     );
     // 26 points, two flow days, one suppressed break: 23 carry the key
     assert_eq!(
         report.match_indices("\"implied_pnl\":").count(),
-        23,
+        24,
         "{report}"
     );
+}
+
+#[test]
+fn flow_day_chains_and_emits_under_open_convention() {
+    // Real-export grammar (D2 drill): the day's flow compounds at the
+    // day's return. The close rule misses this by 1000 on a tolerance
+    // of 111, so only the open rule can pass it.
+    let csv = b"Introduction,Header,Name,Account,Alias,BaseCurrency,AccountType,AnalysisPeriod,PerformanceMeasure\n\
+                Introduction,Data,Acme Member One,U1000001,,USD,Individual,\"January 21, 2026 to January 22, 2026 (Daily)\",TWR\n\
+                Allocation by Asset Class,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Allocation by Asset Class,Header,Date,NAV\n\
+                Allocation by Asset Class,Data,20260121,1000000\n\
+                Allocation by Asset Class,Data,20260122,1111000\n\
+                Time Period Benchmark Comparison,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Time Period Benchmark Comparison,Header,Date,U1000001,U1000001Return\n\
+                Time Period Benchmark Comparison,Data,01/21/26,U1000001,0\n\
+                Time Period Benchmark Comparison,Data,01/22/26,U1000001,1.0\n\
+                Key Statistics,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Key Statistics,Header,BeginningNAV,EndingNAV\n\
+                Key Statistics,Data,1000000,1111000\n\
+                Deposits And Withdrawals,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Deposits And Withdrawals,Header,Date,Type,Description,Amount\n\
+                Deposits And Withdrawals,Data,01/22/26,Deposit,Contribution,100000\n";
+    let report = report_csv(&[csv]);
+    assert!(
+        report.contains(
+            "{\"records\":[{\"period_from\":\"2026-01-21\",\"period_to\":\"2026-01-21\",\"frequency\":\"daily\",\"closing_nav\":1000000,\"flows_net\":0,\"implied_pnl\":0,\"identity_exact\":true}"
+        ),
+        "{report}"
+    );
+    // first point from the anchor, second point: 1111000 - 1000000
+    // - 100000x1.01 = 10000, keyed on a flow day for the first time.
+    assert!(
+        report.contains(
+            "\"closing_nav\":1111000,\"flows_net\":100000,\"implied_pnl\":10000,\"identity_exact\":true}]"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"NAV chain residuals against printed returns: 0\""),
+        "{report}"
+    );
+    assert!(!report.contains("implied_pnl suppressed"), "{report}");
+}
+
+#[test]
+fn flow_day_without_printed_return_gets_no_key() {
+    // No printed return means the flow cannot be compounded, so a
+    // flow day stays keyless; null identity is not a broken chain.
+    let csv = b"Introduction,Header,Name,Account,Alias,BaseCurrency,AccountType,AnalysisPeriod,PerformanceMeasure\n\
+                Introduction,Data,Acme Member One,U1000001,,USD,Individual,\"January 21, 2026 to January 22, 2026 (Daily)\",TWR\n\
+                Allocation by Asset Class,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Allocation by Asset Class,Header,Date,NAV\n\
+                Allocation by Asset Class,Data,20260121,1000000\n\
+                Allocation by Asset Class,Data,20260122,1111000\n\
+                Key Statistics,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Key Statistics,Header,BeginningNAV,EndingNAV\n\
+                Key Statistics,Data,1000000,1111000\n\
+                Deposits And Withdrawals,MetaInfo,Analysis Period,\"January 21, 2026 - January 22, 2026\"\n\
+                Deposits And Withdrawals,Header,Date,Type,Description,Amount\n\
+                Deposits And Withdrawals,Data,01/22/26,Deposit,Contribution,100000\n";
+    let report = report_csv(&[csv]);
+    assert!(
+        report.contains(
+            "\"closing_nav\":1000000,\"flows_net\":0,\"implied_pnl\":0,\"identity_exact\":null"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"closing_nav\":1111000,\"flows_net\":100000,\"identity_exact\":null}"),
+        "{report}"
+    );
+    assert_eq!(
+        report.match_indices("\"implied_pnl\":").count(),
+        1,
+        "{report}"
+    );
+    assert!(!report.contains("implied_pnl suppressed"), "{report}");
 }
 
 #[test]
