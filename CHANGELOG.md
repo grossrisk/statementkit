@@ -3,6 +3,24 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## 0.7.5 — 2026-12-16
+
+- **BREAKING** `nav-series` portfolio points: the `identity_exact`
+  chain check is now flow-at-open —
+  `closing_t = (closing_{t-1} + flows_t) × (1 + r_t/100)` — the export
+  grammar measured over the real daily exports. Flows previously were
+  added after the day's return, so real flow days passed that check
+  only by tolerance accident; `identity_exact` values on flow days
+  renumber.
+- New derived key `implied_pnl` (presence-only) on `nav-series`
+  portfolio points: `closing_t − closing_{t-1}` minus the day's flow
+  compounded at the day's return, riding every point whose chain
+  evaluates without breaking. `null`-identity points emit it at zero
+  flows only, where the value is the plain difference (a flow day
+  without a printed return cannot be corrected); a broken chain
+  suppresses the key and counts a note. The first day chains from the
+  file's `Key Statistics BeginningNAV`.
+
 ## 0.7.4 — 2026-12-13
 
 - **BREAKING** `contribution`: the record key `still_open` is replaced

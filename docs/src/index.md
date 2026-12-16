@@ -8,11 +8,12 @@ All parsing and derivation logic lives in the Rust core and nowhere else.
 A binding that re-implements logic, or behaves differently from another
 binding, is a bug; every binding runs the same shared test vectors.
 
-- Version 0.7.4: position status. `symbol-pnl` records for positions held
-  at the newest statement's period end (its `Open Positions` book) carry
-  `is_open: true`; `contribution` replaces the tri-state `still_open` with
-  the same presence-only `is_open` — **breaking**: closed and guard-cell
-  rows print no key. 48 targets; the ABI shape is unchanged.
+- Version 0.7.5: NAV-derived P&L. `nav-series` portfolio points carry
+  presence-only `implied_pnl` (`closing_t − closing_{t-1}` minus the day's
+  flow compounded at the day's return), riding every point whose chain
+  evaluates without breaking; **breaking**: the `identity_exact` check is
+  now flow-at-open (`(closing_{t-1} + flows_t) × (1 + r_t/100)`), so
+  flow-day values renumber. 48 targets; the ABI shape is unchanged.
 - Supported inputs: **Interactive Brokers activity-statement CSV** exports,
   **Flex XML** exports, and **portfolio-analysis export CSVs**
   (performance and risk reports). The parsing entry point is the same for

@@ -1,6 +1,6 @@
 {
   "name": "statementkit",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Parse brokerage statement content into actionable numbers (WASM build of the Rust core)",
   "license": "Apache-2.0",
   "type": "module",
