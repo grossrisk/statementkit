@@ -1096,7 +1096,7 @@ pub fn prefix(section: &str) -> &'static [&'static str] {
             "Currency",
         ],
         "Change in NAV" => &["Field", "Value"],
-        "Net Asset Value" => &["Asset Class", "Current Total", "Report Date"],
+        "Net Asset Value" => &["Asset Class", "Current Total", "Report Date", "Account"],
         "Interest Accruals" => &["Currency", "Field", "Value"],
         "Cash Report" => &[
             "Currency",
@@ -1244,7 +1244,10 @@ pub fn funds_row(attrs: &[(String, String)]) -> FundsRow {
 /// Asset-class columns of `EquitySummaryByReportDateInBase` projected
 /// to the CSV NAV table 1 labels (parity plan S3). Long/Short splits
 /// and accrual components stay internal: the weights closure check
-/// counts their gap against Total, they are never silent.
+/// counts their gap against Total, they are never silent. Each row
+/// carries the element's own `accountId` as the `Account` cell — the
+/// column the consolidated CSV family prints and `alloc` reads — so a
+/// consolidated pull attributes per account.
 const NAV_CLASSES: [(&str, &str); 9] = [
     ("stock", "Stock"),
     ("funds", "Fund"),
@@ -1263,6 +1266,10 @@ fn unfold_nav_classes(attrs: &[(String, String)]) -> Vec<Vec<(String, String)>> 
         .iter()
         .find(|(k, _)| k == "reportDate")
         .map(|(_, v)| iso_date(v));
+    let acct = attrs
+        .iter()
+        .find(|(k, _)| k == "accountId")
+        .map(|(_, v)| v.clone());
     let mut rows = Vec::new();
     for (attr, label) in NAV_CLASSES {
         if let Some((_, v)) = attrs.iter().find(|(k, _)| k == attr) {
@@ -1272,6 +1279,9 @@ fn unfold_nav_classes(attrs: &[(String, String)]) -> Vec<Vec<(String, String)>> 
             ];
             if let Some(d) = &date {
                 row.push(("Report Date".to_string(), d.clone()));
+            }
+            if let Some(a) = &acct {
+                row.push(("Account".to_string(), a.clone()));
             }
             rows.push(row);
         }
@@ -1555,6 +1565,7 @@ mod tests {
                 ("Asset Class".to_string(), "Stock".to_string()),
                 ("Current Total".to_string(), "10".to_string()),
                 ("Report Date".to_string(), "2024-01-03".to_string()),
+                ("Account".to_string(), "U1".to_string()),
             ]
         );
         assert_eq!(rows[2][0].1, "Total");
