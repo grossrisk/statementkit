@@ -1242,13 +1242,17 @@ pub fn funds_row(attrs: &[(String, String)]) -> FundsRow {
 }
 
 /// Asset-class columns of `EquitySummaryByReportDateInBase` projected
-/// to the CSV NAV table 1 labels (parity plan S3). Long/Short splits
-/// and accrual components stay internal: the weights closure check
-/// counts their gap against Total, they are never silent. Each row
+/// to the CSV NAV table 1 labels (parity plan S3). The two accrual
+/// columns project too: the CSV twin prints `Interest Accruals` /
+/// `Dividend Accruals` rows in table 1 (measured on `alloc_m1.csv`),
+/// they complete `Total` against the class columns, and the weights
+/// closure sums any `Accrual`-labeled row. Long/Short splits and the
+/// `*Component` / cash-annotation columns stay internal — measured on
+/// the real corpus they never complete `Total` when alone. Each row
 /// carries the element's own `accountId` as the `Account` cell — the
 /// column the consolidated CSV family prints and `alloc` reads — so a
 /// consolidated pull attributes per account.
-const NAV_CLASSES: [(&str, &str); 9] = [
+const NAV_CLASSES: [(&str, &str); 11] = [
     ("stock", "Stock"),
     ("funds", "Fund"),
     ("bonds", "Bond"),
@@ -1257,6 +1261,8 @@ const NAV_CLASSES: [(&str, &str); 9] = [
     ("commodities", "Commodity"),
     ("crypto", "Crypto"),
     ("cash", "Cash"),
+    ("interestAccruals", "Interest Accruals"),
+    ("dividendAccruals", "Dividend Accruals"),
     ("total", "Total"),
 ];
 
@@ -1569,6 +1575,17 @@ mod tests {
             ]
         );
         assert_eq!(rows[2][0].1, "Total");
+        let attrs = vec![
+            ("reportDate".to_string(), "20240103".to_string()),
+            ("stock".to_string(), "10".to_string()),
+            ("cash".to_string(), "2.5".to_string()),
+            ("interestAccruals".to_string(), "0.5".to_string()),
+            ("total".to_string(), "13".to_string()),
+        ];
+        let rows = reshape("Net Asset Value", &attrs);
+        assert_eq!(rows.len(), 4, "accruals project as a class row");
+        assert_eq!(rows[2][0].1, "Interest Accruals");
+        assert_eq!(rows[3][0].1, "Total");
     }
 
     #[test]

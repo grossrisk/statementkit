@@ -23,8 +23,10 @@
 //! Total × 100 through the same Dec `pct_of`, null when the NAV total
 //! is not above zero or a cell is unparseable; table 1 prints no
 //! returns, so `returns_pct` keys render null. Disjoint-vocabulary
-//! law: table-1 class names are IB product classes, never mixed with
-//! performance-report buckets, and one period's point comes from
+//! law: table-1 class names are IB NAV-table columns (product classes
+//! plus the Interest/Dividend Accruals rows the CSV twin prints),
+//! never mixed with performance-report buckets, and one period's point
+//! comes from
 //! exactly one source — a date inside a CSV-covered period is
 //! suppressed (the CSV sections win wherever they cover), the XML
 //! stack fills every other date. Closure law: one stack's class
@@ -349,8 +351,9 @@ impl Target for AllocationSeries {
         ];
         if !nav.is_empty() {
             notes.push(
-                "nav_class weights come from the NAV table-1 class stack; its IB \
-                 product-class names are disjoint from the performance-report buckets"
+                "nav_class weights come from the NAV table-1 class stack (product \
+                 classes and accrual rows); its names are disjoint from the \
+                 performance-report buckets"
                     .to_string(),
             );
         }

@@ -76,3 +76,37 @@ fn chunk_invariance() {
         assert_eq!(&rest[..end], whole, "chunk {size}");
     }
 }
+
+#[test]
+fn accrued_rows_close_the_xml_closure() {
+    // The XML twin must project the accrual columns: the closure law
+    // cash + accruals + non-futures == Total never passed on an
+    // accrual book while the projection dropped them.
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000009" fromDate="20260610" toDate="20260610" period="DAILY" whenGenerated="2026-06-11, 08:00:00">
+<AccountInformation accountId="AAA0000009" currency="USD"/>
+<EquitySummaryInBase>
+<EquitySummaryByReportDateInBase accountId="AAA0000009" currency="USD" reportDate="20260610" stock="110.00" cash="45.00" interestAccruals="5.00" dividendAccruals="1.00" total="161.00"/>
+</EquitySummaryInBase>
+<OpenPositions>
+<OpenPosition accountId="AAA0000009" assetCategory="Stock" symbol="XYZ" currency="USD" positionValue="110.00" levelOfDetail="Summary" reportDate="20260610"/>
+</OpenPositions>
+</FlexStatement>
+</FlexQueryResponse>"#;
+    let mut s = Session::open(&["weights", "allocation-series"]).expect("targets exist");
+    s.feed(xml.as_bytes());
+    s.end_file();
+    let got = s.report_text();
+    assert!(
+        got.contains("\"closure\":{\"pass\":true,\"gap\":0}"),
+        "accrual rows must close the weights closure: {got}"
+    );
+    assert!(
+        got.contains("{\"class\":\"Interest Accruals\",\"current\":5,\"weight\":0.031056}"),
+        "{got}"
+    );
+    // allocation-series sees the accrual buckets too.
+    assert!(got.contains("\"Interest Accruals\":3.105590062"), "{got}");
+    assert!(got.contains("\"Dividend Accruals\":0.621118012"), "{got}");
+}

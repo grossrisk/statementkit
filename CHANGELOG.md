@@ -17,6 +17,24 @@ release note here.
   The Flex projection of NAV class rows now carries the row-level
   `Account` cell, so consolidated pulls attribute per account.
   Records are additive: CSV-family output is byte-identical.
+- flexmap: the NAV class projection gained `interestAccruals` /
+  `dividendAccruals` as `Interest Accruals` / `Dividend Accruals`
+  rows — the exact labels the CSV twin prints in table 1
+  (`alloc_m1.csv`). Before this the XML projection dropped both
+  columns, so a NAV stack holding accrued interest failed every
+  closure check: allocation-series skipped the dated record and
+  `weights`' `cash + accruals + non-futures == Total` law could never
+  pass on an accrual book (the `Accrual`-labeled rows it sums were
+  never projected from XML). Measured on the dev corpus (3 books, 151
+  dated NAV stacks): allocation-series emitted from 2 of 3 books with
+  109 stacks failing closure; with the accrual rows projected 3 of 3
+  books emit, 137 of 151 stacks close, and the remaining 14 keep
+  failing closure honestly with the counted note. The weights closure
+  passed 0 of 3 books, passes 1 of 3 now; the two still failing carry
+  additive stock-lending/FDIC components the table does not print as
+  columns. The `*Component` and cash-annotation columns stay internal:
+  measured, they never complete `Total` when alone (they annotate
+  cash).
 
 ## 0.7.5 — 2026-12-16
 
