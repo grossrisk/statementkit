@@ -40,6 +40,7 @@ test("portfolio daily vector", () => runVector("portfolio_daily.json"));
 test("cash books vector", () => runVector("cash_books.json"));
 test("PA attribution vector", () => runVector("pa_attribution.json"));
 test("benchmark series vector", () => runVector("benchmark_series.json"));
+test("allocation series flex vector", () => runVector("allocation_series_flex.json"));
 
 test("unknown target carries ABI message", async () => {
   await assert.rejects(() => openSession(["nope"]), (e) => {

@@ -3,6 +3,21 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- `allocation-series` also reads the Flex daily pulls: the
+  `Net Asset Value` table-1 class stack emits one
+  `class: "nav_class"` record per report date and account,
+  `weights_pct` = class total over the NAV `Total` row (null when the
+  total is not above zero or a cell is unparseable), `returns_pct`
+  keys null. A date inside a CSV-covered period keeps the CSV record
+  and emits no nav_class point (feed-order invariant); a stack whose
+  class totals do not sum to its `Total` row emits nothing and counts
+  a suspect-parse-miss note. The `instrument` class stays CSV-only.
+  The Flex projection of NAV class rows now carries the row-level
+  `Account` cell, so consolidated pulls attribute per account.
+  Records are additive: CSV-family output is byte-identical.
+
 ## 0.7.5 — 2026-12-16
 
 - **BREAKING** `nav-series` portfolio points: the `identity_exact`

@@ -33,7 +33,7 @@ class WheelSmoke(unittest.TestCase):
                      "report_meta.json", "record_account.json",
                      "portfolio_stream.json", "portfolio_multi.json",
                      "portfolio_daily.json", "cash_books.json", "pa_attribution.json",
-                     "benchmark_series.json"):
+                     "benchmark_series.json", "allocation_series_flex.json"):
             vec = json.loads((VECTORS / name).read_text(encoding="utf-8"))
             with statementkit.Session(vec["targets"], vec.get("tickers") or []) as s:
                 for f in vec["files"]:

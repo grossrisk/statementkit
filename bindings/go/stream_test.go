@@ -72,6 +72,10 @@ func TestPaAttributionVector(t *testing.T) { runStreamVector(t, "pa_attribution.
 
 func TestBenchmarkSeriesVector(t *testing.T) { runStreamVector(t, "benchmark_series.json") }
 
+func TestAllocationSeriesFlexVector(t *testing.T) {
+	runStreamVector(t, "allocation_series_flex.json")
+}
+
 func TestUnknownTargetMessage(t *testing.T) {
 	_, err := NewSession([]string{"nope"}, nil)
 	if err == nil || !strings.Contains(err.Error(), "unknown targets: nope") {

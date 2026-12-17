@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic consolidated Flex daily pull (allocation-series XML tail
+     plan): NAV table 1 prints one dated row per report date and
+     account; class names are IB product classes (disjoint from the
+     performance-report buckets). 2026-06-03 carries a zero-NAV stack
+     (AAA0000001) and a closure-break stack (AAA0000002, classes sum
+     120 against total 100). 2026-01-21 sits inside the pa fixture's
+     January period for the merge-law vector. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001,AAA0000002" fromDate="20260121" toDate="20260603"
+  period="CUSTOM" whenGenerated="2026-06-04, 08:00:00">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<EquitySummaryInBase>
+<EquitySummaryByReportDateInBase accountId="AAA0000001" currency="USD"
+  reportDate="20260121" stock="700.00" cash="300.00" total="1000.00"/>
+<EquitySummaryByReportDateInBase accountId="AAA0000002" currency="USD"
+  reportDate="20260121" stock="400.00" cash="100.00" total="500.00"/>
+<EquitySummaryByReportDateInBase accountId="AAA0000001" currency="USD"
+  reportDate="20260602" stock="660.00" options="240.00" cash="100.00" total="1000.00"/>
+<EquitySummaryByReportDateInBase accountId="AAA0000002" currency="USD"
+  reportDate="20260602" stock="90.00" cash="10.00" total="100.00"/>
+<EquitySummaryByReportDateInBase accountId="AAA0000001" currency="USD"
+  reportDate="20260603" cash="0.00" total="0.00"/>
+<EquitySummaryByReportDateInBase accountId="AAA0000002" currency="USD"
+  reportDate="20260603" stock="100.00" cash="20.00" total="100.00"/>
+</EquitySummaryInBase>
+</FlexStatement>
+</FlexQueryResponse>
