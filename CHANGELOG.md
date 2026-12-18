@@ -3,7 +3,7 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.6 — 2026-12-18
 
 - `allocation-series` also reads the Flex daily pulls: the
   `Net Asset Value` table-1 class stack emits one

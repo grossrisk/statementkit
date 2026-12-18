@@ -8,12 +8,15 @@ All parsing and derivation logic lives in the Rust core and nowhere else.
 A binding that re-implements logic, or behaves differently from another
 binding, is a bug; every binding runs the same shared test vectors.
 
-- Version 0.7.5: NAV-derived P&L. `nav-series` portfolio points carry
-  presence-only `implied_pnl` (`closing_t − closing_{t-1}` minus the day's
-  flow compounded at the day's return), riding every point whose chain
-  evaluates without breaking; **breaking**: the `identity_exact` check is
-  now flow-at-open (`(closing_{t-1} + flows_t) × (1 + r_t/100)`), so
-  flow-day values renumber. 48 targets; the ABI shape is unchanged.
+- Version 0.7.6: Flex XML reaches the portfolio-analysis readers.
+  `allocation-series` reads the Flex NAV table-1 class stack
+  (`class: "nav_class"` records per report date and account); the NAV
+  class projection gained `Interest Accruals` / `Dividend Accruals` rows
+  and the row-level `Account` cell, so consolidated pulls attribute per
+  account and accrual books pass the closure law; `OpenPositions` rows
+  carry the PA `Open Position Summary` twin, so `holdings` reads XML
+  feeds. 48 targets; the ABI shape is unchanged; CSV-family output is
+  byte-identical.
 - Supported inputs: **Interactive Brokers activity-statement CSV** exports,
   **Flex XML** exports, and **portfolio-analysis export CSVs**
   (performance and risk reports). The parsing entry point is the same for
