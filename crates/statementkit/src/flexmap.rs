@@ -1121,6 +1121,54 @@ const IA_ITEMS: [&str; 5] = [
     "accrualReversal",
 ];
 
+/// `Open Positions` carrier cells bridged to the PA twin
+/// `Open Position Summary` column names, in the twin's CSV print
+/// order (sister-gap plan). The XML `OpenPositions` content covers
+/// that twin's columns (measured on the frozen export shape:
+/// reportDate, assetCategory, quantity, markPrice, positionValue,
+/// costBasis(Money), fifoPnlUnrealized, fxRateToBase, description);
+/// `Sector` has no XML source and stays absent.
+const POSITION_SUMMARY_TWIN: [(&str, &str); 12] = [
+    ("Report Date", "Date"),
+    ("Asset Category", "FinancialInstrument"),
+    ("Currency", "Currency"),
+    ("Symbol", "Symbol"),
+    ("Description", "Description"),
+    ("Sector", "Sector"),
+    ("Quantity", "Quantity"),
+    ("Close Price", "ClosePrice"),
+    ("Value", "Value"),
+    ("Cost Basis", "Cost Basis"),
+    ("Unrealized P/L", "UnrealizedP&L"),
+    ("FX Rate", "FXRateToBase"),
+];
+
+/// Carry one `OpenPositions` element's row under the PA twin title,
+/// values verbatim — no asset-class label mapping. `Detail Level`
+/// Detail/Lot rows are the lot feed; the twin prints summary rows
+/// only, so they do not carry. A missing or placeholder level passes,
+/// the default `weights` already applies to the same rows. The row
+/// keeps the twin's full fixed column shape (empty cell where the XML
+/// has no source) — variable cell sets grow the section header
+/// mid-stream and downstream assembly misreads the shifted rows.
+pub fn position_summary(attrs: &[(String, String)]) -> Option<Vec<(String, String)>> {
+    let level = attrs
+        .iter()
+        .find(|(a, _)| a == "levelOfDetail")
+        .map(|(_, v)| v.as_str())
+        .unwrap_or("");
+    if level.eq_ignore_ascii_case("Detail") || level.eq_ignore_ascii_case("Lot") {
+        return None;
+    }
+    let cells = row_pairs(attrs);
+    let get = |n: &str| cells.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
+    let row: Vec<(String, String)> = POSITION_SUMMARY_TWIN
+        .iter()
+        .map(|(from, to)| (to.to_string(), get(from).unwrap_or_default()))
+        .collect();
+    (!row.iter().all(|(_, v)| v.is_empty())).then_some(row)
+}
+
 /// Statement meta attributes carried on every XML row, not items.
 const META_ATTRS: [&str; 9] = [
     "accountId",

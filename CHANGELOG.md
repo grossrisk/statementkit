@@ -35,6 +35,32 @@ release note here.
   columns. The `*Component` and cash-annotation columns stay internal:
   measured, they never complete `Total` when alone (they annotate
   cash).
+- flexmap: `OpenPositions` rows now also carry the PA twin
+  `Open Position Summary` title, the section `holdings` reads (sister
+  gap of the allocation-series plan: `holdings` went empty on nightly
+  XML jobs because the projection only emitted the activity-family
+  `Open Positions` twin, and the XML never shared the PA title's
+  vocabulary). The same content carries under the twin's own column
+  names in the twin's fixed full shape (`Report Date` as `Date`,
+  `Close Price` as `ClosePrice`, `FX Rate` as `FXRateToBase`,
+  `Asset Category` as `FinancialInstrument`, values verbatim — no
+  label mapping; `Sector` has no XML source and carries empty);
+  `Detail`/`Lot` level rows drop (the twin prints summary rows
+  only). The session row protocol joins `Data` to the single active
+  section, so the carried block flushes contiguously after the
+  unit's carrier rows instead of interleaving; the per-node implicit
+  section is now a title-keyed list so a second carried title never
+  resets the first one's header state. The `holdings` target is
+  untouched: the carry is projection-only, and the `as_of` law holds
+  through the row's own `Report Date`, never the pull date.
+  Source-side precondition stands: a Flex query template that emits
+  empty `<OpenPositions/>` tags gives the library no rows to carry —
+  enabling position rows in the template is owner-side. XML file
+  source stats shift with the carried rows (sections/rows); the meta
+  pins, `report_meta.json` and `flex_full.json` re-pin, and
+  `holdings` joins the `flex_full.json` target list. New fixture
+  `flex_positions.xml`; the Flex parity pin now asserts a position
+  unit projects both twins.
 
 ## 0.7.5 — 2026-12-16
 

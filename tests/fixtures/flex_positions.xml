@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic Flex daily pull (sister-gap plan): OpenPositions rows
+     carry the PA twin `Open Position Summary` into holdings. One
+     non-base Summary row (Value x FX rate = base mark), one
+     Detail-level row the lot feed keeps but the summary twin drops,
+     one base Summary row. No As Of meta: as_of falls back to each
+     row's own Report Date. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000009" fromDate="20260610" toDate="20260610"
+  period="DAILY" whenGenerated="2026-06-11, 08:00:00">
+<AccountInformation accountId="AAA0000009" currency="USD"/>
+<OpenPositions>
+<OpenPosition accountId="AAA0000009" levelOfDetail="Summary" reportDate="20260610"
+  assetCategory="Stock" symbol="XYZ" description="Xyz Corp" currency="EUR"
+  qty="10" markPrice="100.00" positionValue="1000.00" costBasisMoney="900.00"
+  fifoPnlUnrealized="100.00" fxRateToBase="1.1"/>
+<OpenPosition accountId="AAA0000009" levelOfDetail="Detail" reportDate="20260610"
+  assetCategory="Stock" symbol="LOT" description="Lot feed row" currency="USD"
+  qty="5" markPrice="100.00" positionValue="500.00" fxRateToBase="1"/>
+<OpenPosition accountId="AAA0000009" levelOfDetail="Summary" reportDate="20260610"
+  assetCategory="Stock" symbol="ABC" description="Abc Inc" currency="USD"
+  qty="4" markPrice="50.00" positionValue="200.00" costBasisMoney="150.00"
+  fifoPnlUnrealized="50.00" fxRateToBase="1"/>
+</OpenPositions>
+</FlexStatement>
+</FlexQueryResponse>

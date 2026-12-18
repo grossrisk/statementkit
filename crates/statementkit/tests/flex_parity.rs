@@ -117,7 +117,12 @@ fn wide_sections_unfold_sparse_rows_and_empty_templates_are_dropped() {
     assert_eq!(meta(f, "Period"), "2024-02-01 - 2024-02-29");
     let g = &files[1];
     assert_eq!(meta(g, "Period Kind"), "CUSTOM");
-    assert_eq!(g.sections.len(), 1);
+    let g_titles: Vec<&str> = g.sections.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(
+        g_titles,
+        ["Open Positions", "Open Position Summary"],
+        "position rows carry the PA twin title"
+    );
 }
 
 #[test]

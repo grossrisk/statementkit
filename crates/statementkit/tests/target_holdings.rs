@@ -95,3 +95,24 @@ fn fixtures_match_vector() {
     let got = &rest[..end];
     assert_eq!(got, want.trim_end(), "vector drift");
 }
+
+#[test]
+fn flex_open_positions_carry_into_holdings() {
+    // Sister-gap bridge: the nightly XML feed fills holdings through
+    // the PA twin title, with the row's own Report Date as as_of.
+    let report = report_files(&["flex_positions.xml"], 9);
+    assert_eq!(
+        report.matches("\"as_of\":\"2026-06-10\"").count(),
+        2,
+        "two Summary rows carry: {report}"
+    );
+    assert!(!report.contains("\"symbol\":\"LOT\""), "{report}");
+    // EUR 1000.00 x 1.1 = 1100, the base-currency mark.
+    assert!(report.contains("\"market_value\":1100"), "{report}");
+    assert!(report.contains("\"cost_basis\":900"), "{report}");
+    assert!(report.contains("\"unrealized_pnl\":100"), "{report}");
+    // Values pass through verbatim: the XML's own category word, and
+    // Sector stays empty (no XML source).
+    assert!(report.contains("\"instrument\":\"Stock\""), "{report}");
+    assert!(report.contains("\"sector\":\"\""), "{report}");
+}

@@ -536,7 +536,12 @@ struct Node {
     inside: bool,
     fields: Vec<String>,
     header: bool,
-    imp: Option<Box<Imp>>,
+    imps: Vec<Imp>,
+    /// Deferred `Open Position Summary` carries: the session row
+    /// protocol joins `Data` to the single active section, so a
+    /// second title may not interleave its rows with the carrier's —
+    /// they buffer here and flush contiguously at unit close.
+    twin: Vec<Vec<(String, String)>>,
 }
 
 struct Imp {
@@ -556,24 +561,24 @@ impl Node {
                 .map(|s| s.to_string())
                 .collect(),
             header: false,
-            imp: None,
+            imps: Vec::new(),
+            twin: Vec::new(),
         }
     }
 
+    /// One implicit section per title, kept alive so an alternating
+    /// second title (e.g. a twin carry) never resets the first's
+    /// header state. Linear scan: a node holds few titles.
     fn imp_for(&mut self, title: &str) -> &mut Imp {
-        let same = self.imp.as_ref().is_some_and(|i| i.title == title);
-        let fresh = || {
-            Box::new(Imp {
-                title: title.to_string(),
-                fields: Vec::new(),
-                header: false,
-            })
-        };
-        let slot = self.imp.get_or_insert_with(fresh);
-        if !same {
-            *slot = fresh();
+        if let Some(i) = self.imps.iter().position(|i| i.title == title) {
+            return &mut self.imps[i];
         }
-        slot
+        self.imps.push(Imp {
+            title: title.to_string(),
+            fields: Vec::new(),
+            header: false,
+        });
+        self.imps.last_mut().unwrap()
     }
 }
 
@@ -732,15 +737,21 @@ fn project(parent: Option<&mut Ctx>, el: &Element, out: &mut impl FnMut(Out)) {
                 }
             }
             let rows = flexmap::reshape(&sect, &el.attrs);
+            let carry = if sect == "Open Positions" {
+                flexmap::position_summary(&el.attrs)
+            } else {
+                None
+            };
             let Node {
                 fields,
                 header,
-                title,
+                twin,
                 ..
             } = p;
-            let _ = &sect;
             emit_rows(&sect, fields, header, &rows, out);
-            let _ = title;
+            if let Some(cells) = carry {
+                twin.push(cells);
+            }
         }
         parent => {
             let p = match parent {
@@ -748,6 +759,11 @@ fn project(parent: Option<&mut Ctx>, el: &Element, out: &mut impl FnMut(Out)) {
                 None => return,
             };
             let rows = flexmap::reshape(&el_title, &el.attrs);
+            let carry = if el_title == "Open Positions" {
+                flexmap::position_summary(&el.attrs)
+            } else {
+                None
+            };
             let imp = p.imp_for(&el_title);
             let Imp {
                 title,
@@ -755,6 +771,9 @@ fn project(parent: Option<&mut Ctx>, el: &Element, out: &mut impl FnMut(Out)) {
                 header,
             } = imp;
             emit_rows(title, fields, header, &rows, out);
+            if let Some(cells) = carry {
+                p.twin.push(cells);
+            }
         }
     }
 }
@@ -769,13 +788,42 @@ fn close_el(
     out: &mut impl FnMut(Out),
 ) {
     let _ = name;
-    if let Some(Ctx::Unit(_)) = stack.pop() {
-        if std::mem::replace(unit_content, false) {
-            *committed += 1;
-            let d = *bad - *bad_base;
-            *bad_base = *bad;
-            out(Out::Commit(d));
+    let Some(mut popped) = stack.pop() else {
+        return;
+    };
+    let twin = std::mem::take(twins(&mut popped));
+    if matches!(popped, Ctx::Unit(_)) {
+        // The unit's rows must land before its Commit: flush, do not
+        // bubble to a wrapper node that closes later.
+        if !twin.is_empty() {
+            let mut imp = Imp {
+                title: "Open Position Summary".to_string(),
+                fields: Vec::new(),
+                header: false,
+            };
+            emit_rows(
+                "Open Position Summary",
+                &mut imp.fields,
+                &mut imp.header,
+                &twin,
+                out,
+            );
+            *unit_content = true;
         }
+    } else if let Some(top) = stack.last_mut() {
+        twins(top).extend(twin);
+    }
+    if matches!(popped, Ctx::Unit(_)) && std::mem::replace(unit_content, false) {
+        *committed += 1;
+        let d = *bad - *bad_base;
+        *bad_base = *bad;
+        out(Out::Commit(d));
+    }
+}
+
+fn twins(ctx: &mut Ctx) -> &mut Vec<Vec<(String, String)>> {
+    match ctx {
+        Ctx::Unit(n) | Ctx::Node(n) => &mut n.twin,
     }
 }
 
