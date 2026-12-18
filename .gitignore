@@ -22,3 +22,6 @@ docs/book/
 
 # internal plans (kept local, not part of the repo)
 docs/plan/
+
+# node runtime binary, rebuilt by npm run build:wasm
+bindings/node/wasm/
