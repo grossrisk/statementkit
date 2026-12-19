@@ -3,7 +3,7 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.7 — 2026-12-19
 
 - (breaking) java: the Maven coordinate moves to
   `io.github.grossrisk:statementkit` (verified namespace).

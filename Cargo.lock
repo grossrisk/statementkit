@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "statementkit"
-version = "0.7.6"
+version = "0.7.7"
 
 [[package]]
 name = "statementkit-c"
-version = "0.7.6"
+version = "0.7.7"
 dependencies = [
  "statementkit",
 ]

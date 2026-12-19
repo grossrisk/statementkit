@@ -8,15 +8,6 @@ All parsing and derivation logic lives in the Rust core and nowhere else.
 A binding that re-implements logic, or behaves differently from another
 binding, is a bug; every binding runs the same shared test vectors.
 
-- Version 0.7.6: Flex XML reaches the portfolio-analysis readers.
-  `allocation-series` reads the Flex NAV table-1 class stack
-  (`class: "nav_class"` records per report date and account); the NAV
-  class projection gained `Interest Accruals` / `Dividend Accruals` rows
-  and the row-level `Account` cell, so consolidated pulls attribute per
-  account and accrual books pass the closure law; `OpenPositions` rows
-  carry the PA `Open Position Summary` twin, so `holdings` reads XML
-  feeds. 48 targets; the ABI shape is unchanged; CSV-family output is
-  byte-identical.
 - Supported inputs: **Interactive Brokers activity-statement CSV** exports,
   **Flex XML** exports, and **portfolio-analysis export CSVs**
   (performance and risk reports). The parsing entry point is the same for
