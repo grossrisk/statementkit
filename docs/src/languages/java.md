@@ -4,7 +4,7 @@ Maven Central:
 
 ```xml
 <dependency>
-  <groupId>io.github.heshiming</groupId>
+  <groupId>io.github.grossrisk</groupId>
   <artifactId>statementkit</artifactId>
   <version>0.7.6</version>
 </dependency>

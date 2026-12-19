@@ -5,6 +5,14 @@ release note here.
 
 ## Unreleased
 
+- (breaking) java: the Maven coordinate moves to
+  `io.github.grossrisk:statementkit` (verified namespace).
+  `io.github.heshiming:statementkit` is not deleted — Central never
+  un-publishes — it simply freezes at its last release (0.7.6) and the
+  next release ships only under the new coordinate. Consumers update
+  the `<groupId>` in their dependency declaration; artifactId,
+  versions and the jar itself are unchanged. Publishing credentials
+  are unaffected (namespaces live under the same Central account).
 - flexmap: the Flex `depositsWithdrawals` / `depositWithdrawals` slots
   now project under the frozen CSV-twin field name
   `Deposits & Withdrawals`. The projection had printed a slash form

@@ -8,7 +8,7 @@ live where each ecosystem expects them:
 | Rust | `cargo add statementkit` | [docs.rs/statementkit](https://docs.rs/statementkit) |
 | Python | `pip install statementkit` | [PyPI project page](https://pypi.org/project/statementkit/) · binding README in the repo |
 | Node | `npm install statementkit` | TypeScript types ship in the package (`lib/index.d.ts`) |
-| Java | `io.github.heshiming:statementkit` | javadoc in the jar sources; [Maven Central](https://central.sonatype.com/artifact/io.github.heshiming/statementkit) |
+| Java | `io.github.grossrisk:statementkit` | javadoc in the jar sources; [Maven Central](https://central.sonatype.com/artifact/io.github.grossrisk/statementkit) |
 | Go | `go get github.com/grossrisk/statementkit/bindings/go` (cgo; set `CGO_LDFLAGS=-L` to the static lib) | godoc comments in `statementkit.go`; [pkg.go.dev](https://pkg.go.dev/github.com/grossrisk/statementkit/bindings/go) |
 | C | link `libstatementkit_c` | `crates/statementkit-c/include/statementkit.h` |
 

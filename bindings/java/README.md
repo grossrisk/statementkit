@@ -1,6 +1,6 @@
 # Java binding — published to Maven Central (Panama FFM, JDK 22+)
 
-Maven: `io.github.heshiming:statementkit` — the jar embeds
+Maven: `io.github.grossrisk:statementkit` — the jar embeds
 `libstatementkit_c` for linux-x86_64, linux-aarch64 and windows-x86_64
 and extracts the right one at class-load. No JNI, no codegen.
 
