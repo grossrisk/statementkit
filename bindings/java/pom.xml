@@ -14,7 +14,7 @@
 
   <name>statementkit</name>
   <description>Parse brokerage statement content into actionable numbers. Independent tool. Not affiliated with or endorsed by Interactive Brokers LLC.</description>
-  <url>https://github.com/heshiming/statementkit</url>
+  <url>https://github.com/grossrisk/statementkit</url>
 
   <licenses>
     <license>
@@ -33,9 +33,9 @@
   </developers>
 
   <scm>
-    <connection>scm:git:https://github.com/heshiming/statementkit.git</connection>
-    <developerConnection>scm:git:ssh://git@github.com/heshiming/statementkit.git</developerConnection>
-    <url>https://github.com/heshiming/statementkit</url>
+    <connection>scm:git:https://github.com/grossrisk/statementkit.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/grossrisk/statementkit.git</developerConnection>
+    <url>https://github.com/grossrisk/statementkit</url>
   </scm>
 
   <properties>

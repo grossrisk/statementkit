@@ -139,7 +139,7 @@ every point whose chain evaluates without breaking (a flow day needs a
 printed return).
 ## Distribution
 
-`go get github.com/heshiming/statementkit/bindings/go` fetches the
+`go get github.com/grossrisk/statementkit/bindings/go` fetches the
 module; the header ships inside it, the static library does not.
 Build the library (`cargo build --release -p statementkit-c`) and
 export `CGO_LDFLAGS=-L<dir containing libstatementkit_c.a>` when

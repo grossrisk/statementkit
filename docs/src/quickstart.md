@@ -64,7 +64,7 @@ library does not: build it, then point the linker at it:
 ```sh
 cargo build --release -p statementkit-c   # -> libstatementkit_c.a
 CGO_ENABLED=1 CGO_LDFLAGS=-L/path/to/statementkit/target/release \
-  go get github.com/heshiming/statementkit/bindings/go
+  go get github.com/grossrisk/statementkit/bindings/go
 ```
 
 ### Node / TypeScript

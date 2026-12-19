@@ -5,8 +5,8 @@
 Parse brokerage statement content into actionable knowledge and numbers.
 
 [![license](assets/badge-license.svg)](LICENSE)&nbsp;
-[![docs](assets/badge-docs.svg)](https://heshiming.github.io/statementkit/)&nbsp;
-[![release](assets/badge-release.svg)](https://github.com/heshiming/statementkit/releases)
+[![docs](assets/badge-docs.svg)](https://grossrisk.github.io/statementkit/)&nbsp;
+[![release](assets/badge-release.svg)](https://github.com/grossrisk/statementkit/releases)
 
 `rust` · `c` · `python` · `node` · `java` · `go`
 
@@ -32,7 +32,7 @@ statement bytes ──▶ Session(["income", "trades"]) ──▶ compact JSON r
 | `node` | `npm install statementkit` |
 | `rust` | `cargo add statementkit` |
 | `java` | `io.github.heshiming:statementkit:0.7.6` · JDK 22+, natives embedded |
-| `go` | `go get github.com/heshiming/statementkit/bindings/go` · build the static lib first (see docs) |
+| `go` | `go get github.com/grossrisk/statementkit/bindings/go` · build the static lib first (see docs) |
 | `c` | link `libstatementkit_c.a` against `include/statementkit.h` |
 
 The API is `0.x`: expect additive changes.
@@ -61,13 +61,13 @@ with Session(["holdings", "return-series", "risk-measures"]) as s:
 ```
 
 The same session exists in C, Rust, Node, Go and Java — see the
-[language guides](https://heshiming.github.io/statementkit/languages/rust.html).
+[language guides](https://grossrisk.github.io/statementkit/languages/rust.html).
 47 named extractor targets — from `income` and `trades` on statements to
 `holdings` and `risk-measures` on analysis exports, plus measure
 targets parameterized by caller-declared knobs
 (`"risk-ratios?rf=0.03"`) — are catalogued with real example output and
 a fields-by-report map in the
-[extractor reference](https://heshiming.github.io/statementkit/extractors.html).
+[extractor reference](https://grossrisk.github.io/statementkit/extractors.html).
 
 ## Guarantees
 

@@ -20,8 +20,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/heshiming/statementkit"
-Repository = "https://github.com/heshiming/statementkit"
+Homepage = "https://github.com/grossrisk/statementkit"
+Repository = "https://github.com/grossrisk/statementkit"
 
 # The ctypes shim lives in bindings/python; this root project only packages it.
 [tool.setuptools]
