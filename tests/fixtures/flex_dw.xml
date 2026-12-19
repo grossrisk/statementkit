@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX activity export pinning the ChangeInNAV deposits
+     field name and its netting out of period_pnl. All accounts and
+     numbers are fictional and self-consistent: 1000 + 500 + 100 - 2
+     = 1598. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" currency="USD"
+  fromDate="20260101" toDate="20260131" period="MONTH"
+  whenGenerated="20260201;00,01,02">
+<ChangeInNAV accountId="AAA0000001" currency="USD"
+  startingValue="1000.00" endingValue="1598.00"
+  depositsWithdrawals="500.00" mtm="100.00" commissions="-2.00"/>
+</FlexStatement>
+</FlexQueryResponse>

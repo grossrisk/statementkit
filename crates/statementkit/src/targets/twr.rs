@@ -321,10 +321,7 @@ impl Target for Twr {
                 match field {
                     "Starting Value" => self.file.starting = Some(v),
                     "Ending Value" => self.file.ending = Some(v),
-                    // The Flex projection prints this slot as
-                    // `Deposits/Withdrawals`; the CSV twin spells it
-                    // with `&`. Both readings are the same fact.
-                    "Deposits & Withdrawals" | "Deposits/Withdrawals" => self.file.flows = v,
+                    "Deposits & Withdrawals" => self.file.flows = v,
                     // The Flex projection's stated-rate field prints at
                     // percent scale (real-pull probed); ÷100 at Dec level.
                     TWR_FIELD => {

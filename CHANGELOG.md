@@ -3,6 +3,26 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- flexmap: the Flex `depositsWithdrawals` / `depositWithdrawals` slots
+  now project under the frozen CSV-twin field name
+  `Deposits & Withdrawals`. The projection had printed a slash form
+  (`Deposits/Withdrawals`) that no target read, so the money was lost
+  at reshape time: `nav-series` left its D&W component null and — an
+  absent component counting as 0 in the identity — every deposit rode
+  into `period_pnl` (a funded day printed the deposit as the day's
+  P&L). Same field key feeds the `quality` NAV-identity check, the
+  `xirr` block flow leg and `flow-timing`'s per-block flows, all of
+  which silently missed Flex deposits. twr's dual-spelling read of the
+  wrong projection name is removed; twr output is byte-identical. The
+  rest of the flexmap attribute table was audited for the same
+  ampersand/slash drift: every other slash name (`P/L`, `Comm/Fee`,
+  `Date/Time`, `Put/Call`, `Buy/Sell`, `Open/Close Indicator`) is the
+  CSV twin's own vocabulary. Pinned by `tests/flex_nav_dw.rs` over the
+  new fixture `flex_dw.xml`; the `nav-series` and `attribution` records
+  in `flex_full.json` re-pin.
+
 ## 0.7.6 — 2026-12-18
 
 - `allocation-series` also reads the Flex daily pulls: the
