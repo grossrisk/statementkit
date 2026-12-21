@@ -161,6 +161,46 @@ fn spanning_two_accounts_stamps_and_isolates_the_book() {
 }
 
 #[test]
+fn pa_row_joins_trading_performance_and_open_flag() {
+    let report = report_csvs(&[&fixture("pa_full_m1.csv")], 7);
+    assert!(
+        report.contains("{\"symbol\":\"ACME\",\"description\":\"Acme Manufacturing Corp\",\"instrument\":\"Stocks\",\"sector\":\"Financials\",\"currency\":\"USD\",\"realized\":300,\"unrealized_pnl\":1250,\"trading\":{\"bought\":{\"quantity\":1000,\"avg_price\":25,\"proceeds\":-25000,\"proceeds_base\":-25000},\"sold\":{\"quantity\":400,\"avg_price\":26.5,\"proceeds\":10600,\"proceeds_base\":10600}},\"performance\":{\"avg_weight\":2.5,\"return\":4,\"contribution\":0.1},\"frequency\":\"irregular\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-03-31\",\"is_open\":true}"),
+        "{report}"
+    );
+    // the vendor guard cell prints null inside the block and is counted
+    assert!(
+        report.contains(
+            "\"performance\":{\"avg_weight\":0.5,\"return\":null,\"contribution\":-0.06}"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains("Total subtotal rows excluded: 2"),
+        "{report}"
+    );
+    assert!(
+        report.contains("rows with non-numeric cells: 2"),
+        "{report}"
+    );
+    // no all_in on PA rows: the book prints no opening unrealized
+    assert!(!report.contains("\"all_in\""), "{report}");
+}
+
+#[test]
+fn pa_trading_only_symbol_has_no_pnl_or_performance() {
+    let report = report_csvs(&[&fixture("pa_full_m1.csv")], 5);
+    assert!(
+        report.contains("{\"symbol\":\"ACMJ\",\"description\":\"Acme Tokyo Listings\",\"instrument\":\"Stocks\",\"sector\":\"Consumer Cyclical\",\"currency\":\"JPY\",\"trading\":{\"bought\":{\"quantity\":3000000,\"avg_price\":2500,\"proceeds\":-7500000000,\"proceeds_base\":-48000000},\"sold\":{\"quantity\":1000000,\"avg_price\":2550,\"proceeds\":2550000000,\"proceeds_base\":16320000}},\"frequency\":\"irregular\",\"period_from\":\"2026-01-01\",\"period_to\":\"2026-03-31\"}"),
+        "{report}"
+    );
+    // identity follows the Trade Summary row where the two disagree
+    assert!(
+        report.contains("\"symbol\":\"ACMF\",\"description\":\"Acme Crude Futures\""),
+        "{report}"
+    );
+}
+
+#[test]
 fn fixtures_match_vector() {
     let report = report_csvs(
         &[

@@ -8,6 +8,13 @@
 //! period; `account` is prepended only when the session spans. The
 //! embedded `Total` rows are excluded before any sum.
 //!
+//! PA books feed the same ledger: `Trade Summary` and `Performance by
+//! Symbol` join on symbol within the unit; their rows print the
+//! vendor's cells verbatim (`trading`/`performance` blocks,
+//! `realized`, `unrealized_pnl` as a period-end level) and carry no
+//! `delta_unrealized`/`all_in` — the book prints no opening
+//! unrealized, so the period Δ is unknowable there.
+//!
 //! Traps respected: `Unrealized Total` is a level, never a flow —
 //! with no prior unit, Δ stays 0. Δ spans opens/closes AND price
 //! drift, so a closed position's whole mark move sits in Δ while
@@ -27,10 +34,53 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
+use super::perf_summary::{opt_num, pair};
+use super::trade_summary::{cell_dec, side, text};
+
 #[derive(Default)]
 struct Sym {
     dividends: Dec,
     borrow_fee: Dec,
+}
+
+/// One joined PA row: pieces from `Trade Summary` and/or
+/// `Performance by Symbol`, present side only.
+struct PaRow {
+    ts: bool,
+    pbs: bool,
+    instrument: Value,
+    currency: Value,
+    description: Value,
+    sector: Value,
+    bought: Value,
+    sold: Value,
+    avg_weight: Option<Dec>,
+    ret: Option<Dec>,
+    contribution: Option<Dec>,
+    unrealized: Option<Dec>,
+    realized: Option<Dec>,
+    open: bool,
+}
+
+impl Default for PaRow {
+    fn default() -> Self {
+        Self {
+            ts: false,
+            pbs: false,
+            instrument: Value::Null,
+            currency: Value::Null,
+            description: Value::Null,
+            sector: Value::Null,
+            bought: Value::Null,
+            sold: Value::Null,
+            avg_weight: None,
+            ret: None,
+            contribution: None,
+            unrealized: None,
+            realized: None,
+            open: false,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -41,6 +91,7 @@ struct Unit {
     snap: Option<BTreeMap<String, (Dec, Dec)>>,
     syms: BTreeMap<String, Sym>,
     book: Option<BTreeSet<String>>,
+    pa: BTreeMap<String, PaRow>,
 }
 
 pub struct SymbolPnl {
@@ -48,6 +99,8 @@ pub struct SymbolPnl {
     cur: Unit,
     stamp: AcctStamp,
     bad_qty: usize,
+    pa_totals: usize,
+    pa_bad: usize,
 }
 
 impl SymbolPnl {
@@ -57,6 +110,8 @@ impl SymbolPnl {
             cur: Unit::default(),
             stamp: AcctStamp::default(),
             bad_qty: 0,
+            pa_totals: 0,
+            pa_bad: 0,
         }
     }
 }
@@ -101,10 +156,18 @@ impl Target for SymbolPnl {
         }
     }
 
+    fn on_section_meta(&mut self, section: &str, key: &str, value: &str) {
+        let consumed = section == "Trade Summary" || section == "Performance by Symbol";
+        if key == "Analysis Period" && consumed {
+            self.cur.period = value.to_string();
+        }
+    }
+
     fn on_file_end(&mut self) {
         let mut unit = std::mem::take(&mut self.cur);
         unit.acct = self.stamp.current();
-        if unit.snap.is_none() && unit.syms.is_empty() && unit.book.is_none() {
+        if unit.snap.is_none() && unit.syms.is_empty() && unit.book.is_none() && unit.pa.is_empty()
+        {
             return;
         }
         // re-pull of the same unit upserts; different units never merge
@@ -196,13 +259,74 @@ impl Target for SymbolPnl {
                         .insert(symbol.to_string());
                 }
             }
+            "Trade Summary" => {
+                let Some(symbol) = row.cell("Symbol").map(str::trim).filter(|s| !s.is_empty())
+                else {
+                    return;
+                };
+                let mut bad = false;
+                let (bought, sold) = (side(row, "Bought", &mut bad), side(row, "Sold", &mut bad));
+                let r = self.cur.pa.entry(symbol.to_string()).or_default();
+                r.ts = true;
+                r.instrument = text(row, "Financial Instrument");
+                r.currency = text(row, "Currency");
+                r.description = text(row, "Description");
+                r.sector = text(row, "Sector");
+                r.bought = bought;
+                r.sold = sold;
+                self.pa_bad += usize::from(bad);
+            }
+            "Performance by Symbol" => {
+                let symbol = row.cell("Symbol").unwrap_or("").trim().to_string();
+                // subtotal rows print `Total` or `Total <group>` in the leading column
+                if symbol.eq_ignore_ascii_case("total")
+                    || symbol.to_ascii_lowercase().starts_with("total ")
+                {
+                    self.pa_totals += 1;
+                    return;
+                }
+                if symbol.is_empty() {
+                    return;
+                }
+                let mut bad = false;
+                let (avg_w, ret, contrib) = (
+                    cell_dec(row, "AvgWeight", &mut bad),
+                    cell_dec(row, "Return", &mut bad),
+                    cell_dec(row, "Contribution", &mut bad),
+                );
+                let (unreal, realized) = (
+                    cell_dec(row, "Unrealized_P&L", &mut bad),
+                    cell_dec(row, "Realized_P&L", &mut bad),
+                );
+                let open = row.cell("Open").map(str::trim) == Some("Yes");
+                let (desc, instr, sector) = (
+                    text(row, "Description"),
+                    text(row, "FinancialInstrument"),
+                    text(row, "Sector"),
+                );
+                let r = self.cur.pa.entry(symbol.to_string()).or_default();
+                r.pbs = true;
+                if !r.ts {
+                    r.description = desc;
+                    r.instrument = instr;
+                    r.sector = sector;
+                }
+                r.avg_weight = avg_w;
+                r.ret = ret;
+                r.contribution = contrib;
+                r.unrealized = unreal;
+                r.realized = realized;
+                r.open = open;
+                self.pa_bad += usize::from(bad);
+            }
             _ => {}
         }
     }
 
     fn report(&self) -> Value {
         let snap_count = self.units.iter().filter(|u| u.snap.is_some()).count();
-        if snap_count == 0 {
+        let pa_rows = self.units.iter().map(|u| u.pa.len()).sum::<usize>();
+        if snap_count == 0 && pa_rows == 0 {
             let mut notes = Vec::new();
             push_bad_qty_note(&mut notes, self.bad_qty);
             return Value::Obj(vec![
@@ -212,7 +336,68 @@ impl Target for SymbolPnl {
         }
         let mut rows: Vec<(Option<String>, Value)> = Vec::new();
         for (i, unit) in self.units.iter().enumerate() {
+            let (from, to) = window(unit);
+            let freq = frequency(&from, &to);
+            let win = || {
+                vec![
+                    pair("frequency", Value::Str(freq.to_string())),
+                    pair(
+                        "period_from",
+                        match &from {
+                            Some(f) => Value::Str(f.clone()),
+                            None => Value::Null,
+                        },
+                    ),
+                    pair(
+                        "period_to",
+                        match &to {
+                            Some(t) => Value::Str(t.clone()),
+                            None => Value::Null,
+                        },
+                    ),
+                ]
+            };
             let Some(snap) = unit.snap.as_ref() else {
+                // PA unit: joined rows, vendor values verbatim, symbol order
+                for (symbol, r) in unit.pa.iter() {
+                    let mut rec = vec![
+                        pair("symbol", Value::Str(symbol.clone())),
+                        pair("description", r.description.clone()),
+                        pair("instrument", r.instrument.clone()),
+                        pair("sector", r.sector.clone()),
+                        pair("currency", r.currency.clone()),
+                    ];
+                    if let Some(x) = r.realized {
+                        rec.push(pair("realized", Value::num(&x)));
+                    }
+                    if let Some(x) = r.unrealized {
+                        rec.push(pair("unrealized_pnl", Value::num(&x)));
+                    }
+                    if r.ts {
+                        rec.push(pair(
+                            "trading",
+                            Value::Obj(vec![
+                                pair("bought", r.bought.clone()),
+                                pair("sold", r.sold.clone()),
+                            ]),
+                        ));
+                    }
+                    if r.pbs {
+                        rec.push(pair(
+                            "performance",
+                            Value::Obj(vec![
+                                pair("avg_weight", opt_num(r.avg_weight)),
+                                pair("return", opt_num(r.ret)),
+                                pair("contribution", opt_num(r.contribution)),
+                            ]),
+                        ));
+                    }
+                    rec.extend(win());
+                    if r.open {
+                        rec.push(pair("is_open", Value::Bool(true)));
+                    }
+                    rows.push((unit.acct.clone(), Value::Obj(rec)));
+                }
                 continue;
             };
             // prior snapshot pair: the newest earlier unit of the same account
@@ -239,35 +424,17 @@ impl Target for SymbolPnl {
                 let s = unit.syms.get(symbol).unwrap_or(&empty);
                 let fee = -s.borrow_fee;
                 let all_in = realized + delta + s.dividends + fee;
-                let (from, to) = window(unit);
                 let mut rec = vec![
-                    ("symbol".to_string(), Value::Str(symbol.clone())),
-                    ("realized".to_string(), Value::num(&realized)),
-                    ("delta_unrealized".to_string(), Value::num(&delta)),
-                    ("dividends".to_string(), Value::num(&s.dividends)),
-                    ("borrow_fee".to_string(), Value::num(&fee)),
-                    ("all_in".to_string(), Value::num(&all_in)),
-                    (
-                        "frequency".to_string(),
-                        Value::Str(frequency(&from, &to).to_string()),
-                    ),
-                    (
-                        "period_from".to_string(),
-                        match &from {
-                            Some(f) => Value::Str(f.clone()),
-                            None => Value::Null,
-                        },
-                    ),
-                    (
-                        "period_to".to_string(),
-                        match &to {
-                            Some(t) => Value::Str(t.clone()),
-                            None => Value::Null,
-                        },
-                    ),
+                    pair("symbol", Value::Str(symbol.clone())),
+                    pair("realized", Value::num(&realized)),
+                    pair("delta_unrealized", Value::num(&delta)),
+                    pair("dividends", Value::num(&s.dividends)),
+                    pair("borrow_fee", Value::num(&fee)),
+                    pair("all_in", Value::num(&all_in)),
                 ];
+                rec.extend(win());
                 if unit.book.as_ref().is_some_and(|b| b.contains(symbol)) {
-                    rec.push(("is_open".to_string(), Value::Bool(true)));
+                    rec.push(pair("is_open", Value::Bool(true)));
                 }
                 recs.push((all_in, symbol.clone(), Value::Obj(rec)));
             }
@@ -281,13 +448,29 @@ impl Target for SymbolPnl {
             Value::Str("borrow fee kept as its own column (period accrual), never charged into realized; commissions already inside Realized Total, never added again".to_string()),
             Value::Str("records are attributed per unit and window keys are the unit's own statement period; delta_unrealized pairs the unit's snapshot with the prior same-account unit's, printing 0 for the first unit".to_string()),
         ];
-        if snap_count <= 1 {
+        if snap_count == 1 {
             notes.push(Value::Str(
                 "one snapshot only: delta_unrealized is 0; Δ needs two period-end statements"
                     .to_string(),
             ));
         }
-        notes.push(Value::Str("is_open rides records for positions in their own unit's Open Positions book (Summary rows, quantity != 0); closed symbols and units without a book simply omit the key".to_string()));
+        notes.push(Value::Str("is_open rides records for positions in their own unit's Open Positions book (Summary rows, quantity != 0) and on PA rows with Open=Yes; closed symbols and units without a book simply omit the key".to_string()));
+        if pa_rows > 0 {
+            notes.push(Value::Str("PA rows print the vendor's columns verbatim: realized is a period flow, unrealized_pnl a period-end level (not a period Δ — the book prints no opening unrealized); PA rows carry no all_in".to_string()));
+            notes.push(Value::Str("PA rows join Trade Summary and Performance by Symbol on symbol within the unit; each block prints only when its section printed the symbol".to_string()));
+        }
+        if self.pa_totals > 0 {
+            notes.push(Value::Str(format!(
+                "Total subtotal rows excluded: {}",
+                self.pa_totals
+            )));
+        }
+        if self.pa_bad > 0 {
+            notes.push(Value::Str(format!(
+                "rows with non-numeric cells: {}",
+                self.pa_bad
+            )));
+        }
         push_bad_qty_note(&mut notes, self.bad_qty);
         Value::Obj(vec![
             ("records".to_string(), Value::Arr(self.stamp.records(&rows))),

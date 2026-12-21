@@ -16,7 +16,7 @@ use crate::target::{AcctStamp, RowRef, Target};
 
 use super::perf_summary::{opt_num, pair};
 
-fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
+pub(crate) fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
     let text = row.cell(col).unwrap_or("").trim();
     if text.is_empty() {
         return None;
@@ -30,14 +30,14 @@ fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
     }
 }
 
-fn text(row: &RowRef, col: &str) -> Value {
+pub(crate) fn text(row: &RowRef, col: &str) -> Value {
     match row.cell(col).map(str::trim).filter(|t| !t.is_empty()) {
         Some(t) => Value::Str(t.to_string()),
         None => Value::Null,
     }
 }
 
-fn side(row: &RowRef, side: &str, bad: &mut bool) -> Value {
+pub(crate) fn side(row: &RowRef, side: &str, bad: &mut bool) -> Value {
     Value::Obj(vec![
         pair(
             "quantity",
