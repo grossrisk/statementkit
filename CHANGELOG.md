@@ -3,7 +3,13 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.8 — 2026-12-21
+
+BREAKING (declared): symbol-pnl v2 record shape (`records[]` replaces
+`symbols[]`/`total`/`snapshots`); PA rows join into symbol-pnl; trades
+gains `records[]`; `trade-summary` and `contribution` removed (43
+targets). Owner ruling on record: pre-1.0, breaking shape changes are
+accepted on any bump; after 1.0 they will not be.
 
 - (breaking) symbol-pnl v2: one dated ledger replaces the fragment-level
   `symbols[]` map, `total` and `snapshots`. `records[]` prints one row
