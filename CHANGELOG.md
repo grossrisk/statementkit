@@ -34,7 +34,7 @@ accepted on any bump; after 1.0 they will not be.
   `account` is prepended only when the session spans. Aggregates are
   byte-identical (verified pre/post over all four encodings).
 - (breaking) `trade-summary` and `contribution` are removed; the
-  registry has 43 targets. symbol-pnl's PA rows subsume both: the same
+  registry has 46 targets. symbol-pnl's PA rows subsume both: the same
   cells, under `trading` and `performance`. The `performance.contribution`
   key is unaffected. `tests/vectors/trade_summary.json`,
   `tests/vectors/contribution.json` and the `pa_tsum_m1.csv` /
