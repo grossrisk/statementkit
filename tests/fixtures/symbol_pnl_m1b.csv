@@ -10,6 +10,10 @@ Realized & Unrealized Performance Summary,Data,NIQ,0,0,0,0,0,0,0,0,0,0,Stock,USD
 Realized & Unrealized Performance Summary,Data,Total,999,0,0,0,999,999,0,0,0,999,Stock,USD
 Dividends,Header,Currency,Account,Symbol,Date,Description,Amount
 Dividends,Data,USD,AAA0000001,FOO,20261010,CASH DIVIDEND,900
+Dividends,Data,Total,,,,,998.00
 Borrow Fee Details,Header,Symbol,Description,Date,Quantity,Date,Finance Price,Mkt,Borrow Fee Rate %,Borrow Fee,Borrow Quantity
 Borrow Fee Details,Data,NIQ,"Shortable Shares",20261015,10000,20261015,0.56,10000,0.75,36,0
 Borrow Fee Details,Data,Total,"",20261015,0,20261015,0,0,0,36,0
+Borrow Fee Details,Data,,,,,,,,,996.00,
+Change in Dividend Accruals,Header,Asset Category,Currency,Account,Symbol,Date,Ex Date,Pay Date,Quantity,Tax,Fee,Gross Rate,Gross Amount,Net Amount,Code
+Change in Dividend Accruals,Data,Total,,,,,,,,,,,,997.00,

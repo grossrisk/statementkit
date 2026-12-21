@@ -53,6 +53,16 @@ accepted on any bump; after 1.0 they will not be.
   STK 214 / OPT 88 / FUT 8 beside Stocks/Options/ETFs/Cash); PA and
   activity rows already print classes, unknown tokens pass through.
   Declared value change, same Decimal law.
+- symbol-pnl aux sections (`Dividends`, `Change in Dividend
+  Accruals`, `Borrow Fee Details`) exclude total rows before record
+  emission: statements label them in the section's leading column
+  (`Currency`/`Asset Category`) with `Symbol` left empty, which the
+  `Total`-in-`Symbol` checks missed — labeled totals now also count in
+  the excluded-rows note, bare empty-symbol rows drop uncounted, and
+  no record is ever printed without a symbol. (Dev corpus leaked
+  accrual and borrow-fee totals as symbol-less ledger rows.)
+  `symbol_pnl_m1b.csv` pins both label placements. Declared value
+  change.
 
 ## 0.7.7 — 2026-12-19
 

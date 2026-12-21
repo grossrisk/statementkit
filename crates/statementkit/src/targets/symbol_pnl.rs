@@ -6,8 +6,10 @@
 //! snapshot) + `Dividends` (postings plus per-symbol accrual net
 //! rows) − `Borrow Fee`. Window keys are the unit's own statement
 //! period; `account` is prepended only when the session spans. The
-//! embedded `Total` rows — the CSV twin's `Total` label and the flex
-//! twin's empty-symbol `Total (All Assets)` row — are excluded before
+//! embedded `Total` rows — the CSV twin labels them `Total` in
+//! `Symbol`, or in an aux section leaves `Symbol` empty and labels the
+//! section's leading column; the flex twin prints an empty-symbol
+//! `Total (All Assets)` row — are excluded before
 //! any sum and before record emission, counted in a note. R&U records
 //! carry the row's own identity: `description` plus `instrument`, the
 //! `Asset Category` cell folded to the PA display vocabulary.
@@ -172,6 +174,19 @@ impl SymbolPnl {
     }
 }
 
+// aux statement sections print subtotal/total rows either labeled
+// `Total` in `Symbol`, or with `Symbol` left empty and the section's
+// leading column (`Currency` / `Asset Category`) carrying the label
+fn unit_total(row: &RowRef) -> bool {
+    let sym = row.cell("Symbol").unwrap_or("").trim();
+    if !sym.is_empty() {
+        return sym.eq_ignore_ascii_case("total");
+    }
+    ["Currency", "Asset Category"]
+        .iter()
+        .any(|c| row.cell(c).is_some_and(|v| v.eq_ignore_ascii_case("total")))
+}
+
 fn dec(raw: Option<&str>) -> Option<Dec> {
     raw.and_then(|r| Dec::parse(r).ok())
 }
@@ -274,23 +289,40 @@ impl Target for SymbolPnl {
                 );
             }
             "Dividends" => {
-                let (Some(symbol), Some(v)) = (row.cell("Symbol"), dec(row.cell("Amount"))) else {
+                if unit_total(row) {
+                    self.totals_excluded += 1;
+                    return;
+                }
+                let (Some(symbol), Some(v)) = (
+                    row.cell("Symbol").filter(|s| !s.trim().is_empty()),
+                    dec(row.cell("Amount")),
+                ) else {
                     return;
                 };
                 let s = self.cur.syms.entry(symbol.to_string()).or_default();
                 s.dividends = s.dividends + v;
             }
             "Change in Dividend Accruals" => {
-                let (Some(symbol), Some(v)) = (row.cell("Symbol"), dec(row.cell("Net Amount")))
-                else {
+                if unit_total(row) {
+                    self.totals_excluded += 1;
+                    return;
+                }
+                let (Some(symbol), Some(v)) = (
+                    row.cell("Symbol").filter(|s| !s.trim().is_empty()),
+                    dec(row.cell("Net Amount")),
+                ) else {
                     return;
                 };
                 let s = self.cur.syms.entry(symbol.to_string()).or_default();
                 s.dividends = s.dividends + v;
             }
             "Borrow Fee Details" => {
+                if unit_total(row) {
+                    self.totals_excluded += 1;
+                    return;
+                }
                 let (Some(symbol), Some(v)) = (
-                    row.cell("Symbol").filter(|s| s.trim() != "Total"),
+                    row.cell("Symbol").filter(|s| !s.trim().is_empty()),
                     dec(row.cell("Borrow Fee")),
                 ) else {
                     return;

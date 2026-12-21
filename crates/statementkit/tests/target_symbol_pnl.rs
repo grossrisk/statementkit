@@ -82,7 +82,13 @@ fn total_row_excluded_stale_symbol_kept_in_its_window() {
     );
     assert!(!report.contains("999"), "poison Total leaked: {report}");
     assert!(
-        report.contains("Total subtotal rows excluded: 2"),
+        !report.contains("998") && !report.contains("997") && !report.contains("996"),
+        "poison aux-section Total leaked: {report}"
+    );
+    // R&U totals x2, labeled borrow/dividends/accruals totals; the
+    // bare empty-symbol borrow row is dropped uncounted
+    assert!(
+        report.contains("Total subtotal rows excluded: 5"),
         "{report}"
     );
     // BAR left the Oct book but stays in the Sep window's evidence
