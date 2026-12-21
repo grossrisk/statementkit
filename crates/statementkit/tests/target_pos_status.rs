@@ -23,6 +23,13 @@ const NOV_WINDOW: &str =
 
 fn rec(symbol: &str, realized: &str, dividends: &str, all_in: &str) -> String {
     format!(
+        "{{\"symbol\":\"{symbol}\",\"instrument\":\"Stocks\",\"realized\":{realized},\"delta_unrealized\":0,\"dividends\":{dividends},\"borrow_fee\":0,\"all_in\":{all_in},{NOV_WINDOW}}}"
+    )
+}
+
+// a symbol the R&U summary never printed: no identity keys
+fn rec_bare(symbol: &str, realized: &str, dividends: &str, all_in: &str) -> String {
+    format!(
         "{{\"symbol\":\"{symbol}\",\"realized\":{realized},\"delta_unrealized\":0,\"dividends\":{dividends},\"borrow_fee\":0,\"all_in\":{all_in},{NOV_WINDOW}}}"
     )
 }
@@ -40,8 +47,11 @@ fn held_and_closed_membership() {
     assert!(report.contains(&foo), "{report}");
     // closed in period: the full record ends without the key
     assert!(report.contains(&rec("ABC", "200", "0", "200")), "{report}");
-    // dividend-only symbol outside the book
-    assert!(report.contains(&rec("XYZ", "0", "30", "30")), "{report}");
+    // dividend-only symbol outside the book: no R&U row, no identity
+    assert!(
+        report.contains(&rec_bare("XYZ", "0", "30", "30")),
+        "{report}"
+    );
 }
 
 #[test]
@@ -85,12 +95,12 @@ fn books_are_per_unit_across_a_spanning_session() {
     ]);
     // the second unit's book applies to its own records only
     assert!(
-        report.contains("{\"account\":\"BBB0000002\",\"symbol\":\"ACME\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-11-01\",\"period_to\":\"2026-11-30\",\"is_open\":true}"),
+        report.contains("{\"account\":\"BBB0000002\",\"symbol\":\"ACME\",\"instrument\":\"Stocks\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-11-01\",\"period_to\":\"2026-11-30\",\"is_open\":true}"),
         "{report}"
     );
     // the first unit printed no book: its records carry no key
     assert!(
-        report.contains("{\"account\":\"AAA0000001\",\"symbol\":\"BAR\",\"realized\":500,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":500,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
+        report.contains("{\"account\":\"AAA0000001\",\"symbol\":\"BAR\",\"instrument\":\"Stocks\",\"realized\":500,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":500,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
         "{report}"
     );
     assert!(!report.contains("\"is_open\":false"), "{report}");
@@ -112,7 +122,7 @@ fn unit_without_book_omits_the_key_for_its_own_records() {
     assert!(report.contains("2026-11-30\",\"is_open\":true"), "{report}");
     // the no-book unit's records end at period_to (session spans: stamped)
     assert!(
-        report.contains("{\"account\":\"AAA0000001\",\"symbol\":\"FOO\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
+        report.contains("{\"account\":\"AAA0000001\",\"symbol\":\"FOO\",\"instrument\":\"Stocks\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
         "{report}"
     );
 }

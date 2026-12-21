@@ -6,7 +6,11 @@
 //! snapshot) + `Dividends` (postings plus per-symbol accrual net
 //! rows) − `Borrow Fee`. Window keys are the unit's own statement
 //! period; `account` is prepended only when the session spans. The
-//! embedded `Total` rows are excluded before any sum.
+//! embedded `Total` rows — the CSV twin's `Total` label and the flex
+//! twin's empty-symbol `Total (All Assets)` row — are excluded before
+//! any sum and before record emission, counted in a note. R&U records
+//! carry the row's own identity: `description` plus `instrument`, the
+//! `Asset Category` cell folded to the PA display vocabulary.
 //!
 //! PA books feed the same ledger: `Trade Summary` and `Performance by
 //! Symbol` join on symbol within the unit; their rows print the
@@ -34,7 +38,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{opt_num, pair};
+use super::perf_summary::{asset_class, opt_num, pair};
 
 // PA Trade Summary cell readers, joined into the per-symbol ledger.
 fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
@@ -85,6 +89,16 @@ struct Sym {
     borrow_fee: Dec,
 }
 
+/// One symbol's R&U row: the level pair plus the row's own identity
+/// cells (present-only — activity twins print no Description column).
+#[derive(Clone)]
+struct Snap {
+    realized: Dec,
+    unrealized: Dec,
+    description: Option<String>,
+    instrument: Option<String>,
+}
+
 /// One joined PA row: pieces from `Trade Summary` and/or
 /// `Performance by Symbol`, present side only.
 struct PaRow {
@@ -129,8 +143,8 @@ impl Default for PaRow {
 struct Unit {
     acct: Option<String>,
     period: String,
-    // symbol -> (realized, unrealized) from this unit's R&U summary
-    snap: Option<BTreeMap<String, (Dec, Dec)>>,
+    // symbol -> its R&U row (levels + identity) from this unit's summary
+    snap: Option<BTreeMap<String, Snap>>,
     syms: BTreeMap<String, Sym>,
     book: Option<BTreeSet<String>>,
     pa: BTreeMap<String, PaRow>,
@@ -141,7 +155,7 @@ pub struct SymbolPnl {
     cur: Unit,
     stamp: AcctStamp,
     bad_qty: usize,
-    pa_totals: usize,
+    totals_excluded: usize,
     pa_bad: usize,
 }
 
@@ -152,7 +166,7 @@ impl SymbolPnl {
             cur: Unit::default(),
             stamp: AcctStamp::default(),
             bad_qty: 0,
-            pa_totals: 0,
+            totals_excluded: 0,
             pa_bad: 0,
         }
     }
@@ -230,16 +244,33 @@ impl Target for SymbolPnl {
     fn on_row(&mut self, row: &RowRef) {
         match row.title {
             "Realized & Unrealized Performance Summary" => {
-                let Some(symbol) = row.cell("Symbol").filter(|s| s.trim() != "Total") else {
+                let symbol = row.cell("Symbol").unwrap_or("").trim();
+                // unit totals belong to nothing: the CSV twin prints a
+                // `Total` label, the flex twin an empty-symbol
+                // `Total (All Assets)` row
+                if symbol.is_empty() || symbol.eq_ignore_ascii_case("total") {
+                    self.totals_excluded += 1;
                     return;
-                };
+                }
+                let desc = row
+                    .cell("Description")
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_string);
+                let instr = row
+                    .cell("Asset Category")
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(asset_class);
                 let snap = self.cur.snap.get_or_insert_default();
                 snap.insert(
                     symbol.to_string(),
-                    (
-                        dec(row.cell("Realized Total")).unwrap_or(Dec::ZERO),
-                        dec(row.cell("Unrealized Total")).unwrap_or(Dec::ZERO),
-                    ),
+                    Snap {
+                        realized: dec(row.cell("Realized Total")).unwrap_or(Dec::ZERO),
+                        unrealized: dec(row.cell("Unrealized Total")).unwrap_or(Dec::ZERO),
+                        description: desc,
+                        instrument: instr,
+                    },
                 );
             }
             "Dividends" => {
@@ -324,7 +355,7 @@ impl Target for SymbolPnl {
                 if symbol.eq_ignore_ascii_case("total")
                     || symbol.to_ascii_lowercase().starts_with("total ")
                 {
-                    self.pa_totals += 1;
+                    self.totals_excluded += 1;
                     return;
                 }
                 if symbol.is_empty() {
@@ -443,7 +474,7 @@ impl Target for SymbolPnl {
                 continue;
             };
             // prior snapshot pair: the newest earlier unit of the same account
-            let prior: Option<&BTreeMap<String, (Dec, Dec)>> = self.units[..i]
+            let prior: Option<&BTreeMap<String, Snap>> = self.units[..i]
                 .iter()
                 .rev()
                 .find(|u| u.acct == unit.acct && u.snap.is_some())
@@ -457,23 +488,36 @@ impl Target for SymbolPnl {
             let empty = Sym::default();
             let mut recs: Vec<(Dec, String, Value)> = Vec::new();
             for symbol in keys {
-                let (realized, unreal) =
-                    snap.get(symbol).copied().unwrap_or((Dec::ZERO, Dec::ZERO));
+                let (realized, unreal, desc, instr) = match snap.get(symbol) {
+                    Some(s) => (
+                        s.realized,
+                        s.unrealized,
+                        s.description.clone(),
+                        s.instrument.clone(),
+                    ),
+                    None => (Dec::ZERO, Dec::ZERO, None, None),
+                };
                 let delta = match prior {
-                    Some(p) => unreal - p.get(symbol).map(|(_, u)| *u).unwrap_or(Dec::ZERO),
+                    Some(p) => unreal - p.get(symbol).map(|s| s.unrealized).unwrap_or(Dec::ZERO),
                     None => Dec::ZERO,
                 };
                 let s = unit.syms.get(symbol).unwrap_or(&empty);
                 let fee = -s.borrow_fee;
                 let all_in = realized + delta + s.dividends + fee;
-                let mut rec = vec![
-                    pair("symbol", Value::Str(symbol.clone())),
+                let mut rec = vec![pair("symbol", Value::Str(symbol.clone()))];
+                if let Some(d) = desc {
+                    rec.push(pair("description", Value::Str(d)));
+                }
+                if let Some(i) = instr {
+                    rec.push(pair("instrument", Value::Str(i)));
+                }
+                rec.extend(vec![
                     pair("realized", Value::num(&realized)),
                     pair("delta_unrealized", Value::num(&delta)),
                     pair("dividends", Value::num(&s.dividends)),
                     pair("borrow_fee", Value::num(&fee)),
                     pair("all_in", Value::num(&all_in)),
-                ];
+                ]);
                 rec.extend(win());
                 if unit.book.as_ref().is_some_and(|b| b.contains(symbol)) {
                     rec.push(pair("is_open", Value::Bool(true)));
@@ -501,10 +545,10 @@ impl Target for SymbolPnl {
             notes.push(Value::Str("PA rows print the vendor's columns verbatim: realized is a period flow, unrealized_pnl a period-end level (not a period Δ — the book prints no opening unrealized); PA rows carry no all_in".to_string()));
             notes.push(Value::Str("PA rows join Trade Summary and Performance by Symbol on symbol within the unit; each block prints only when its section printed the symbol".to_string()));
         }
-        if self.pa_totals > 0 {
+        if self.totals_excluded > 0 {
             notes.push(Value::Str(format!(
                 "Total subtotal rows excluded: {}",
-                self.pa_totals
+                self.totals_excluded
             )));
         }
         if self.pa_bad > 0 {

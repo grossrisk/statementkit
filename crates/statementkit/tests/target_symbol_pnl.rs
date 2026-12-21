@@ -31,11 +31,11 @@ fn all_in_rides_the_units_own_record() {
     );
     // FOO fee is 0 here (NIQ carries it); the Sep unit keeps its own rows.
     assert!(
-        report.contains("{\"symbol\":\"FOO\",\"realized\":4000,\"delta_unrealized\":700,\"dividends\":900,\"borrow_fee\":0,\"all_in\":5600,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
+        report.contains("{\"symbol\":\"FOO\",\"instrument\":\"Stocks\",\"realized\":4000,\"delta_unrealized\":700,\"dividends\":900,\"borrow_fee\":0,\"all_in\":5600,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
         "{report}"
     );
     assert!(
-        report.contains("{\"symbol\":\"FOO\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
+        report.contains("{\"symbol\":\"FOO\",\"instrument\":\"Stocks\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
         "{report}"
     );
 }
@@ -51,7 +51,7 @@ fn new_symbol_delta_is_level_when_prior_exists() {
     );
     // GRO absent from the prior snapshot: Δ = its level, not 0
     assert!(
-        report.contains("{\"symbol\":\"GRO\",\"realized\":0,\"delta_unrealized\":-2976,\"dividends\":0,\"borrow_fee\":0,\"all_in\":-2976,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
+        report.contains("{\"symbol\":\"GRO\",\"instrument\":\"Stocks\",\"realized\":0,\"delta_unrealized\":-2976,\"dividends\":0,\"borrow_fee\":0,\"all_in\":-2976,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
         "{report}"
     );
 }
@@ -66,7 +66,7 @@ fn borrow_fee_own_column_negative_sign() {
         9,
     );
     assert!(
-        report.contains("{\"symbol\":\"NIQ\",\"realized\":0,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":-36,\"all_in\":-36,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
+        report.contains("{\"symbol\":\"NIQ\",\"instrument\":\"Stocks\",\"realized\":0,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":-36,\"all_in\":-36,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
         "{report}"
     );
 }
@@ -81,9 +81,13 @@ fn total_row_excluded_stale_symbol_kept_in_its_window() {
         4,
     );
     assert!(!report.contains("999"), "poison Total leaked: {report}");
+    assert!(
+        report.contains("Total subtotal rows excluded: 2"),
+        "{report}"
+    );
     // BAR left the Oct book but stays in the Sep window's evidence
     assert!(
-        report.contains("{\"symbol\":\"BAR\",\"realized\":500,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":500,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
+        report.contains("{\"symbol\":\"BAR\",\"instrument\":\"Stocks\",\"realized\":500,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":500,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
         "{report}"
     );
 }
@@ -146,12 +150,12 @@ fn spanning_two_accounts_stamps_and_isolates_the_book() {
     );
     let report = report_csvs(&[f1.as_bytes(), f2.as_bytes()], 13);
     assert!(
-        report.contains("{\"account\":\"AAA0000002\",\"symbol\":\"FOO\",\"realized\":5,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":5,\"frequency\":\"irregular\",\"period_from\":\"2026-12-01\",\"period_to\":\"2026-12-15\"}"),
+        report.contains("{\"account\":\"AAA0000002\",\"symbol\":\"FOO\",\"instrument\":\"Stocks\",\"realized\":5,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":5,\"frequency\":\"irregular\",\"period_from\":\"2026-12-01\",\"period_to\":\"2026-12-15\"}"),
         "{report}"
     );
     // no prior same-account unit: delta is 0, never the other account's level
     assert!(
-        report.contains("{\"account\":\"BBB0000003\",\"symbol\":\"FOO\",\"realized\":7,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":7,\"frequency\":\"irregular\",\"period_from\":\"2026-12-16\",\"period_to\":\"2026-12-31\",\"is_open\":true}"),
+        report.contains("{\"account\":\"BBB0000003\",\"symbol\":\"FOO\",\"instrument\":\"Stocks\",\"realized\":7,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":7,\"frequency\":\"irregular\",\"period_from\":\"2026-12-16\",\"period_to\":\"2026-12-31\",\"is_open\":true}"),
         "{report}"
     );
     assert!(
@@ -227,4 +231,29 @@ fn chunk_invariance() {
     for size in [1usize, 31, 4096] {
         assert_eq!(report_csvs(&[&a, &b], size), whole, "chunk {size}");
     }
+}
+
+// plan 09: flex records carry the row's own identity and the empty-symbol
+// `Total (All Assets)` row never reaches records.
+#[test]
+fn flex_records_carry_identity_and_drop_total_rows() {
+    let mut s = Session::open(&["symbol-pnl"]).expect("target exists");
+    for part in fixture("flex_full.xml").chunks(11) {
+        s.feed(part);
+    }
+    s.end_file();
+    let report = s.report_text();
+    assert!(
+        report.contains("{\"symbol\":\"AAA\",\"description\":\"AAA\",\"instrument\":\"Options\",\"realized\":1,\"delta_unrealized\":0,\"dividends\":1,\"borrow_fee\":-1,\"all_in\":1,\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\",\"is_open\":true}"),
+        "{report}"
+    );
+    assert!(
+        !report.contains("999"),
+        "Total (All Assets) leaked: {report}"
+    );
+    assert!(!report.contains("\"symbol\":\"\""), "{report}");
+    assert!(
+        report.contains("Total subtotal rows excluded: 1"),
+        "{report}"
+    );
 }

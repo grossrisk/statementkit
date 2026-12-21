@@ -57,6 +57,21 @@ const DAILY_RETURN_PERIODS: [(&str, &str); 2] = [
     ("10DayReturnDateRange", "return_10day_period"),
 ];
 
+/// Vendor asset-class tokens folded to the display classes the PA books
+/// print — one vocabulary inside a target, or the same contract regroups
+/// under its code. Unknown tokens pass through verbatim (never invented);
+/// `FX` has no PA twin and stays `FX`.
+pub(crate) fn asset_class(v: &str) -> String {
+    match v {
+        "STK" | "Stock" => "Stocks",
+        "OPT" | "IOPT" | "Equity and Index Options" => "Options",
+        "FUT" => "Futures",
+        "CASH" => "Cash",
+        other => other,
+    }
+    .to_string()
+}
+
 pub(crate) fn pair(k: &str, v: Value) -> (String, Value) {
     (k.to_string(), v)
 }

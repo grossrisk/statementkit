@@ -40,6 +40,14 @@ accepted on any bump; after 1.0 they will not be.
   `tests/vectors/contribution.json` and the `pa_tsum_m1.csv` /
   `pa_contrib_m1.csv` fixtures are deleted; the two targets are stripped
   from the portfolio envelope vectors.
+- symbol-pnl R&U records carry the row's own identity: `description`
+  (the flex FIFO row prints one; the activity twin prints none) and
+  `instrument` — the row's `Asset Category` folded to the PA display
+  vocabulary (STK/Stock→Stocks, OPT/IOPT→Options, FUT→Futures,
+  CASH→Cash; unknown tokens pass through verbatim, `FX` has no PA
+  twin). Unit totals belong to nothing: `Total`-label rows and the
+  flex twin's empty-symbol `Total (All Assets)` row are excluded from
+  records and counted; flex_full.xml prints a Total row to pin it.
 
 ## 0.7.7 — 2026-12-19
 

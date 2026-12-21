@@ -1249,6 +1249,8 @@ Every record carries its own window: `period_from`/`period_to` are the unit's st
 
 `is_open` rides a record only when the symbol is in its own unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and a unit that printed no `Open Positions` section simply omits it on all of its records — absence means not-held or unknown, never a data hole, and one unit's book never marks another unit's records. It states as-of-period-end, never a live position.
 
+R&U rows carry the row's own identity: `description` where the export prints a `Description` column (the flex FIFO row does; the activity twin prints none, so its records carry `instrument` only), and `instrument`, the row's `Asset Category` folded to the display classes the PA books print (one vocabulary inside the target: vendor codes and singular words map, unknown tokens pass through verbatim, `FX` has no PA twin and stays `FX`). Unit totals belong to nothing: `Total`-label rows and the flex twin's empty-symbol `Total (All Assets)` row are excluded before any sum and before record emission, counted in a note.
+
 Portfolio-analysis books feed the same ledger: the `Trade Summary` and `Performance by Symbol` sections join on symbol within the unit, and the record's window is the joined sections' `Analysis Period`. A PA row carries the vendor's identity cells (`description, instrument, sector, currency` — from the Trade Summary row where the two sections disagree), a `trading{bought,sold}` block (the section's eight `Bought`/`Sold` cells split into two sides, echoing the printed cells — `… in Base` is the export's own base-currency column, never a recomputed conversion), a `performance{avg_weight,return,contribution}` block from the performance row (guard cells print `null` inside the block and are counted), and `is_open` from the `Open == Yes` flag. `realized` echoes `Realized_P&L`; the performance row's `Unrealized_P&L` rides as `unrealized_pnl` — a period-end **level**, never a period Δ. PA rows carry no `delta_unrealized` or `all_in`: the book prints no opening unrealized, so the period change is unknowable and the level is not a flow. A symbol printed by only one of the two sections still gets its row — the missing block is simply absent, never zero-filled.
 
 **Statements:** Any frequency (one record set per statement unit, window in-record); Vector runs on two month-end snapshots (symbol_pnl_m1a/m1b, Sep and Oct); the delta needs consecutive period-end summaries of the same account. Analysis-CSV books contribute PA rows (pa_full_m1: Trade Summary + Performance by Symbol).
@@ -1260,6 +1262,7 @@ Example output:
   "records": [
     {
       "symbol": "FOO",
+      "instrument": "Stocks",
       "realized": 4000,
       "delta_unrealized": 700,
       "dividends": 900,
