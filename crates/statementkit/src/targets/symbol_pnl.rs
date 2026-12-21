@@ -1,29 +1,31 @@
-//! `symbol-pnl`: per-symbol all-in P&L, latest snapshot view.
+//! `symbol-pnl`: per-symbol P&L ledger rows, one per (unit, symbol).
 //!
-//! Per symbol: `Realized Total` (latest `Realized & Unrealized
-//! Performance Summary`) + Δ`Unrealized Total` (this period-end
-//! summary minus the prior one — the file ships snapshots, so the
-//! change is the period's unrealized contribution) + `Dividends`
-//! (postings plus per-symbol accrual net rows) − `Borrow Fee`.
-//! The embedded `Total` rows are excluded before any sum.
+//! Each statement unit contributes its own records: `Realized Total`
+//! (that unit's `Realized & Unrealized Performance Summary`) +
+//! Δ`Unrealized Total` (against the prior same-account unit's
+//! snapshot) + `Dividends` (postings plus per-symbol accrual net
+//! rows) − `Borrow Fee`. Window keys are the unit's own statement
+//! period; `account` is prepended only when the session spans. The
+//! embedded `Total` rows are excluded before any sum.
 //!
 //! Traps respected: `Unrealized Total` is a level, never a flow —
-//! with one snapshot only, Δ stays 0. Δ spans opens/closes AND price
+//! with no prior unit, Δ stays 0. Δ spans opens/closes AND price
 //! drift, so a closed position's whole mark move sits in Δ while
 //! `realized` also books it once: only the `all_in` column is
 //! additive-safe. Borrow fees are a period accrual kept in their own
 //! column, never charged into realized. Commissions are already
-//! inside `Realized Total` — `Comm/Fee` is never added again.
-//! Option symbols roll up under their root for the x-ray, not here.
-//! `is_open` rides records for positions held at the newest unit's
-//! period end (membership in its `Open Positions` book); the key is
+//! inside `Realized Total` — `Comm/Fee` is never added again. Option
+//! symbols roll up under their root for the x-ray, not here.
+//! `is_open` rides a record when the symbol is in its own unit's
+//! `Open Positions` book (membership, presence-only); the key is
 //! absent when the position is closed or the book did not print.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
-use crate::target::{RowRef, Target};
+use crate::target::{AcctStamp, RowRef, Target};
 
 #[derive(Default)]
 struct Sym {
@@ -31,22 +33,31 @@ struct Sym {
     borrow_fee: Dec,
 }
 
-type Row = (String, Dec, Dec, Dec, Dec, Dec, Option<bool>);
-
 #[derive(Default)]
-pub struct SymbolPnl {
-    snapshots: Vec<BTreeMap<String, (Dec, Dec)>>, // per file: symbol -> (realized, unrealized)
-    cur_snapshot: Option<BTreeMap<String, (Dec, Dec)>>,
-    // held book of the newest unit: symbols present in its Open Positions
-    cur_book: Option<BTreeSet<String>>,
-    last_unit_book: Option<BTreeSet<String>>,
-    bad_qty: usize,
+struct Unit {
+    acct: Option<String>,
+    period: String,
+    // symbol -> (realized, unrealized) from this unit's R&U summary
+    snap: Option<BTreeMap<String, (Dec, Dec)>>,
     syms: BTreeMap<String, Sym>,
+    book: Option<BTreeSet<String>>,
+}
+
+pub struct SymbolPnl {
+    units: Vec<Unit>,
+    cur: Unit,
+    stamp: AcctStamp,
+    bad_qty: usize,
 }
 
 impl SymbolPnl {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            units: Vec::new(),
+            cur: Unit::default(),
+            stamp: AcctStamp::default(),
+            bad_qty: 0,
+        }
     }
 }
 
@@ -54,17 +65,61 @@ fn dec(raw: Option<&str>) -> Option<Dec> {
     raw.and_then(|r| Dec::parse(r).ok())
 }
 
+/// Parsed unit window: (from, to) endpoints of the stated period.
+fn window(unit: &Unit) -> (Option<String>, Option<String>) {
+    match dates::stated_period(&unit.period) {
+        Some((from, to, _)) => (from, to),
+        None => (None, None),
+    }
+}
+
+fn frequency(from: &Option<String>, to: &Option<String>) -> &'static str {
+    match (from, to) {
+        (Some(a), Some(b)) if a == b => "daily",
+        (Some(_), Some(_)) => "irregular",
+        _ => "unknown",
+    }
+}
+
 impl Target for SymbolPnl {
     fn name(&self) -> &'static str {
         "symbol-pnl"
     }
 
-    fn on_file_end(&mut self) {
-        if let Some(snap) = self.cur_snapshot.take() {
-            self.snapshots.push(snap);
+    fn on_file_begin(&mut self) {
+        self.stamp.begin_file();
+        self.cur = Unit::default();
+    }
+
+    fn on_file_accounts(&mut self, accounts: &[String], primary: Option<&str>) {
+        self.stamp.on_file_accounts(accounts, primary);
+    }
+
+    fn on_meta(&mut self, key: &str, value: &str) {
+        if key == "Period" {
+            self.cur.period = value.to_string();
         }
-        // the newest unit wins even when it printed no book
-        self.last_unit_book = self.cur_book.take();
+    }
+
+    fn on_file_end(&mut self) {
+        let mut unit = std::mem::take(&mut self.cur);
+        unit.acct = self.stamp.current();
+        if unit.snap.is_none() && unit.syms.is_empty() && unit.book.is_none() {
+            return;
+        }
+        // re-pull of the same unit upserts; different units never merge
+        let (from, to) = window(&unit);
+        if from.is_some() && to.is_some() {
+            if let Some(prev) = self
+                .units
+                .iter_mut()
+                .find(|u| u.acct == unit.acct && window(u) == (from.clone(), to.clone()))
+            {
+                *prev = unit;
+                return;
+            }
+        }
+        self.units.push(unit);
     }
 
     fn on_row(&mut self, row: &RowRef) {
@@ -73,7 +128,7 @@ impl Target for SymbolPnl {
                 let Some(symbol) = row.cell("Symbol").filter(|s| s.trim() != "Total") else {
                     return;
                 };
-                let snap = self.cur_snapshot.get_or_insert_default();
+                let snap = self.cur.snap.get_or_insert_default();
                 snap.insert(
                     symbol.to_string(),
                     (
@@ -86,7 +141,7 @@ impl Target for SymbolPnl {
                 let (Some(symbol), Some(v)) = (row.cell("Symbol"), dec(row.cell("Amount"))) else {
                     return;
                 };
-                let s = self.syms.entry(symbol.to_string()).or_default();
+                let s = self.cur.syms.entry(symbol.to_string()).or_default();
                 s.dividends = s.dividends + v;
             }
             "Change in Dividend Accruals" => {
@@ -94,7 +149,7 @@ impl Target for SymbolPnl {
                 else {
                     return;
                 };
-                let s = self.syms.entry(symbol.to_string()).or_default();
+                let s = self.cur.syms.entry(symbol.to_string()).or_default();
                 s.dividends = s.dividends + v;
             }
             "Borrow Fee Details" => {
@@ -104,12 +159,12 @@ impl Target for SymbolPnl {
                 ) else {
                     return;
                 };
-                let s = self.syms.entry(symbol.to_string()).or_default();
+                let s = self.cur.syms.entry(symbol.to_string()).or_default();
                 s.borrow_fee = s.borrow_fee + v;
             }
             "Open Positions" => {
                 // any row here marks the unit's book as printed
-                self.cur_book.get_or_insert_default();
+                self.cur.book.get_or_insert_default();
                 // Lot/Totals rows repeat or subtotal the Summary rows
                 if row.cell("DataDiscriminator").unwrap_or("Summary") != "Summary" {
                     return;
@@ -135,7 +190,8 @@ impl Target for SymbolPnl {
                     }
                 };
                 if held {
-                    self.cur_book
+                    self.cur
+                        .book
                         .get_or_insert_default()
                         .insert(symbol.to_string());
                 }
@@ -145,117 +201,106 @@ impl Target for SymbolPnl {
     }
 
     fn report(&self) -> Value {
-        let Some(latest) = self.snapshots.last() else {
+        let snap_count = self.units.iter().filter(|u| u.snap.is_some()).count();
+        if snap_count == 0 {
+            let mut notes = Vec::new();
+            push_bad_qty_note(&mut notes, self.bad_qty);
             return Value::Obj(vec![
-                ("symbols".to_string(), Value::Arr(vec![])),
-                ("notes".to_string(), Value::Arr(Vec::new())),
+                ("records".to_string(), Value::Arr(vec![])),
+                ("notes".to_string(), Value::Arr(notes)),
             ]);
-        };
-        let prev: Option<&BTreeMap<String, (Dec, Dec)>> = if self.snapshots.len() > 1 {
-            self.snapshots.get(self.snapshots.len() - 2)
-        } else {
-            None
-        };
-        let differencing = prev.is_some();
-        let mut keys: Vec<&String> = latest.keys().collect();
-        for k in self.syms.keys() {
-            if !latest.contains_key(k) {
-                keys.push(k);
-            }
         }
-        let empty = Sym::default();
-        let mut rows: Vec<Row> = Vec::new();
-        for symbol in keys {
-            let (realized, unreal) = latest
-                .get(symbol)
-                .copied()
-                .unwrap_or((Dec::ZERO, Dec::ZERO));
-            let delta = match prev {
-                Some(p) => unreal - p.get(symbol).map(|(_, u)| *u).unwrap_or(Dec::ZERO),
-                None => Dec::ZERO,
+        let mut rows: Vec<(Option<String>, Value)> = Vec::new();
+        for (i, unit) in self.units.iter().enumerate() {
+            let Some(snap) = unit.snap.as_ref() else {
+                continue;
             };
-            let s = self.syms.get(symbol).unwrap_or(&empty);
-            let fee = -s.borrow_fee;
-            let all_in = realized + delta + s.dividends + fee;
-            let held = self.last_unit_book.as_ref().map(|b| b.contains(symbol));
-            rows.push((
-                symbol.clone(),
-                realized,
-                delta,
-                s.dividends,
-                fee,
-                all_in,
-                held,
-            ));
-        }
-        rows.sort_by(|a, b| b.5.cmp(&a.5).then_with(|| a.0.cmp(&b.0)));
-        let row = |r: &(String, Dec, Dec, Dec, Dec, Dec)| {
-            Value::Obj(vec![
-                ("symbol".to_string(), Value::Str(r.0.clone())),
-                ("realized".to_string(), Value::num(&r.1)),
-                ("delta_unrealized".to_string(), Value::num(&r.2)),
-                ("dividends".to_string(), Value::num(&r.3)),
-                ("borrow_fee".to_string(), Value::num(&r.4)),
-                ("all_in".to_string(), Value::num(&r.5)),
-            ])
-        };
-        let symbols: Vec<Value> = rows
-            .iter()
-            .map(|r| {
-                let mut keys = vec![
-                    ("symbol".to_string(), Value::Str(r.0.clone())),
-                    ("realized".to_string(), Value::num(&r.1)),
-                    ("delta_unrealized".to_string(), Value::num(&r.2)),
-                    ("dividends".to_string(), Value::num(&r.3)),
-                    ("borrow_fee".to_string(), Value::num(&r.4)),
-                    ("all_in".to_string(), Value::num(&r.5)),
-                ];
-                if r.6 == Some(true) {
-                    keys.push(("is_open".to_string(), Value::Bool(true)));
+            // prior snapshot pair: the newest earlier unit of the same account
+            let prior: Option<&BTreeMap<String, (Dec, Dec)>> = self.units[..i]
+                .iter()
+                .rev()
+                .find(|u| u.acct == unit.acct && u.snap.is_some())
+                .and_then(|u| u.snap.as_ref());
+            let mut keys: Vec<&String> = snap.keys().collect();
+            for k in unit.syms.keys() {
+                if !snap.contains_key(k) {
+                    keys.push(k);
                 }
-                Value::Obj(keys)
-            })
-            .collect();
-        let mut tot = (
-            String::from("TOTAL"),
-            Dec::ZERO,
-            Dec::ZERO,
-            Dec::ZERO,
-            Dec::ZERO,
-            Dec::ZERO,
-        );
-        for r in &rows {
-            tot.1 = tot.1 + r.1;
-            tot.2 = tot.2 + r.2;
-            tot.3 = tot.3 + r.3;
-            tot.4 = tot.4 + r.4;
-            tot.5 = tot.5 + r.5;
+            }
+            let empty = Sym::default();
+            let mut recs: Vec<(Dec, String, Value)> = Vec::new();
+            for symbol in keys {
+                let (realized, unreal) =
+                    snap.get(symbol).copied().unwrap_or((Dec::ZERO, Dec::ZERO));
+                let delta = match prior {
+                    Some(p) => unreal - p.get(symbol).map(|(_, u)| *u).unwrap_or(Dec::ZERO),
+                    None => Dec::ZERO,
+                };
+                let s = unit.syms.get(symbol).unwrap_or(&empty);
+                let fee = -s.borrow_fee;
+                let all_in = realized + delta + s.dividends + fee;
+                let (from, to) = window(unit);
+                let mut rec = vec![
+                    ("symbol".to_string(), Value::Str(symbol.clone())),
+                    ("realized".to_string(), Value::num(&realized)),
+                    ("delta_unrealized".to_string(), Value::num(&delta)),
+                    ("dividends".to_string(), Value::num(&s.dividends)),
+                    ("borrow_fee".to_string(), Value::num(&fee)),
+                    ("all_in".to_string(), Value::num(&all_in)),
+                    (
+                        "frequency".to_string(),
+                        Value::Str(frequency(&from, &to).to_string()),
+                    ),
+                    (
+                        "period_from".to_string(),
+                        match &from {
+                            Some(f) => Value::Str(f.clone()),
+                            None => Value::Null,
+                        },
+                    ),
+                    (
+                        "period_to".to_string(),
+                        match &to {
+                            Some(t) => Value::Str(t.clone()),
+                            None => Value::Null,
+                        },
+                    ),
+                ];
+                if unit.book.as_ref().is_some_and(|b| b.contains(symbol)) {
+                    rec.push(("is_open".to_string(), Value::Bool(true)));
+                }
+                recs.push((all_in, symbol.clone(), Value::Obj(rec)));
+            }
+            recs.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+            for (_, _, rec) in recs {
+                rows.push((unit.acct.clone(), rec));
+            }
         }
         let mut notes = vec![
             Value::Str("only the all_in column is additive-safe: delta_unrealized spans opens/closes and price drift, so a closed position's mark move sits in both columns".to_string()),
             Value::Str("borrow fee kept as its own column (period accrual), never charged into realized; commissions already inside Realized Total, never added again".to_string()),
+            Value::Str("records are attributed per unit and window keys are the unit's own statement period; delta_unrealized pairs the unit's snapshot with the prior same-account unit's, printing 0 for the first unit".to_string()),
         ];
-        if !differencing {
+        if snap_count <= 1 {
             notes.push(Value::Str(
                 "one snapshot only: delta_unrealized is 0; Δ needs two period-end statements"
                     .to_string(),
             ));
         }
-        notes.push(Value::Str("is_open rides records for positions in the newest unit's Open Positions book (Summary rows, quantity != 0); closed symbols and units without a book simply omit the key".to_string()));
-        if self.bad_qty > 0 {
-            notes.push(Value::Str(format!(
-                "book rows with unparseable or missing quantity, counted held: {}",
-                self.bad_qty
-            )));
-        }
+        notes.push(Value::Str("is_open rides records for positions in their own unit's Open Positions book (Summary rows, quantity != 0); closed symbols and units without a book simply omit the key".to_string()));
+        push_bad_qty_note(&mut notes, self.bad_qty);
         Value::Obj(vec![
-            (
-                "snapshots".to_string(),
-                Value::Num(self.snapshots.len().to_string()),
-            ),
-            ("symbols".to_string(), Value::Arr(symbols)),
-            ("total".to_string(), row(&tot)),
+            ("records".to_string(), Value::Arr(self.stamp.records(&rows))),
             ("notes".to_string(), Value::Arr(notes)),
         ])
+    }
+}
+
+fn push_bad_qty_note(notes: &mut Vec<Value>, bad_qty: usize) {
+    if bad_qty > 0 {
+        notes.push(Value::Str(format!(
+            "book rows with unparseable or missing quantity, counted held: {}",
+            bad_qty
+        )));
     }
 }

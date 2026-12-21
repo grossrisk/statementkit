@@ -202,7 +202,7 @@ and its Flex XML twin produce field-identical fragments).
 | `subaccount-ledger` | Change in NAV, Cash Report (per account) | `legs[]{account,series,metrics,excluded_rows}, notes` |
 | `subset-calendar` | Change in NAV (selected tickers) | `calendar, marks, non_usd_rows` |
 | `subset-ledger` | Change in NAV, Trades (selected tickers) | `roots[]{root,realized,commissions,dividends,borrow_fee,total,metrics}, subset_periods[]{period_from,period_to,total}, metrics, capital_bases[]{kind,k,return_annualized,volatility_annualized,cum_ratio}, grand_total, non_usd_rows, unattributed_rows, notes` |
-| `symbol-pnl` | Trades, Open Positions, Change in NAV | `snapshots, symbols[]{symbol,realized,delta_unrealized,dividends,borrow_fee,all_in,is_open?}, total, notes` |
+| `symbol-pnl` | Realized & Unrealized Performance Summary, Dividends, Change in Dividend Accruals, Borrow Fee Details, Open Positions | `records[]{account?,symbol,realized,delta_unrealized,dividends,borrow_fee,all_in,frequency,period_from,period_to,is_open?}, notes` |
 | `tail-risk` | Change in NAV / stated returns | `frequency, points, from, to, skew, excess_kurtosis, tail_ratio, levels[]{alpha,var_hist_ratio,cvar_hist_ratio,var_norm_ratio,var_cf_ratio,var_amount,cvar_amount}` |
 | `ticker-map` | all ticker-bearing sections | `sections, vocabulary_symbols, notes` |
 | `trades` | Trades | `blocks, fills, transfers, marker_close_rows, closes_matched, closes_censored, hold_seconds, hours[]{class,hour,fills}, realized_pnl, notes` |
@@ -227,7 +227,7 @@ and its Flex XML twin produce field-identical fragments).
 | [leverage](#leverage) | Any frequency (one point per file) |
 | [fx-exposure](#fx-exposure) | Monthly |
 | [cash-books](#cash-books) | Monthly |
-| [symbol-pnl](#symbol-pnl) | Monthly |
+| [symbol-pnl](#symbol-pnl) | Any frequency (per-unit windows) |
 | [nav-series](#nav-series) | Any frequency |
 | [twr](#twr) | Any frequency (one point per file) |
 | [xirr](#xirr) | Any frequency (one point per file) |
@@ -272,6 +272,7 @@ Every record that can differ per account or period carries its merge key **in-re
 | leverage | `snapshots[]` | `period_end`, + `account` when spanning |
 | cash-books | `books[]` | `as_of`, + `account` when spanning |
 | nav-series, twr, attribution | `records[]` | `period_from`/`period_to`, + `account` when spanning |
+| symbol-pnl | `records[]` | `frequency`, `period_from`/`period_to`, + `account` when spanning |
 | perf-summary, return-series, growth-series, window-performance | `records[]` | `period_from`/`period_to`, + `account` when spanning |
 | holdings, concentration | `records[]` | `as_of`, + `account` when spanning |
 | perf-attribution | `contributions[]`, `effects[]` | period keys as printed per entry, + `account` when spanning |
@@ -1297,36 +1298,35 @@ Example output:
 
 ### symbol-pnl
 
-Per-symbol all-in P&L on the latest snapshot view: Realized Total from the newest Realized & Unrealized Performance Summary plus the change in Unrealized Total against the prior period-end snapshot, plus dividends, minus borrow fee. Only the all_in column is additive-safe, since delta_unrealized spans opens/closes and price drift. A symbol absent from the latest summary contributes nothing, and option roots are not rolled up into their underlying; there is no x-ray view.
+Per-symbol P&L ledger rows, one record per (statement unit, symbol): `realized` = that unit's `Realized Total` from its `Realized & Unrealized Performance Summary`, plus the change in `Unrealized Total` against the prior same-account unit's snapshot, plus dividends (postings plus per-symbol accrual net rows), minus borrow fee. Only the all_in column is additive-safe, since delta_unrealized spans opens/closes and price drift. A symbol that leaves a later unit's summary keeps its records in the window it was printed in — the ledger never rewrites older evidence, and a re-pull of the same unit (same account and statement period) upserts instead of duplicating. Option roots are not rolled up into their underlying; there is no x-ray view.
 
-`is_open` rides a record only when the symbol is in the newest unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and so does every record when the newest unit printed no `Open Positions` section — absence means not-held or unknown, never a data hole. It states as-of-period-end, never a live position. The `total` row carries no `is_open` key. (`contribution` carries the same presence-only key from the PA-family vendor `Open` column.)
+Every record carries its own window: `period_from`/`period_to` are the unit's stated `Period` endpoints, and `frequency` is `daily` when the endpoints are equal (a daily Flex pull), else `irregular`; `account` is prepended only when the session spans accounts, and it also isolates the delta pairing — two accounts' same-symbol snapshots never differ against each other. With no prior same-account snapshot the delta prints 0 and a note says a second period-end statement is needed.
 
-**Statements:** Monthly; Vector runs on two month-end snapshots (symbol_pnl_m1a/m1b, Sep and Oct); the delta needs consecutive period-end summaries.
+`is_open` rides a record only when the symbol is in its own unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and a unit that printed no `Open Positions` section simply omits it on all of its records — absence means not-held or unknown, never a data hole, and one unit's book never marks another unit's records. It states as-of-period-end, never a live position. (`contribution` carries the same presence-only key from the PA-family vendor `Open` column.)
+
+**Statements:** Any frequency (one record set per statement unit, window in-record); Vector runs on two month-end snapshots (symbol_pnl_m1a/m1b, Sep and Oct); the delta needs consecutive period-end summaries of the same account.
 
 Example output:
 
 ```json
 {
-  "snapshots": 2,
-  "symbols": [
+  "records": [
     {
       "symbol": "FOO",
       "realized": 4000,
       "delta_unrealized": 700,
       "dividends": 900,
       "borrow_fee": 0,
-      "all_in": 5600
+      "all_in": 5600,
+      "frequency": "irregular",
+      "period_from": "2026-10-01",
+      "period_to": "2026-10-15"
     },
     "..."
   ],
-  "total": {
-    "symbol": "TOTAL",
-    "realized": 4000,
-    "delta_unrealized": -2276,
-    "dividends": 900,
-    "borrow_fee": -36,
-    "all_in": 2588
-  }
+  "notes": [
+    "..."
+  ]
 }
 ```
 

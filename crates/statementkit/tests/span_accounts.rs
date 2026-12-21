@@ -60,6 +60,14 @@ fn flex_span_stamps_every_snapshot_and_period() {
 }
 
 #[test]
+fn flex_span_symbol_pnl_prints_no_ledger_rows_no_records() {
+    let got = flex_report(&["symbol-pnl"], "flex_accounts.xml");
+    // book rows alone fabricate no P&L records
+    assert!(got.contains("\"records\":[]"), "{got}");
+    assert!(!got.contains("\"account\":"), "{got}");
+}
+
+#[test]
 fn flex_single_unit_stays_unstamped() {
     let got = flex_report(&["weights", "leverage"], "flex_account_single.xml");
     assert!(!got.contains("\"account\":"), "{got}");

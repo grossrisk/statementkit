@@ -1,4 +1,4 @@
-//! `symbol-pnl` target tests.
+//! `symbol-pnl` target tests: per-unit window-stamped records.
 
 use statementkit::Session;
 
@@ -19,9 +19,9 @@ fn fixture(name: &str) -> Vec<u8> {
 }
 
 // docs 05 §4 synthetic example: realized 4,000 + Δunreal 700
-// + dividends 900 - borrow fee 240 = 5,360 all-in.
+// + dividends 900 = 5,600 all-in, on the October unit's record.
 #[test]
-fn all_in_spans_two_snapshots() {
+fn all_in_rides_the_units_own_record() {
     let report = report_csvs(
         &[
             &fixture("symbol_pnl_m1a.csv"),
@@ -29,14 +29,13 @@ fn all_in_spans_two_snapshots() {
         ],
         7,
     );
-    assert!(report.contains("\"snapshots\":2"), "{report}");
-    // FOO fee is 0 here (NIQ carries it); the doc's exact 5,360 is the
-    // shape test below.
+    // FOO fee is 0 here (NIQ carries it); the Sep unit keeps its own rows.
     assert!(
-        report.contains(
-            "{\"symbol\":\"FOO\",\"realized\":4000,\"delta_unrealized\":700,\
-             \"dividends\":900,\"borrow_fee\":0,\"all_in\":5600}"
-        ),
+        report.contains("{\"symbol\":\"FOO\",\"realized\":4000,\"delta_unrealized\":700,\"dividends\":900,\"borrow_fee\":0,\"all_in\":5600,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"symbol\":\"FOO\",\"realized\":100,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":100,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
         "{report}"
     );
 }
@@ -52,10 +51,7 @@ fn new_symbol_delta_is_level_when_prior_exists() {
     );
     // GRO absent from the prior snapshot: Δ = its level, not 0
     assert!(
-        report.contains(
-            "{\"symbol\":\"GRO\",\"realized\":0,\"delta_unrealized\":-2976,\
-             \"dividends\":0,\"borrow_fee\":0,\"all_in\":-2976}"
-        ),
+        report.contains("{\"symbol\":\"GRO\",\"realized\":0,\"delta_unrealized\":-2976,\"dividends\":0,\"borrow_fee\":0,\"all_in\":-2976,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
         "{report}"
     );
 }
@@ -70,23 +66,13 @@ fn borrow_fee_own_column_negative_sign() {
         9,
     );
     assert!(
-        report.contains(
-            "{\"symbol\":\"NIQ\",\"realized\":0,\"delta_unrealized\":0,\
-             \"dividends\":0,\"borrow_fee\":-36,\"all_in\":-36}"
-        ),
-        "{report}"
-    );
-    assert!(
-        report.contains(
-            "{\"symbol\":\"TOTAL\",\"realized\":4000,\"delta_unrealized\":-2276,\
-             \"dividends\":900,\"borrow_fee\":-36,\"all_in\":2588}"
-        ),
+        report.contains("{\"symbol\":\"NIQ\",\"realized\":0,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":-36,\"all_in\":-36,\"frequency\":\"irregular\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-15\"}"),
         "{report}"
     );
 }
 
 #[test]
-fn total_row_and_stale_symbol_excluded() {
+fn total_row_excluded_stale_symbol_kept_in_its_window() {
     let report = report_csvs(
         &[
             &fixture("symbol_pnl_m1a.csv"),
@@ -95,13 +81,16 @@ fn total_row_and_stale_symbol_excluded() {
         4,
     );
     assert!(!report.contains("999"), "poison Total leaked: {report}");
-    assert!(!report.contains("\"BAR\""), "{report}");
+    // BAR left the Oct book but stays in the Sep window's evidence
+    assert!(
+        report.contains("{\"symbol\":\"BAR\",\"realized\":500,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":500,\"frequency\":\"irregular\",\"period_from\":\"2026-09-01\",\"period_to\":\"2026-09-30\"}"),
+        "{report}"
+    );
 }
 
 #[test]
 fn single_snapshot_delta_zero() {
     let report = report_csvs(&[&fixture("symbol_pnl_m1b.csv")], 6);
-    assert!(report.contains("\"snapshots\":1"), "{report}");
     assert!(
         report.contains("\"realized\":4000,\"delta_unrealized\":0"),
         "{report}"
@@ -118,10 +107,57 @@ fn sorted_by_all_in_descending() {
         ],
         8,
     );
-    let f = report.find("\"FOO\"").expect("FOO");
+    let f = report.find("\"FOO\",").expect("FOO");
     let n = report.find("\"NIQ\"").expect("NIQ");
     let g = report.find("\"GRO\"").expect("GRO");
     assert!(f < n && n < g, "{report}");
+}
+
+#[test]
+fn repull_of_the_same_unit_upserts() {
+    let a = fixture("symbol_pnl_m1a.csv");
+    let report = report_csvs(&[&a, &a], 11);
+    assert_eq!(report.matches("\"symbol\":\"FOO\"").count(), 1, "{report}");
+    assert_eq!(report.matches("\"symbol\":\"BAR\"").count(), 1, "{report}");
+}
+
+fn stmt_csv(account: &str, period: &str, rows: &str) -> String {
+    format!(
+        "Statement,Header,Account ID,Currency,Period,When Generated\nStatement,Data,Account ID,{account}\nStatement,Data,Currency,USD\nStatement,Data,Period,{period}\nStatement,Data,When Generated,\"January 1, 2027, 04:02:11 EST\"\nRealized & Unrealized Performance Summary,Header,Symbol,Realized S/T Profit,Realized S/T Loss,Realized L/T Profit,Realized L/T Loss,Realized Total,Unrealized S/T Profit,Unrealized S/T Loss,Unrealized L/T Profit,Unrealized L/T Loss,Unrealized Total,Asset Category,Currency\n{}",
+        rows
+    )
+}
+
+// The S3 fix: distinct accounts never share a delta pair or a book.
+#[test]
+fn spanning_two_accounts_stamps_and_isolates_the_book() {
+    let f1 = stmt_csv(
+        "AAA0000002",
+        "\"December 1, 2026 - December 15, 2026\"",
+        "Realized & Unrealized Performance Summary,Data,FOO,5,0,0,0,5,10,0,0,0,10,Stock,USD\n",
+    );
+    let f2 = format!(
+        "{}Realized & Unrealized Performance Summary,Data,FOO,7,0,0,0,7,20,0,0,0,20,Stock,USD\nOpen Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code\nOpen Positions,Data,Summary,Stock,USD,FOO,3,1,10,30,11,33,3,\n",
+        stmt_csv(
+            "BBB0000003",
+            "\"December 16, 2026 - December 31, 2026\"",
+            ""
+        )
+    );
+    let report = report_csvs(&[f1.as_bytes(), f2.as_bytes()], 13);
+    assert!(
+        report.contains("{\"account\":\"AAA0000002\",\"symbol\":\"FOO\",\"realized\":5,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":5,\"frequency\":\"irregular\",\"period_from\":\"2026-12-01\",\"period_to\":\"2026-12-15\"}"),
+        "{report}"
+    );
+    // no prior same-account unit: delta is 0, never the other account's level
+    assert!(
+        report.contains("{\"account\":\"BBB0000003\",\"symbol\":\"FOO\",\"realized\":7,\"delta_unrealized\":0,\"dividends\":0,\"borrow_fee\":0,\"all_in\":7,\"frequency\":\"irregular\",\"period_from\":\"2026-12-16\",\"period_to\":\"2026-12-31\",\"is_open\":true}"),
+        "{report}"
+    );
+    assert!(
+        !report.contains("\"is_open\":true,\"period"),
+        "is_open must stay last: {report}"
+    );
 }
 
 #[test]
