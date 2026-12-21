@@ -72,6 +72,14 @@ pub(crate) fn asset_class(v: &str) -> String {
     .to_string()
 }
 
+/// Sector identity: the vendor prints `Unclassified` where no sector
+/// classification exists (measured: dominant on options/futures rows);
+/// it and a blank cell are both absence — presence-only, no key.
+pub(crate) fn sector_cell(row: &RowRef, col: &str) -> Option<String> {
+    let t = row.cell(col).map(str::trim).unwrap_or("");
+    (!t.is_empty() && !t.eq_ignore_ascii_case("unclassified")).then(|| t.to_string())
+}
+
 pub(crate) fn pair(k: &str, v: Value) -> (String, Value) {
     (k.to_string(), v)
 }

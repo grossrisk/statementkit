@@ -11,6 +11,15 @@ release note here.
   contract. Printed codes pass through uppercased; unknown names pass
   through verbatim, never invented. Record values otherwise unchanged;
   the PA-rows note names the exception.
+- (breaking) sector fold on `holdings` and `symbol-pnl` PA rows: a blank
+  `Sector` cell and the vendor's `Unclassified` placeholder both mean
+  no classification — the record prints no `sector` key at all
+  (presence-only, the `is_open` encoding; measured: the placeholder
+  dominates options/futures rows and was the majority of one real
+  book's records). The flex `holdings` carry printed `sector:""` and
+  now prints no key. `concentration`, `window-performance` and
+  `perf-attribution` keep `Unclassified` as a bucket name — those tables
+  key their rows on it.
 
 ## 0.7.8 — 2026-12-21
 

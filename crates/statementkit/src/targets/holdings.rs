@@ -21,7 +21,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{asset_class, opt_num, pair};
+use super::perf_summary::{asset_class, opt_num, pair, sector_cell};
 
 const SECTION: &str = "Open Position Summary";
 
@@ -91,7 +91,7 @@ impl Target for Holdings {
             .clone()
             .or_else(|| dates::stated_to_iso(&date))
             .or_else(|| dates::compact_to_iso(&date));
-        self.records.push(Value::Obj(vec![
+        let mut rec = vec![
             pair("as_of", as_of.map(Value::Str).unwrap_or(Value::Null)),
             pair("symbol", Value::Str(text(row, "Symbol"))),
             pair("description", Value::Str(text(row, "Description"))),
@@ -99,7 +99,11 @@ impl Target for Holdings {
                 "instrument",
                 Value::Str(asset_class(&text(row, "FinancialInstrument"))),
             ),
-            pair("sector", Value::Str(text(row, "Sector"))),
+        ];
+        if let Some(s) = sector_cell(row, "Sector") {
+            rec.push(pair("sector", Value::Str(s)));
+        }
+        rec.extend([
             pair("currency", Value::Str(text(row, "Currency"))),
             pair("quantity", opt_num(cell_dec(row, "Quantity", &mut bad))),
             pair(
@@ -113,7 +117,8 @@ impl Target for Holdings {
                 opt_num(cell_dec(row, "UnrealizedP&L", &mut bad)),
             ),
             pair("fx_rate_to_base", opt_num(fx)),
-        ]));
+        ]);
+        self.records.push(Value::Obj(rec));
         self.bad_cells += usize::from(bad);
     }
 

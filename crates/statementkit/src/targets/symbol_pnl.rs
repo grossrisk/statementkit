@@ -41,7 +41,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{asset_class, opt_num, pair};
+use super::perf_summary::{asset_class, opt_num, pair, sector_cell};
 
 // PA Trade Summary cell readers, joined into the per-symbol ledger.
 fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
@@ -202,7 +202,7 @@ struct PaRow {
     instrument: Value,
     currency: Value,
     description: Value,
-    sector: Value,
+    sector: Option<String>,
     bought: Value,
     sold: Value,
     avg_weight: Option<Dec>,
@@ -221,7 +221,7 @@ impl Default for PaRow {
             instrument: Value::Null,
             currency: Value::Null,
             description: Value::Null,
-            sector: Value::Null,
+            sector: None,
             bought: Value::Null,
             sold: Value::Null,
             avg_weight: None,
@@ -469,7 +469,7 @@ impl Target for SymbolPnl {
                 r.instrument = text(row, "Financial Instrument");
                 r.currency = currency(row, "Currency");
                 r.description = text(row, "Description");
-                r.sector = text(row, "Sector");
+                r.sector = sector_cell(row, "Sector");
                 r.bought = bought;
                 r.sold = sold;
                 self.pa_bad += usize::from(bad);
@@ -500,7 +500,7 @@ impl Target for SymbolPnl {
                 let (desc, instr, sector) = (
                     text(row, "Description"),
                     text(row, "FinancialInstrument"),
-                    text(row, "Sector"),
+                    sector_cell(row, "Sector"),
                 );
                 let r = self.cur.pa.entry(symbol.to_string()).or_default();
                 r.pbs = true;
@@ -562,9 +562,11 @@ impl Target for SymbolPnl {
                         pair("symbol", Value::Str(symbol.clone())),
                         pair("description", r.description.clone()),
                         pair("instrument", r.instrument.clone()),
-                        pair("sector", r.sector.clone()),
-                        pair("currency", r.currency.clone()),
                     ];
+                    if let Some(s) = &r.sector {
+                        rec.push(pair("sector", Value::Str(s.clone())));
+                    }
+                    rec.push(pair("currency", r.currency.clone()));
                     if let Some(x) = r.realized {
                         rec.push(pair("realized", Value::num(&x)));
                     }
