@@ -91,7 +91,7 @@ fn duplicates_across_overlapping_files_drop_to_one_leg() {
     assert_eq!(
         frag(&twice)
             .replace("\"blocks\":8", "\"blocks\":4",)
-            .replace(",\"duplicate fills dropped (overlapping files): 12\"]", "]",),
+            .replace("\"duplicate fills dropped (overlapping files): 12\",", "",),
         frag(&once)
     );
 }
@@ -109,6 +109,51 @@ fn fifo_lots_span_across_files() {
     assert!(report.contains("\"p25\":259200"), "{report}");
     assert!(report.contains("\"total\":99"), "{report}");
     assert!(report.contains("\"identity_ok\":1"), "{report}");
+}
+
+#[test]
+fn dated_fill_records() {
+    let report = report_csvs(&[&fixture("trades_m1.csv")], 7);
+    // the first match-order fill, dated by its printed Date/Time
+    assert!(
+        report.contains("{\"symbol\":\"SPY\",\"quantity\":100,\"proceeds\":-10000,\"comm\":-10,\"basis\":10000,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-09-02\",\"period_to\":\"2026-09-02\"}"),
+        "{report}"
+    );
+    // one record per deduped printed fill
+    assert_eq!(
+        report.matches("\"frequency\":\"daily\"").count(),
+        12,
+        "{report}"
+    );
+}
+
+#[test]
+fn flex_fill_record() {
+    let report = report_csvs(&[&fixture("flex_full.xml")], 13);
+    // empty Code is not printed; a missing Basis cell prints null
+    assert!(
+        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":null,\"realized\":1,\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"}"),
+        "{report}"
+    );
+}
+
+#[test]
+fn spanning_files_stamp_records_first() {
+    let header = "Statement,Header,Account ID,Currency,Period,When Generated\nStatement,Data,Account ID,{A}\nStatement,Data,Currency,USD\nStatement,Data,Period,\"October 1, 2026 - October 31, 2026\"\nStatement,Data,When Generated,\"November 1, 2026, 04:02:11 EST\"\nTrades,Header,Symbol,Date/Time,Quantity,Proceeds,Comm/Fee,Basis,Realized P/L,Code\n";
+    let f1 = header.replace("{A}", "AAA0000002").clone()
+        + "Trades,Data,XYZ,\"2026-10-05, 10:00:00\",10,-1000,-1,1000,0,O\n";
+    let f2 = header.replace("{A}", "BBB0000003").clone()
+        + "Trades,Data,XYZ,\"2026-10-06, 10:00:00\",-10,1100,-1,-1000,99,C\n";
+    let report = report_csvs(&[f1.as_bytes(), f2.as_bytes()], 5);
+    // session spans two accounts: account is the first key of every record
+    assert!(
+        report.contains("{\"account\":\"AAA0000002\",\"symbol\":\"XYZ\",\"quantity\":10"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"account\":\"BBB0000003\",\"symbol\":\"XYZ\",\"quantity\":-10"),
+        "{report}"
+    );
 }
 
 #[test]

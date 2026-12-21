@@ -22,13 +22,19 @@
 //! files; IB convention is US Eastern). Product session is only
 //! split as option vs other: distinguishing futures from stocks
 //! needs instrument metadata that statements do not carry.
+//!
+//! `records[]` re-emits every deduped fill in match order, dated by
+//! its printed `Date/Time` (settle dates are not printed here, never
+//! fabricated); aggregates stay the summary above.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
-use crate::target::{RowRef, Target};
+use crate::target::{AcctStamp, RowRef, Target};
+
+use super::perf_summary::{opt_num, pair};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Fill {
@@ -42,6 +48,7 @@ struct Fill {
     realized: Option<Dec>,
     code: String,
     forex: bool,
+    acct: Option<String>,
 }
 
 pub struct Trades {
@@ -50,6 +57,8 @@ pub struct Trades {
     dupes: usize,
     blocks: usize,
     unparsed: usize,
+    stamp: AcctStamp,
+    stamped: usize,
 }
 
 impl Trades {
@@ -60,6 +69,8 @@ impl Trades {
             dupes: 0,
             blocks: 0,
             unparsed: 0,
+            stamp: AcctStamp::default(),
+            stamped: 0,
         }
     }
 }
@@ -109,6 +120,22 @@ impl Target for Trades {
         }
     }
 
+    fn on_file_begin(&mut self) {
+        self.stamp.begin_file();
+    }
+
+    fn on_file_accounts(&mut self, accounts: &[String], primary: Option<&str>) {
+        self.stamp.on_file_accounts(accounts, primary);
+    }
+
+    fn on_file_end(&mut self) {
+        let cur = self.stamp.current();
+        for f in self.fills[self.stamped..].iter_mut() {
+            f.acct = cur.clone();
+        }
+        self.stamped = self.fills.len();
+    }
+
     fn on_row(&mut self, row: &RowRef) {
         if row.title != "Trades" {
             return;
@@ -149,6 +176,7 @@ impl Target for Trades {
             realized: parse_cell(realized_raw),
             code: row.cell("Code").unwrap_or("").to_string(),
             forex,
+            acct: None,
         });
     }
 
@@ -172,7 +200,7 @@ impl Target for Trades {
         let mut open_rows_with_pnl = 0usize;
         let mut open_pnl_total = Dec::ZERO;
 
-        for f in fills {
+        for f in fills.iter().copied() {
             if is_transfer(&f.code) {
                 transfers += 1;
                 continue;
@@ -274,6 +302,26 @@ impl Target for Trades {
                 ])
             })
             .collect();
+        let records: Vec<(Option<String>, Value)> = fills
+            .iter()
+            .map(|f| {
+                let mut rec = vec![
+                    pair("symbol", Value::Str(f.symbol.clone())),
+                    pair("quantity", Value::num(&f.qty)),
+                ];
+                rec.push(pair("proceeds", opt_num(f.proceeds)));
+                rec.push(pair("comm", opt_num(f.comm)));
+                rec.push(pair("basis", opt_num(f.basis)));
+                rec.push(pair("realized", opt_num(f.realized)));
+                if !f.code.is_empty() {
+                    rec.push(pair("code", Value::Str(f.code.clone())));
+                }
+                rec.push(pair("frequency", Value::Str("daily".to_string())));
+                rec.push(pair("period_from", Value::Str(f.iso.clone())));
+                rec.push(pair("period_to", Value::Str(f.iso.clone())));
+                (f.acct.clone(), Value::Obj(rec))
+            })
+            .collect();
         let mut notes = vec![
             Value::Str(
                 "holds are FIFO-matched approximations; Realized P/L is IB's own per-row number"
@@ -312,6 +360,7 @@ impl Target for Trades {
                 self.unparsed
             )));
         }
+        notes.push(Value::Str("records[] lists every matched-order fill the section printed, one per row, dated by its printed Date/Time — settle dates are not printed by this section; account is prepended only when the session spans".to_string()));
         Value::Obj(vec![
             ("blocks".to_string(), Value::Num(self.blocks.to_string())),
             (
@@ -369,6 +418,10 @@ impl Target for Trades {
                         Value::Num(open_rows_with_pnl.to_string()),
                     ),
                 ]),
+            ),
+            (
+                "records".to_string(),
+                Value::Arr(self.stamp.records(&records)),
             ),
             ("notes".to_string(), Value::Arr(notes)),
         ])
