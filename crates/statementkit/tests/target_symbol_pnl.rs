@@ -211,6 +211,43 @@ fn pa_trading_only_symbol_has_no_pnl_or_performance() {
 }
 
 #[test]
+fn pa_currency_names_fold_to_iso_codes() {
+    // pa_full now prints the names a real PA export prints; the codes
+    // below ride the same records the identity tests pin.
+    let report = report_csvs(&[&fixture("pa_full_m1.csv")], 6);
+    assert!(
+        report.contains("\"symbol\":\"ACME\",\"description\":\"Acme Manufacturing Corp\",\"instrument\":\"Stocks\",\"sector\":\"Financials\",\"currency\":\"USD\""),
+        "United States Dollar folded: {report}"
+    );
+    assert!(
+        report.contains("\"currency\":\"GBP\""),
+        "Great British Pound folded: {report}"
+    );
+    assert!(
+        report.contains("\"currency\":\"JPY\""),
+        "Japanese Yen folded: {report}"
+    );
+    assert!(
+        !report.contains("\"currency\":\"Great British Pound\"")
+            && !report.contains("\"currency\":\"United States Dollar\"")
+            && !report.contains("\"currency\":\"Japanese Yen\""),
+        "name leaked into currency: {report}"
+    );
+    // alias with dots normalizes; a printed code passes through; an
+    // unknown name passes through verbatim (never invented)
+    let ccy = report_csvs(&[&fixture("pa_ccy_m1.csv")], 4);
+    assert!(
+        ccy.contains("\"symbol\":\"ACME\",\"description\":\"Acme Manufacturing Corp\",\"instrument\":\"Stocks\",\"sector\":\"Financials\",\"currency\":\"USD\""),
+        "U.S. Dollar folded: {ccy}"
+    );
+    assert!(ccy.contains("\"symbol\":\"ACMX\",\"description\":\"Acme Index ETF\",\"instrument\":\"ETFs\",\"sector\":\"Technology\",\"currency\":\"EUR\""), "code pass-through: {ccy}");
+    assert!(
+        ccy.contains("\"currency\":\"Denarian Reserve\""),
+        "unknown name verbatim: {ccy}"
+    );
+}
+
+#[test]
 fn fixtures_match_vector() {
     let report = report_csvs(
         &[

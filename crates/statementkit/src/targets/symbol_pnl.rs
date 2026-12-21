@@ -17,7 +17,8 @@
 //! PA books feed the same ledger: `Trade Summary` and `Performance by
 //! Symbol` join on symbol within the unit; their rows print the
 //! vendor's cells verbatim (`trading`/`performance` blocks,
-//! `realized`, `unrealized_pnl` as a period-end level) and carry no
+//! `realized`, `unrealized_pnl` as a period-end level; `Currency`
+//! folds the printed currency name to its ISO 4217 code) and carry no
 //! `delta_unrealized`/`all_in` — the book prints no opening
 //! unrealized, so the period Δ is unknowable there.
 //!
@@ -60,6 +61,98 @@ fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
 fn text(row: &RowRef, col: &str) -> Value {
     match row.cell(col).map(str::trim).filter(|t| !t.is_empty()) {
         Some(t) => Value::Str(t.to_string()),
+        None => Value::Null,
+    }
+}
+
+// PA Trade Summary prints Currency as a full currency name (real
+// exports: `United States Dollar`, `Great British Pound`, …); the
+// report contract is ISO 4217. Keys are the names normalized:
+// lowercase, dots dropped, spaces collapsed.
+static CCY: &[(&str, &str)] = &[
+    ("united states dollar", "USD"),
+    ("us dollar", "USD"),
+    ("british pound", "GBP"),
+    ("great british pound", "GBP"),
+    ("pound sterling", "GBP"),
+    ("british pound sterling", "GBP"),
+    ("japanese yen", "JPY"),
+    ("yen", "JPY"),
+    ("euro", "EUR"),
+    ("swiss franc", "CHF"),
+    ("canadian dollar", "CAD"),
+    ("australian dollar", "AUD"),
+    ("new zealand dollar", "NZD"),
+    ("hong kong dollar", "HKD"),
+    ("chinese renminbi", "CNY"),
+    ("chinese yuan", "CNY"),
+    ("chinese yuan onshore", "CNY"),
+    ("chinese yuan offshore", "CNH"),
+    ("singapore dollar", "SGD"),
+    ("korean won", "KRW"),
+    ("south korean won", "KRW"),
+    ("indian rupee", "INR"),
+    ("new taiwan dollar", "TWD"),
+    ("taiwan dollar", "TWD"),
+    ("swedish krona", "SEK"),
+    ("norwegian krone", "NOK"),
+    ("danish krone", "DKK"),
+    ("polish zloty", "PLN"),
+    ("czech koruna", "CZK"),
+    ("hungarian forint", "HUF"),
+    ("russian ruble", "RUB"),
+    ("turkish lira", "TRY"),
+    ("south african rand", "ZAR"),
+    ("mexican peso", "MXN"),
+    ("brazilian real", "BRL"),
+    ("thai baht", "THB"),
+    ("malaysian ringgit", "MYR"),
+    ("indonesian rupiah", "IDR"),
+    ("philippine peso", "PHP"),
+    ("israeli shekel", "ILS"),
+    ("israeli new shekel", "ILS"),
+    ("new israeli shekel", "ILS"),
+    ("united arab emirates dirham", "AED"),
+    ("uae dirham", "AED"),
+    ("saudi riyal", "SAR"),
+    ("qatari riyal", "QAR"),
+    ("chilean peso", "CLP"),
+    ("colombian peso", "COP"),
+    ("peruvian sol", "PEN"),
+    ("peruvian nuevo sol", "PEN"),
+    ("argentine peso", "ARS"),
+    ("egyptian pound", "EGP"),
+    ("vietnamese dong", "VND"),
+    ("pakistani rupee", "PKR"),
+    ("bangladeshi taka", "BDT"),
+    ("romanian leu", "RON"),
+    ("kazakh tenge", "KZT"),
+    ("ukrainian hryvnia", "UAH"),
+    ("nigerian naira", "NGN"),
+];
+
+fn iso_ccy(v: &str) -> String {
+    let key: String = v
+        .to_ascii_lowercase()
+        .replace('.', "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if let Some((_, code)) = CCY.iter().find(|(n, _)| *n == key) {
+        return (*code).to_string();
+    }
+    let t = v.trim();
+    // an already-printed ISO code passes through uppercased
+    if t.len() == 3 && t.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return t.to_ascii_uppercase();
+    }
+    // unknown names pass through verbatim (never invented)
+    t.to_string()
+}
+
+fn currency(row: &RowRef, col: &str) -> Value {
+    match row.cell(col).map(str::trim).filter(|t| !t.is_empty()) {
+        Some(t) => Value::Str(iso_ccy(t)),
         None => Value::Null,
     }
 }
@@ -374,7 +467,7 @@ impl Target for SymbolPnl {
                 let r = self.cur.pa.entry(symbol.to_string()).or_default();
                 r.ts = true;
                 r.instrument = text(row, "Financial Instrument");
-                r.currency = text(row, "Currency");
+                r.currency = currency(row, "Currency");
                 r.description = text(row, "Description");
                 r.sector = text(row, "Sector");
                 r.bought = bought;
@@ -574,7 +667,7 @@ impl Target for SymbolPnl {
         }
         notes.push(Value::Str("is_open rides records for positions in their own unit's Open Positions book (Summary rows, quantity != 0) and on PA rows with Open=Yes; closed symbols and units without a book simply omit the key".to_string()));
         if pa_rows > 0 {
-            notes.push(Value::Str("PA rows print the vendor's columns verbatim: realized is a period flow, unrealized_pnl a period-end level (not a period Δ — the book prints no opening unrealized); PA rows carry no all_in".to_string()));
+            notes.push(Value::Str("PA rows print the vendor's columns verbatim except Currency, folded to its ISO 4217 code (codes and unknown names pass through): realized is a period flow, unrealized_pnl a period-end level (not a period Δ — the book prints no opening unrealized); PA rows carry no all_in".to_string()));
             notes.push(Value::Str("PA rows join Trade Summary and Performance by Symbol on symbol within the unit; each block prints only when its section printed the symbol".to_string()));
         }
         if self.totals_excluded > 0 {

@@ -3,6 +3,15 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- symbol-pnl: PA rows fold the `Trade Summary` `Currency` cell — the
+  export prints a full currency name (`United States Dollar`, `Great
+  British Pound`, …) — to its ISO 4217 code, honoring the field-naming
+  contract. Printed codes pass through uppercased; unknown names pass
+  through verbatim, never invented. Record values otherwise unchanged;
+  the PA-rows note names the exception.
+
 ## 0.7.8 — 2026-12-21
 
 BREAKING (declared): symbol-pnl v2 record shape (`records[]` replaces
