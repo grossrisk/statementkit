@@ -35,7 +35,49 @@ use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
 use super::perf_summary::{opt_num, pair};
-use super::trade_summary::{cell_dec, side, text};
+
+// PA Trade Summary cell readers, joined into the per-symbol ledger.
+fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
+    let text = row.cell(col).unwrap_or("").trim();
+    if text.is_empty() {
+        return None;
+    }
+    match Dec::parse(text) {
+        Ok(d) => Some(d),
+        Err(_) => {
+            *bad = true;
+            None
+        }
+    }
+}
+
+fn text(row: &RowRef, col: &str) -> Value {
+    match row.cell(col).map(str::trim).filter(|t| !t.is_empty()) {
+        Some(t) => Value::Str(t.to_string()),
+        None => Value::Null,
+    }
+}
+
+fn side(row: &RowRef, side: &str, bad: &mut bool) -> Value {
+    Value::Obj(vec![
+        pair(
+            "quantity",
+            opt_num(cell_dec(row, &format!("Quantity {}", side), bad)),
+        ),
+        pair(
+            "avg_price",
+            opt_num(cell_dec(row, &format!("Average Price {}", side), bad)),
+        ),
+        pair(
+            "proceeds",
+            opt_num(cell_dec(row, &format!("Proceeds {}", side), bad)),
+        ),
+        pair(
+            "proceeds_base",
+            opt_num(cell_dec(row, &format!("Proceeds {} in Base", side), bad)),
+        ),
+    ])
+}
 
 #[derive(Default)]
 struct Sym {

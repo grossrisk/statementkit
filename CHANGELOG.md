@@ -3,6 +3,38 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- (breaking) symbol-pnl v2: one dated ledger replaces the fragment-level
+  `symbols[]` map, `total` and `snapshots`. `records[]` prints one row
+  per symbol per statement unit, every row carrying its own window
+  (`frequency`, `period_from`, `period_to` — `daily` when the unit's
+  stated `Period` endpoints are equal), `account` as first key only when
+  the session spans accounts, and per-record `is_open` from that unit's
+  own `Open Positions` book. The unrealized delta pairs consecutive
+  period-end snapshots of the SAME account only; book-only units print
+  `records: []` with a note, never null-filled fabrications.
+- (breaking) symbol-pnl: portfolio-analysis books feed the same ledger.
+  The `Trade Summary` and `Performance by Symbol` sections join on
+  symbol within the unit: PA rows carry the vendor identity cells, a
+  `trading{bought,sold}` block (the printed cells echoed), a
+  `performance{avg_weight,return,contribution}` block, `realized` and
+  `unrealized_pnl` (a period-end level). PA rows print no `all_in` and
+  no `delta_unrealized` — the book states no opening unrealized.
+- (breaking) trades: `records[]` added — every deduped fill the matcher
+  saw, one row each in match order, dated by its printed `Date/Time`
+  (`period_from` = `period_to`, settle dates are not printed by the
+  section and are never fabricated); non-empty `code` rides through and
+  `account` is prepended only when the session spans. Aggregates are
+  byte-identical (verified pre/post over all four encodings).
+- (breaking) `trade-summary` and `contribution` are removed; the
+  registry has 43 targets. symbol-pnl's PA rows subsume both: the same
+  cells, under `trading` and `performance`. The `performance.contribution`
+  key is unaffected. `tests/vectors/trade_summary.json`,
+  `tests/vectors/contribution.json` and the `pa_tsum_m1.csv` /
+  `pa_contrib_m1.csv` fixtures are deleted; the two targets are stripped
+  from the portfolio envelope vectors.
+
 ## 0.7.7 — 2026-12-19
 
 - (breaking) java: the Maven coordinate moves to

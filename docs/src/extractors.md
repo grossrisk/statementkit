@@ -12,7 +12,7 @@ with Session(["income", "trades"], tickers=["ABC"]) as s: ...
 
 **Ticker selection:** a selection matches the contract **root**, not the product: letters shared by a stock root and a futures root select both. Money with no root to select by (financing, funding transfers, every NAV/TWR number) carries no ticker and passes through to every target as the ticker-less residual; `ticker-map` reports which sections are selectable at all. The `filter` fragment carries the accounting: `selected_roots`, `every_other_root`, `ticker_less` and `grand_total` close exactly as a partition, `non_usd_rows_held_out` counts the dropped rows, and `unmatched_selection` names every selected root that matched no row. This is a typo guard: a misspelled root and an untraded root otherwise print the same zeros.
 
-**Record account:** when a session spans accounts (its units name more than one scope token; for portfolio-analysis files the only scope token is the `Introduction` entity, see *Report meta*), records carry `account` as their first key: the producing unit's primary (statement) account, so a consolidated unit's records are stamped with the consolidated account, not a member. Covered: `nav-series`, `twr`, `attribution`, the portfolio-analysis targets `perf-summary`, `return-series`, `growth-series`, `risk-measures`, `holdings`, `concentration`, `window-performance`, `perf-attribution` (both `contributions` and `effects`), `contribution`, `benchmark-series` and `trade-summary`, and the statement-side `weights`, `leverage`, `symbol-pnl` and `trades`. Two exceptions: `allocation-series` class records merge months across the session and name no single account (its `nav_class` records do name an account and follow the rule), and `account-rollup` rows already name their member account as first key. Single-account sessions omit the key entirely: the output is byte-identical. The per-record key sets are tabulated under [Merge keys](#merge-keys).
+**Record account:** when a session spans accounts (its units name more than one scope token; for portfolio-analysis files the only scope token is the `Introduction` entity, see *Report meta*), records carry `account` as their first key: the producing unit's primary (statement) account, so a consolidated unit's records are stamped with the consolidated account, not a member. Covered: `nav-series`, `twr`, `attribution`, the portfolio-analysis targets `perf-summary`, `return-series`, `growth-series`, `risk-measures`, `holdings`, `concentration`, `window-performance`, `perf-attribution` (both `contributions` and `effects`), `benchmark-series`, and the statement-side `weights`, `leverage`, `symbol-pnl` and `trades`. Two exceptions: `allocation-series` class records merge months across the session and name no single account (its `nav_class` records do name an account and follow the rule), and `account-rollup` rows already name their member account as first key. Single-account sessions omit the key entirely: the output is byte-identical. The per-record key sets are tabulated under [Merge keys](#merge-keys).
 
 **Example convention:** every example below is an excerpt of the shared synthetic vector that pins the target (`tests/vectors/`), except `risk-series` which is the live report of the library over the daily fixtures. Account numbers are relabeled `UXXXXXXX` / `UYYYYYYY`; `"..."` marks an elided array tail. All figures are synthetic fixtures, never real statements.
 
@@ -61,7 +61,7 @@ Every report ends with a `meta` block. `files` carries one entry per fed unit, i
 
 ## Input families: statements and analysis exports
 
-An **ACTIVITY STATEMENT** (CSV or Flex XML) describes ONE period per file: event rows plus that period's NAV snapshot; a PERIOD STAMP (`period_from`/`to`) binds every fact. A **PORTFOLIO-ANALYSIS EXPORT** (CSV) covers a whole analysis window in ONE file: TIME SERIES (returns, growth, and mix, printed at monthly or daily frequency and told apart by `meta.files[*].frequency`), AS-OF SNAPSHOTS (holdings, concentration) stamped `as_of`, and PERIOD ROLLUPS (trade summary, contribution) stamped by the file's analysis period. The output shape mirrors the input: series records are frequency-stamped, snapshot records carry `as_of`, rollups state their period once per fragment. Consumers choose by `meta.files[*].format`.
+An **ACTIVITY STATEMENT** (CSV or Flex XML) describes ONE period per file: event rows plus that period's NAV snapshot; a PERIOD STAMP (`period_from`/`to`) binds every fact. A **PORTFOLIO-ANALYSIS EXPORT** (CSV) covers a whole analysis window in ONE file: TIME SERIES (returns, growth, and mix, printed at monthly or daily frequency and told apart by `meta.files[*].frequency`), AS-OF SNAPSHOTS (holdings, concentration) stamped `as_of`, and PERIOD ROLLUPS (trade summary, performance by symbol) stamped by the file's analysis period. The output shape mirrors the input: series records are frequency-stamped, snapshot records carry `as_of`, rollups state their period once per fragment. Consumers choose by `meta.files[*].format`.
 
 Detection is content-based, never file-name-based: a CSV unit that prints a `MetaInfo` row or an `Introduction` section is tagged `"ibkr-portfolio-csv"` in place of the generic `"ibkr-stmt-csv"`; both `meta.files[*].format` and `meta.sources[*].format` carry the refined tag.
 
@@ -163,8 +163,6 @@ and `5034.92`.
 | `holdings` | Open Position Summary | `as_of, symbol, description, instrument, sector, currency, quantity, close_price, market_value, cost_basis, unrealized_pnl, fx_rate_to_base, frag: notes` |
 | `concentration` | Concentration | `dimension, name, as_of, long_amount, long_pct, short_amount, short_pct, gross_amount, gross_pct, net_amount, net_pct, frag: notes` |
 | `perf-attribution` | Performance Attribution vs. <label> | `benchmark, contributions[]{benchmark,sector,account_contribution_pct,benchmark_contribution_pct,difference_pct}, effects[]{benchmark,sector,allocation_effect_pct,selection_effect_pct,total_effect_pct}, notes` |
-| `contribution` | Performance by Symbol; by Long Short | `symbol, description, instrument, sector, avg_weight_pct, return_pct, contribution_pct, unrealized_pnl, realized_pnl, is_open?, frag: notes` |
-| `trade-summary` | Trade Summary | `instrument, currency, symbol, description, sector, bought.quantity, bought.avg_price, bought.proceeds, bought.proceeds_base, sold.quantity, sold.avg_price, sold.proceeds, sold.proceeds_base, frag: notes` |
 | `xirr` | Deposits And Withdrawals + NAV (projected) | `period, period_from, period_to, opening_nav, closing_nav, flows_net, flow_source, flows, pnl, xirr_period, xirr_annualized, twr_approx, return_on_opening_capital, return_on_average_capital, frag: notes` |
 | `interest` | Interest Details (projected) | `rows, rate_dates, buckets[]{bucket,currency_group,rows,received_usd,paid_usd}, received_usd, paid_usd, net, nav_interest_component, residual, accrual_summary, notes` |
 | `dividends` | Dividends (projected) | `calendar_view, net_by_pay_month[]{month,net}, trailing_12m, forward_same_quarter_prior_year, symbols[]{symbol,net,quoted_gross_rates}, postings, withholding_tax, notes` |
@@ -259,8 +257,6 @@ and its Flex XML twin produce field-identical fragments).
 | [concentration](#concentration) | Analysis export |
 | [window-performance](#window-performance) | Analysis export |
 | [perf-attribution](#perf-attribution) | Analysis export |
-| [contribution](#contribution) | Analysis export |
-| [trade-summary](#trade-summary) | Analysis export |
 
 ## Merge keys
 
@@ -276,7 +272,7 @@ Every record that can differ per account or period carries its merge key **in-re
 | perf-summary, return-series, growth-series, window-performance | `records[]` | `period_from`/`period_to`, + `account` when spanning |
 | holdings, concentration | `records[]` | `as_of`, + `account` when spanning |
 | perf-attribution | `contributions[]`, `effects[]` | period keys as printed per entry, + `account` when spanning |
-| contribution, trade-summary, risk-measures | `records[]` | + `account` when spanning (period named once at fragment level) |
+| risk-measures | `records[]` | + `account` when spanning (period named once at fragment level) |
 | trades | `records[]` | `symbol`, `frequency`, `period_from`/`period_to` — not unique (several fills per symbol-day); a re-upload replaces the file's fill set; + `account` when spanning |
 | account-rollup | rows | member account already first key |
 | allocation-series | `records[]` | class records: months merged session-wide, no single-account key; `nav_class` records: `period_from`, + `account` when spanning |
@@ -699,58 +695,6 @@ Example output:
   "notes": [
     "attribution sections vs 2 benchmarks; every record carries its benchmark",
     "Total subtotal rows excluded: 2",
-    "rows with non-numeric cells: 1"
-  ]
-}
-```
-
-### contribution
-
-Per-security contribution roll-ups from the `Performance by Symbol` and `Performance by Long Short` sections: one record per security: `{symbol, description, instrument, sector, [side,] avg_weight_pct, return_pct, contribution_pct, unrealized_pnl, realized_pnl, [is_open]}`. The symbol table also feeds [symbol-pnl](#symbol-pnl)'s PA rows as the `performance{avg_weight,return,contribution}` block. The Long/Short table leads with a `Long/Short` column that becomes `side`; symbol rows carry no side key at all. `Open` printing `Yes` carries `is_open: true`; any other print (`No`, blank, guard `-`) omits the key — presence-only, the same encoding as `symbol-pnl`. The vendor guard-cells the Return column (`< -1,234.56` / `> 100.0` markers that bound a value instead of stating it) and those render `null` and are counted, never truncated into a number. `Total` and `Total <group>` subtotal rows (which print group P&L sums that would double any sum of securities) are excluded and counted.
-
-**Exports:** Analysis CSV; the vector feeds `pa_contrib_m1.csv` (both tables, a `< -12.00` guard-cell, blank P&L cells, a `-` Open cell, `Total` and `Total <group>` rows).
-
-Example output:
-
-```json
-{
-  "records": [
-    { "symbol": "ACME", "description": "Acme Manufacturing Corp", "instrument": "Stocks", "sector": "Financials", "avg_weight_pct": 2.5, "return_pct": 4, "contribution_pct": 0.1, "unrealized_pnl": 1250, "realized_pnl": 300, "is_open": true },
-    { "symbol": "ACMF", "description": "Acme Futures Position", "instrument": "Futures", "sector": "Energy", "avg_weight_pct": 0.5, "return_pct": null, "contribution_pct": -0.06, "unrealized_pnl": null, "realized_pnl": null },
-    { "symbol": "ACMS", "description": "Acme Short Basket", "instrument": "Futures", "sector": "Energy", "side": "Short", "avg_weight_pct": 0.4, "return_pct": -1, "contribution_pct": -0.004, "unrealized_pnl": -90, "realized_pnl": 0 }
-  ],
-  "notes": [
-    "Total subtotal rows excluded: 4",
-    "rows with non-numeric cells: 1"
-  ]
-}
-```
-
-### trade-summary
-
-The period buy/sell roll-up of the `Trade Summary` section: one record per (instrument, currency, symbol), keys `{instrument, currency, symbol, description, sector, bought: {quantity, avg_price, proceeds, proceeds_base}, sold: {…}}`. This section also feeds [symbol-pnl](#symbol-pnl)'s PA rows as the `trading{bought,sold}` block — byte-identical values from the same cells. This is **not** [trades](#trades): `trades` reads per-event rows with dates from activity statements, while this section prints one aggregated row per security for the whole analysis window; there are no dates to emit. The eight numeric columns split into the two nested sides by their `Bought` / `Sold` suffixes, and `… in Base` is the export's own base-currency proceeds column: it **echoes the printed cell, never a recomputed conversion** (the export's FX rate is not part of this section). Proceeds signs echo as printed (buys negative, sells positive); a zero side stays printed as zeros. Non-numeric cells (the export's `N/A` average price on a sold-only futures row) render null and are counted.
-
-**Exports:** Analysis CSV; the vector feeds `pa_tsum_m1.csv` (both-side stock row, GBP row with differing base proceeds, sold-only futures with `N/A` price, JPY row).
-
-Example output:
-
-```json
-{
-  "records": [
-    {
-      "instrument": "Stocks", "currency": "USD", "symbol": "ACME",
-      "description": "Acme Manufacturing Corp", "sector": "Financials",
-      "bought": { "quantity": 1000, "avg_price": 25, "proceeds": -25000, "proceeds_base": -25000 },
-      "sold": { "quantity": 400, "avg_price": 26.5, "proceeds": 10600, "proceeds_base": 10600 }
-    },
-    {
-      "instrument": "Futures", "currency": "USD", "symbol": "ACMF",
-      "description": "Acme Crude Futures", "sector": "Energy",
-      "bought": { "quantity": 0, "avg_price": 0, "proceeds": 0, "proceeds_base": 0 },
-      "sold": { "quantity": -3, "avg_price": null, "proceeds": 56000, "proceeds_base": 56000 }
-    }
-  ],
-  "notes": [
     "rows with non-numeric cells: 1"
   ]
 }
@@ -1303,9 +1247,9 @@ Per-symbol P&L ledger rows, one record per (statement unit, symbol): `realized` 
 
 Every record carries its own window: `period_from`/`period_to` are the unit's stated `Period` endpoints, and `frequency` is `daily` when the endpoints are equal (a daily Flex pull), else `irregular`; `account` is prepended only when the session spans accounts, and it also isolates the delta pairing — two accounts' same-symbol snapshots never differ against each other. With no prior same-account snapshot the delta prints 0 and a note says a second period-end statement is needed.
 
-`is_open` rides a record only when the symbol is in its own unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and a unit that printed no `Open Positions` section simply omits it on all of its records — absence means not-held or unknown, never a data hole, and one unit's book never marks another unit's records. It states as-of-period-end, never a live position. (`contribution` carries the same presence-only key from the PA-family vendor `Open` column.)
+`is_open` rides a record only when the symbol is in its own unit's `Open Positions` book — the period-end held book: Summary rows only (`Lot`/`Totals` rows repeat or subtotal), quantity != 0, partial closes stay held; a missing or unparseable quantity counts as held and is counted in a note. Closed symbols simply omit the key, and a unit that printed no `Open Positions` section simply omits it on all of its records — absence means not-held or unknown, never a data hole, and one unit's book never marks another unit's records. It states as-of-period-end, never a live position.
 
-Portfolio-analysis books feed the same ledger: the `Trade Summary` and `Performance by Symbol` sections join on symbol within the unit, and the record's window is the joined sections' `Analysis Period`. A PA row carries the vendor's identity cells (`description, instrument, sector, currency` — from the Trade Summary row where the two sections disagree), a `trading{bought,sold}` block whose values are byte-identical to what `trade-summary` prints from the same cells, a `performance{avg_weight,return,contribution}` block from the performance row (guard cells print `null` inside the block and are counted), and `is_open` from the `Open == Yes` flag. `realized` echoes `Realized_P&L`; the performance row's `Unrealized_P&L` rides as `unrealized_pnl` — a period-end **level**, never a period Δ. PA rows carry no `delta_unrealized` or `all_in`: the book prints no opening unrealized, so the period change is unknowable and the level is not a flow. A symbol printed by only one of the two sections still gets its row — the missing block is simply absent, never zero-filled.
+Portfolio-analysis books feed the same ledger: the `Trade Summary` and `Performance by Symbol` sections join on symbol within the unit, and the record's window is the joined sections' `Analysis Period`. A PA row carries the vendor's identity cells (`description, instrument, sector, currency` — from the Trade Summary row where the two sections disagree), a `trading{bought,sold}` block (the section's eight `Bought`/`Sold` cells split into two sides, echoing the printed cells — `… in Base` is the export's own base-currency column, never a recomputed conversion), a `performance{avg_weight,return,contribution}` block from the performance row (guard cells print `null` inside the block and are counted), and `is_open` from the `Open == Yes` flag. `realized` echoes `Realized_P&L`; the performance row's `Unrealized_P&L` rides as `unrealized_pnl` — a period-end **level**, never a period Δ. PA rows carry no `delta_unrealized` or `all_in`: the book prints no opening unrealized, so the period change is unknowable and the level is not a flow. A symbol printed by only one of the two sections still gets its row — the missing block is simply absent, never zero-filled.
 
 **Statements:** Any frequency (one record set per statement unit, window in-record); Vector runs on two month-end snapshots (symbol_pnl_m1a/m1b, Sep and Oct); the delta needs consecutive period-end summaries of the same account. Analysis-CSV books contribute PA rows (pa_full_m1: Trade Summary + Performance by Symbol).
 

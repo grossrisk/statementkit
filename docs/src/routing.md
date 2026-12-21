@@ -204,8 +204,8 @@ on purpose:
   `concentration`, …). Activity files print no such sections and those
   fragments keep their empty shape.
 - The analysis `Trade Summary` is a rolled-up summary, not a `Trades`
-  duplicate; it feeds `trade-summary`, and feeding a portfolio file
-  never fills `trades`.
+  duplicate; it feeds `symbol-pnl` PA rows, and feeding a portfolio
+  file never fills `trades`.
 - Flex `StmtFunds` lines whose `activityCode` has no activity-CSV twin
   are not ingested: `BUY`/`SELL` are Trade-MTM duplicates of the
   `Trades` section (ingesting them would double-count), and `ADJ`,
