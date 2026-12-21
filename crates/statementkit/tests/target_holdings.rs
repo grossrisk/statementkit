@@ -111,8 +111,22 @@ fn flex_open_positions_carry_into_holdings() {
     assert!(report.contains("\"market_value\":1100"), "{report}");
     assert!(report.contains("\"cost_basis\":900"), "{report}");
     assert!(report.contains("\"unrealized_pnl\":100"), "{report}");
-    // Values pass through verbatim: the XML's own category word, and
-    // Sector stays empty (no XML source).
-    assert!(report.contains("\"instrument\":\"Stock\""), "{report}");
+    // assetCategory codes fold to the PA display vocabulary; Sector
+    // stays empty (no XML source).
+    assert!(
+        report
+            .contains("\"symbol\":\"XYZ\",\"description\":\"Xyz Corp\",\"instrument\":\"Stocks\""),
+        "{report}"
+    );
+    assert!(
+        report
+            .contains("\"symbol\":\"ABC\",\"description\":\"Abc Inc\",\"instrument\":\"Options\""),
+        "{report}"
+    );
     assert!(report.contains("\"sector\":\"\""), "{report}");
+    // unknown codes pass through verbatim: flex_full masks codes as AAA
+    assert!(
+        report_files(&["flex_full.xml"], 13).contains("\"instrument\":\"AAA\""),
+        "flex_full masks codes as AAA"
+    );
 }

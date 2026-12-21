@@ -48,6 +48,11 @@ accepted on any bump; after 1.0 they will not be.
   twin). Unit totals belong to nothing: `Total`-label rows and the
   flex twin's empty-symbol `Total (All Assets)` row are excluded from
   records and counted; flex_full.xml prints a Total row to pin it.
+- holdings folds its flex carry's `assetCategory` through the same PA
+  display vocabulary before printing `instrument` (measured dev split:
+  STK 214 / OPT 88 / FUT 8 beside Stocks/Options/ETFs/Cash); PA and
+  activity rows already print classes, unknown tokens pass through.
+  Declared value change, same Decimal law.
 
 ## 0.7.7 — 2026-12-19
 

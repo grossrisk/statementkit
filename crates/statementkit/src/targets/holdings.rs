@@ -11,14 +11,17 @@
 //! untouched. `cost_basis` and `unrealized_pnl` echo the printed
 //! cells in the row currency; blank cells render null. Instrument
 //! subtotal rows print `Total` in the Date column and are excluded
-//! and counted.
+//! and counted. `instrument` folds the printed cell through the shared
+//! PA display vocabulary: flex carries `assetCategory` codes (and
+//! fixture-era singulars), PA and activity rows already print classes,
+//! unknown tokens pass through verbatim.
 
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{opt_num, pair};
+use super::perf_summary::{asset_class, opt_num, pair};
 
 const SECTION: &str = "Open Position Summary";
 
@@ -92,7 +95,10 @@ impl Target for Holdings {
             pair("as_of", as_of.map(Value::Str).unwrap_or(Value::Null)),
             pair("symbol", Value::Str(text(row, "Symbol"))),
             pair("description", Value::Str(text(row, "Description"))),
-            pair("instrument", Value::Str(text(row, "FinancialInstrument"))),
+            pair(
+                "instrument",
+                Value::Str(asset_class(&text(row, "FinancialInstrument"))),
+            ),
             pair("sector", Value::Str(text(row, "Sector"))),
             pair("currency", Value::Str(text(row, "Currency"))),
             pair("quantity", opt_num(cell_dec(row, "Quantity", &mut bad))),

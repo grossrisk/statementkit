@@ -11,14 +11,14 @@
 <AccountInformation accountId="AAA0000009" currency="USD"/>
 <OpenPositions>
 <OpenPosition accountId="AAA0000009" levelOfDetail="Summary" reportDate="20260610"
-  assetCategory="Stock" symbol="XYZ" description="Xyz Corp" currency="EUR"
+  assetCategory="STK" symbol="XYZ" description="Xyz Corp" currency="EUR"
   qty="10" markPrice="100.00" positionValue="1000.00" costBasisMoney="900.00"
   fifoPnlUnrealized="100.00" fxRateToBase="1.1"/>
 <OpenPosition accountId="AAA0000009" levelOfDetail="Detail" reportDate="20260610"
   assetCategory="Stock" symbol="LOT" description="Lot feed row" currency="USD"
   qty="5" markPrice="100.00" positionValue="500.00" fxRateToBase="1"/>
 <OpenPosition accountId="AAA0000009" levelOfDetail="Summary" reportDate="20260610"
-  assetCategory="Stock" symbol="ABC" description="Abc Inc" currency="USD"
+  assetCategory="OPT" symbol="ABC" description="Abc Inc" currency="USD"
   qty="4" markPrice="50.00" positionValue="200.00" costBasisMoney="150.00"
   fifoPnlUnrealized="50.00" fxRateToBase="1"/>
 </OpenPositions>
