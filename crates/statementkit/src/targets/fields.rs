@@ -117,3 +117,15 @@ pub(crate) fn portfolio_ret(row: &RowRef, scope: Option<&str>) -> Option<Dec> {
     cell("ConsolidatedReturn".to_string())
         .or_else(|| scope.map(|s| cell(format!("{s}Return"))).and_then(|o| o))
 }
+
+pub(crate) fn is_marker(code: &str) -> bool {
+    code.contains("Ep") || code.contains("Ex") || code == "A;C"
+}
+
+pub(crate) fn is_transfer(code: &str) -> bool {
+    code.contains("IA") || code.contains("IM")
+}
+
+pub(crate) fn is_close(code: &str) -> bool {
+    code.contains('C') || code.contains('A')
+}

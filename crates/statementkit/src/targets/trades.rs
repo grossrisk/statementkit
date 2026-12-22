@@ -34,7 +34,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::fields::{opt_num, pair};
+use super::fields::{is_close, is_marker, is_transfer, opt_num, pair};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Fill {
@@ -87,18 +87,6 @@ fn stamp_to_ts(stamp: &str) -> Option<(i64, String)> {
         days * 86400 + parts[0] * 3600 + parts[1] * 60 + parts[2],
         date.to_string(),
     ))
-}
-
-fn is_marker(code: &str) -> bool {
-    code.contains("Ep") || code.contains("Ex") || code == "A;C"
-}
-
-fn is_transfer(code: &str) -> bool {
-    code.contains("IA") || code.contains("IM")
-}
-
-fn is_close(code: &str) -> bool {
-    code.contains('C') || code.contains('A')
 }
 
 fn is_option_symbol(symbol: &str) -> bool {

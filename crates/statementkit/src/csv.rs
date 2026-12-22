@@ -5,6 +5,8 @@
 //! unterminated at end) drops the affected record and increments `bad`;
 //! nothing is passed on half-parsed.
 
+use crate::bom::{Bom, Probe};
+
 #[derive(Default)]
 pub struct Csv {
     field: Vec<u8>,
@@ -12,8 +14,7 @@ pub struct Csv {
     state: State,
     poisoned: bool,
     pending_cr: bool,
-    bom_acc: Vec<u8>,
-    bom_done: bool,
+    bom: Bom,
     /// Records dropped for invalid UTF-8 or an unterminated quote.
     pub bad: usize,
 }
@@ -30,21 +31,16 @@ enum State {
 impl Csv {
     /// Feed one chunk; every completed record is handed to `sink`.
     pub fn feed(&mut self, data: &[u8], sink: &mut impl FnMut(Vec<String>)) {
-        let mut data = data;
-        if !self.bom_done {
-            let take = (3 - self.bom_acc.len()).min(data.len());
-            self.bom_acc.extend_from_slice(&data[..take]);
-            data = &data[take..];
-            if self.bom_acc.len() < 3 {
-                return;
+        if !self.bom.done() {
+            match self.bom.probe(data) {
+                Probe::Pending => return,
+                Probe::Ready(head, rest) => {
+                    for &b in head.iter().chain(rest) {
+                        self.byte(b, sink);
+                    }
+                    return;
+                }
             }
-            self.bom_done = true;
-            let head = std::mem::take(&mut self.bom_acc);
-            let replay: &[u8] = if head == b"\xEF\xBB\xBF" { &[] } else { &head };
-            for &b in replay.iter().chain(data) {
-                self.byte(b, sink);
-            }
-            return;
         }
         for &b in data {
             self.byte(b, sink);
@@ -53,9 +49,8 @@ impl Csv {
 
     /// End of stream: flush a final record that lacks a trailing newline.
     pub fn finish(&mut self, sink: &mut impl FnMut(Vec<String>)) {
-        if !self.bom_done {
-            self.bom_done = true;
-            let head = std::mem::take(&mut self.bom_acc);
+        if !self.bom.done() {
+            let head = self.bom.finish();
             for &b in &head {
                 self.byte(b, sink);
             }

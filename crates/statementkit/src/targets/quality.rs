@@ -23,7 +23,7 @@
 
 use std::collections::BTreeMap;
 
-use super::fields::dec;
+use super::fields::{dec, is_close};
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
@@ -62,10 +62,6 @@ impl Quality {
             nav_keys_seen: false,
         }
     }
-}
-
-fn is_close(code: &str) -> bool {
-    code.contains('C') || code.contains('A')
 }
 
 impl Target for Quality {

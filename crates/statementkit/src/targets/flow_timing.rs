@@ -344,7 +344,8 @@ impl Target for FlowTiming {
     }
 }
 
-/// Solve sum a_i * (1+r)^(T-t_i) = 0 by bisection on r.
+/// Solve sum a_i * (1+r)^(T-t_i) = 0 by bisection on r. Separate from
+/// `xirr::solve`: different formulation and bracket, kept for bit-identical results.
 fn xirr(legs: &[(f64, f64)]) -> Option<f64> {
     if legs.len() < 2 {
         return None;

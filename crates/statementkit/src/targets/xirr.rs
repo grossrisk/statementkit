@@ -221,7 +221,8 @@ fn ratio(num: f64, den: f64) -> Option<f64> {
 }
 
 /// Bisection on f(r) = prior*(1+r) + sum(a_i*(1+r)^e_i) - current,
-/// monotone increasing for prior > 0.
+/// monotone increasing for prior > 0. Separate from `flow_timing::xirr`:
+/// that solver uses a different formulation and bracket, kept for bit-identical results.
 fn solve(prior: f64, current: f64, amts: &[f64], exps: &[f64]) -> Option<f64> {
     let f = |r: f64| {
         let base = 1.0 + r;
