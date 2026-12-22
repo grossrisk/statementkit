@@ -3,18 +3,40 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.9 — 2026-12-22
 
-- (breaking) retired targets: `capital-base`, `subaccount-ledger`, and
+BREAKING (declared): family targets merged into `family`; `allocation`
+drops duplicate class weights and `allocation-series` drops its Flex
+`nav_class` leg; `nav-series` renames `implied_pnl` to `period_pnl`;
+`flow-timing` renames `dated_flows[].amount_usd` to `flow_usd`;
+`capital-base` / `subaccount-ledger` / `subset-ledger` replaced by one
+`ledger` target; sector placeholder folds to absent on `holdings` and
+`symbol-pnl` PA rows; `symbol-pnl` PA identity keys are presence-only.
+Registry has 43 targets.
+
+- (breaking) family: `family-stated` and `family-detected` merge into one
+  `family` target with one scanner and one report shape; canonical keys
+  include `marker`, `nav_files`, `members`, `tagged_rows`,
+  `tagged_by_account`. Old target names are retired.
+- (breaking) allocation: remove `allocation.snapshots[].classes[].weight`
+  and `latest_by_account[].top_classes`; allocation keeps the class
+  `long`/`short`/`total` amounts. Canonical class weights live in
+  `weights.snapshots[].classes[].weight`. `allocation-series` drops the
+  Flex `nav_class` leg; PA `asset_class`/`instrument` records and
+  `weights_pct` remain.
+- (breaking) nav-series / flow-timing: `nav-series` emits `period_pnl` on
+  block records and PA points (replacing `implied_pnl`); the broken-chain
+  note reads `period_pnl suppressed on points with a broken NAV chain: N`.
+  `flow-timing` emits `flow_usd` on both `events[]` and `dated_flows[]`
+  (renaming `dated_flows[].amount_usd`); `dated_flows[].date` stays.
+- (breaking) ledger: `capital-base`, `subaccount-ledger`, and
   `subset-ledger` are replaced by one `ledger` target carrying the union
-  of the three views (account legs, ticker roots, declared-K levels);
-  `subset-calendar` stays.
-- symbol-pnl: PA rows fold the `Trade Summary` `Currency` cell — the
-  export prints a full currency name (`United States Dollar`, `Great
-  British Pound`, …) — to its ISO 4217 code, honoring the field-naming
-  contract. Printed codes pass through uppercased; unknown names pass
-  through verbatim, never invented. Record values otherwise unchanged;
-  the PA-rows note names the exception.
+  of the three views: `legs` (per-account series/metrics/excluded_rows/
+  ratios/bases), `roots` (per-root realized/commissions/dividends/
+  borrow_fee/total/metrics), `subset_periods`, subset `metrics`,
+  `capital_bases`, `grand_total`, `non_usd_rows`, `unattributed_rows`,
+  `vol_target`, and `notes`. `subset-calendar` stays. Old names are
+  retired.
 - (breaking) sector fold on `holdings` and `symbol-pnl` PA rows: a blank
   `Sector` cell and the vendor's `Unclassified` placeholder both mean
   no classification — the record prints no `sector` key at all
@@ -24,6 +46,36 @@ release note here.
   now prints no key. `concentration`, `window-performance` and
   `perf-attribution` keep `Unclassified` as a bucket name — those tables
   key their rows on it.
+- symbol-pnl PA rows: `Currency` full names (`United States Dollar`,
+  `Great British Pound`, …) fold to ISO 4217 codes — printed codes pass
+  through uppercased, unknown names pass through verbatim; `instrument`
+  folds code-like tokens through the PA asset-class vocabulary (display
+  names stay); `description`, `instrument`, and `currency` are
+  presence-only (blank cells print no key, never null). PA `Dividends`
+  rows attach as presence-only `dividends` only to symbols already in the
+  `Trade Summary`/`Performance by Symbol` join when non-zero;
+  dividends-only symbols create no records. PA rows carry no
+  `borrow_fee`.
+- Flex `Deposits & Withdrawals`: the projected date cell is now
+  `Settle Date` (the CSV twin name), so Flex `flow-timing.dated_flows`
+  and `xirr.flows` populate from Flex rows.
+- Flex `trades`: fills emit a derived CSV-style `code` — `Open/Close
+  Indicator` (`O`/`C`), else `Transaction Type` verbatim; close/transfer/
+  marker predicates use it. Flex still prints no `Basis` cell, so `basis`
+  stays null and `realized_pnl.identity_*` cannot fire; CSV activity
+  records are unchanged.
+- `xirr` coverage: emits one record per file period for portfolio-analysis
+  and Flex as well as activity CSV, using shared NAV carriers. PA anchors
+  are `Key Statistics BeginningNAV` / `EndingNAV` with dated `Deposits
+  And Withdrawals` projected as `Settle Date`; Flex uses first/last dated
+  `EquitySummaryInBase` current totals, falling back to `Change in NAV`
+  `Starting Value`/`Ending Value`, with the net-key midpoint flow note
+  when no dated flow rows exist. Record fields are unchanged.
+- Refactor-only: shared rowref helpers and helper homes, `AcctStamp`
+  backfill, one series scaffold, one `Change in NAV` EAV reader, shared
+  BOM preamble and trade predicates — outputs byte-identical, vectors
+  re-pinned where needed. Binding tests read `tests/vectors/manifest.json`;
+  Go header parity is guarded; bindings script stages fresh wasm.
 
 ## 0.7.8 — 2026-12-21
 

@@ -6,7 +6,7 @@ Maven Central:
 <dependency>
   <groupId>io.github.grossrisk</groupId>
   <artifactId>statementkit</artifactId>
-  <version>0.7.8</version>
+  <version>0.7.9</version>
 </dependency>
 ```
 

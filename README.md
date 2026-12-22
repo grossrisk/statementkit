@@ -31,7 +31,7 @@ statement bytes ──▶ Session(["income", "trades"]) ──▶ compact JSON r
 | `python` | `pip install statementkit` |
 | `node` | `npm install statementkit` |
 | `rust` | `cargo add statementkit` |
-| `java` | `io.github.grossrisk:statementkit:0.7.8` · JDK 22+, natives embedded |
+| `java` | `io.github.grossrisk:statementkit:0.7.9` · JDK 22+, natives embedded |
 | `go` | `go get github.com/grossrisk/statementkit/bindings/go` · build the static lib first (see docs) |
 | `c` | link `libstatementkit_c.a` against `include/statementkit.h` |
 
@@ -62,7 +62,7 @@ with Session(["holdings", "return-series", "risk-measures"]) as s:
 
 The same session exists in C, Rust, Node, Go and Java — see the
 [language guides](https://grossrisk.github.io/statementkit/languages/rust.html).
-47 named extractor targets — from `income` and `trades` on statements to
+43 named extractor targets — from `income` and `trades` on statements to
 `holdings` and `risk-measures` on analysis exports, plus measure
 targets parameterized by caller-declared knobs
 (`"risk-ratios?rf=0.03"`) — are catalogued with real example output and

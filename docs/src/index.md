@@ -39,7 +39,7 @@ tests/fixtures/          synthetic mock statement CSVs and Flex XML
 - [Quick start](quickstart.md) installs the library in every language
   and points at your first session.
 - Start with [Architecture](architecture.md) to see where logic lives.
-- [Extractors](extractors.md) covers the 47 pluggable targets: what each
+- [Extractors](extractors.md) covers the 43 pluggable targets: what each
   one is for, which report and sections it reads, the fields it makes
   available, and an example output.
 - [API references](references.md) links the per-ecosystem reference
