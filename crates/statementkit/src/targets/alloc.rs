@@ -85,22 +85,19 @@ impl Target for Allocation {
     fn on_row(&mut self, row: &RowRef) {
         match row.title {
             "Net Asset Value" => {
-                let Some(class) = row.cell("Asset Class") else {
+                let Some(r) = super::nav_stack::row(row) else {
                     return;
                 };
-                if class.starts_with(' ') || class.is_empty() {
-                    return; // indented component sub-rows
-                }
-                let acct = row.cell("Account").unwrap_or(&self.cur.account).to_string();
+                let acct = r.account.unwrap_or(&self.cur.account).to_string();
                 let (entry, total) = self.cur.nav.entry(acct).or_default();
-                if class.trim() == "Total" {
-                    *total = dec(row.cell("Current Total"));
+                if r.is_total() {
+                    *total = dec(r.current);
                     return;
                 }
-                let c = entry.entry(class.to_string()).or_default();
-                c.long = dec(row.cell("Current Long"));
-                c.short = dec(row.cell("Current Short"));
-                c.total = dec(row.cell("Current Total"));
+                let c = entry.entry(r.class.to_string()).or_default();
+                c.long = r.long;
+                c.short = r.short;
+                c.total = dec(r.current);
             }
             "Open Positions" => {
                 let Some(value) = dec(row.cell("Value")) else {

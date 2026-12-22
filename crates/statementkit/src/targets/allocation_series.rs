@@ -134,19 +134,19 @@ impl AllocationSeries {
     /// meta as fallback). Indented sub-rows are components, not
     /// classes. Rows without `Report Date` — the CSV family — return.
     fn nav_row(&mut self, row: &RowRef) {
-        let (Some(class), Some(date)) = (row.cell("Asset Class"), row.cell("Report Date")) else {
+        let Some(r) = super::nav_stack::row(row) else {
             return;
         };
-        if class.is_empty() || class.starts_with(' ') {
+        let Some(date) = r.date else {
             return;
-        }
-        let acct = row
-            .cell("Account")
+        };
+        let acct = r
+            .account
             .map(str::trim)
             .filter(|a| !a.is_empty())
             .unwrap_or(&self.account)
             .to_string();
-        let raw = row.cell("Current Total").unwrap_or("").trim();
+        let raw = r.current.unwrap_or("").trim();
         let value = Dec::parse(raw).ok();
         let bad = value.is_none() && !raw.is_empty();
         if bad {
@@ -154,13 +154,13 @@ impl AllocationSeries {
         }
         let st = self.stacks.entry((date.to_string(), acct)).or_default();
         st.bad |= bad;
-        if class.trim() == "Total" {
+        if r.is_total() {
             st.total = value;
             return;
         }
-        match st.classes.iter_mut().find(|(k, _)| k == class) {
+        match st.classes.iter_mut().find(|(k, _)| k.as_str() == r.class) {
             Some(e) => e.1 = value,
-            None => st.classes.push((class.to_string(), value)),
+            None => st.classes.push((r.class.to_string(), value)),
         }
     }
 }

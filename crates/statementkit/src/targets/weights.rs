@@ -323,19 +323,20 @@ impl Target for Weights {
                 // table 1 rows: Asset Class + Current Total stamped
                 // with the mapper's Report Date when one prints; the
                 // Total row is its bucket's denominator
-                let (Some(class), Some(current)) =
-                    (row.cell("Asset Class"), dec(row.cell("Current Total")))
-                else {
+                let Some(r) = super::nav_stack::row(row) else {
                     return;
                 };
-                let bucket = match row.cell("Report Date") {
+                let Some(current) = dec(r.current) else {
+                    return;
+                };
+                let bucket = match r.date {
                     Some(d) => self.cur.nav.entry(d.to_string()).or_default(),
                     None => &mut self.cur.undated,
                 };
-                if class.trim() == "Total" {
+                if r.is_total() {
                     bucket.total = Some(current);
-                } else if !class.starts_with(' ') {
-                    bucket.classes.push((class.to_string(), current));
+                } else {
+                    bucket.classes.push((r.class.to_string(), current));
                 }
             }
             "Base Currency Exchange Rate" => {
