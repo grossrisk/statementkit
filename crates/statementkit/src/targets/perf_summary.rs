@@ -12,6 +12,7 @@
 //! per fragment. Non-numeric money cells render `null` and are
 //! counted in a note — they never enter arithmetic.
 
+use super::fields::money;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
@@ -136,21 +137,6 @@ impl PerfSummary {
             None => day(t.trim()),
         }
     }
-
-    /// Money cell: parsed, or `None` with the poison counted.
-    fn money(row: &RowRef, col: &str, bad: &mut usize) -> Option<Dec> {
-        let raw = match row.cell(col) {
-            Some(s) if !s.is_empty() => s,
-            _ => return None,
-        };
-        match Dec::parse(raw) {
-            Ok(d) => Some(d),
-            Err(_) => {
-                *bad += 1;
-                None
-            }
-        }
-    }
 }
 
 impl Target for PerfSummary {
@@ -178,21 +164,21 @@ impl Target for PerfSummary {
             }
             "Key Statistics" => {
                 let mut bad = 0usize;
-                let opening = Self::money(row, "BeginningNAV", &mut bad);
-                let closing = Self::money(row, "EndingNAV", &mut bad);
+                let opening = money(row, "BeginningNAV", &mut bad);
+                let closing = money(row, "EndingNAV", &mut bad);
                 let mut comps: Vec<(&str, Option<Dec>)> = Vec::with_capacity(7);
                 for (col, key) in COMPONENTS {
-                    comps.push((key, Self::money(row, col, &mut bad)));
+                    comps.push((key, money(row, col, &mut bad)));
                 }
                 let mut rets: Vec<(&str, Option<Dec>)> = Vec::with_capacity(5);
                 for (col, key) in RETURNS {
-                    rets.push((key, Self::money(row, col, &mut bad)));
+                    rets.push((key, money(row, col, &mut bad)));
                 }
                 let has = |col: &str| row.fields.iter().any(|f| f == col);
                 let drets: Vec<(&str, Option<Dec>)> = DAILY_RETURNS
                     .iter()
                     .filter(|(col, _)| has(col))
-                    .map(|(col, key)| (*key, Self::money(row, col, &mut bad)))
+                    .map(|(col, key)| (*key, money(row, col, &mut bad)))
                     .collect();
                 self.invalid_cells += bad;
 

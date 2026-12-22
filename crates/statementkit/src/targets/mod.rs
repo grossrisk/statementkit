@@ -15,6 +15,7 @@ pub mod dividends;
 pub mod economics;
 pub mod family_detected;
 pub mod family_stated;
+pub mod fields;
 pub mod financing_legs;
 pub mod flow_timing;
 pub mod fx_exposure;

@@ -23,6 +23,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::fields::dec;
 use crate::dec::Dec;
 use crate::json;
 use crate::json::Value;
@@ -81,10 +82,6 @@ impl BorrowFees {
     pub fn new() -> Self {
         BorrowFees::default()
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 impl Target for BorrowFees {

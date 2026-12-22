@@ -17,32 +17,14 @@
 //! unknown tokens pass through verbatim.
 
 use crate::dates;
-use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
+use super::fields::cell_dec;
+use super::fields::text;
 use super::perf_summary::{asset_class, opt_num, pair, sector_cell};
 
 const SECTION: &str = "Open Position Summary";
-
-fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
-    let text = row.cell(col).unwrap_or("").trim();
-    if text.is_empty() {
-        return None;
-    }
-    match Dec::parse(text) {
-        Ok(d) => Some(d),
-        Err(_) => {
-            *bad = true;
-            None
-        }
-    }
-}
-
-fn text(row: &RowRef, col: &str) -> String {
-    row.cell(col).unwrap_or("").trim().to_string()
-}
-
 #[derive(Default)]
 pub struct Holdings {
     as_of: Option<String>,

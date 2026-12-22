@@ -19,9 +19,10 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
+use super::fields::share;
 use crate::dates;
 use crate::dec::Dec;
-use crate::json;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
 
@@ -61,21 +62,8 @@ impl Allocation {
     }
 }
 
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
-}
-
 /// (period_end, file seq, classes ranked by total, nav total)
 type Latest = (String, usize, Vec<(String, Dec)>, Dec);
-
-fn weight(part: Dec, total: Dec) -> Value {
-    json::ratio(if total > Dec::ZERO {
-        Some(part.to_f64() / total.to_f64())
-    } else {
-        None
-    })
-}
-
 impl Target for Allocation {
     fn name(&self) -> &'static str {
         "allocation"
@@ -185,7 +173,7 @@ impl Target for Allocation {
                                 c.short.map(|v| Value::num(&v)).unwrap_or(Value::Null),
                             ),
                             ("total".to_string(), Value::num(tot)),
-                            ("weight".to_string(), weight(*tot, total)),
+                            ("weight".to_string(), share(*tot, total)),
                         ])
                     })
                     .collect();
@@ -223,7 +211,7 @@ impl Target for Allocation {
                         Value::Obj(vec![
                             ("currency".to_string(), Value::Str(ccy.clone())),
                             ("value_usd".to_string(), Value::num(u)),
-                            ("weight".to_string(), weight(*u, total)),
+                            ("weight".to_string(), share(*u, total)),
                         ])
                     })
                     .collect();
@@ -270,7 +258,7 @@ impl Target for Allocation {
                     .map(|(name, tot)| {
                         Value::Obj(vec![
                             ("class".to_string(), Value::Str(name.clone())),
-                            ("weight".to_string(), weight(*tot, *total)),
+                            ("weight".to_string(), share(*tot, *total)),
                         ])
                     })
                     .collect();

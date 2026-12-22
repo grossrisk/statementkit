@@ -21,6 +21,7 @@
 //! Ratios are the consumer's one division. No rates derive money.
 //! An undisclosed base currency stays null, never guessed.
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
@@ -55,10 +56,6 @@ impl CashBooks {
             stamp: AcctStamp::default(),
         }
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 impl Target for CashBooks {

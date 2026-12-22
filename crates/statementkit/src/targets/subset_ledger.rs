@@ -32,16 +32,13 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
 use crate::targets::metrics::{Ledger, NOTIONALS, levels, metrics_value, num, pp_year};
 use crate::tickers::{root_up, ticker_prefix};
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
-}
 
 #[derive(Default)]
 struct Buckets {

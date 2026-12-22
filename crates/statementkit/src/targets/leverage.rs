@@ -15,9 +15,10 @@
 //! Snapshots see overnight positions only; a same-day round trip
 //! appears in no snapshot. No margin data exists in statements.
 
+use super::fields::dec;
+use super::fields::share;
 use crate::dates;
 use crate::dec::Dec;
-use crate::json;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
@@ -53,19 +54,6 @@ impl Leverage {
         }
     }
 }
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
-}
-
-fn ratio(part: Dec, total: Dec) -> Value {
-    json::ratio(if total > Dec::ZERO {
-        Some(part.to_f64() / total.to_f64())
-    } else {
-        None
-    })
-}
-
 impl Target for Leverage {
     fn name(&self) -> &'static str {
         "leverage"
@@ -208,15 +196,15 @@ impl Target for Leverage {
                     ("cash_in_numerator".to_string(), Value::Bool(true)),
                     (
                         "gross_over_nav".to_string(),
-                        f.nav.map(|n| ratio(gross, n)).unwrap_or(Value::Null),
+                        f.nav.map(|n| share(gross, n)).unwrap_or(Value::Null),
                     ),
                     (
                         "net_over_nav".to_string(),
-                        f.nav.map(|n| ratio(net, n)).unwrap_or(Value::Null),
+                        f.nav.map(|n| share(net, n)).unwrap_or(Value::Null),
                     ),
                     (
                         "check_pos_plus_cash_minus_nav".to_string(),
-                        f.nav.map(|n| ratio(check, n)).unwrap_or(Value::Null),
+                        f.nav.map(|n| share(check, n)).unwrap_or(Value::Null),
                     ),
                 ]),
             ));

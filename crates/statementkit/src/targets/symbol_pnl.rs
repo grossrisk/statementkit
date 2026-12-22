@@ -41,30 +41,10 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
+use super::fields::cell_dec;
+use super::fields::dec;
+use super::fields::text_value;
 use super::perf_summary::{asset_class, opt_num, pair, sector_cell};
-
-// PA Trade Summary cell readers, joined into the per-symbol ledger.
-fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
-    let text = row.cell(col).unwrap_or("").trim();
-    if text.is_empty() {
-        return None;
-    }
-    match Dec::parse(text) {
-        Ok(d) => Some(d),
-        Err(_) => {
-            *bad = true;
-            None
-        }
-    }
-}
-
-fn text(row: &RowRef, col: &str) -> Value {
-    match row.cell(col).map(str::trim).filter(|t| !t.is_empty()) {
-        Some(t) => Value::Str(t.to_string()),
-        None => Value::Null,
-    }
-}
-
 // PA Trade Summary prints Currency as a full currency name (real
 // exports: `United States Dollar`, `Great British Pound`, …); the
 // report contract is ISO 4217. Keys are the names normalized:
@@ -280,10 +260,6 @@ fn unit_total(row: &RowRef) -> bool {
         .any(|c| row.cell(c).is_some_and(|v| v.eq_ignore_ascii_case("total")))
 }
 
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
-}
-
 /// Parsed unit window: (from, to) endpoints of the stated period.
 fn window(unit: &Unit) -> (Option<String>, Option<String>) {
     match dates::stated_period(&unit.period) {
@@ -466,9 +442,9 @@ impl Target for SymbolPnl {
                 let (bought, sold) = (side(row, "Bought", &mut bad), side(row, "Sold", &mut bad));
                 let r = self.cur.pa.entry(symbol.to_string()).or_default();
                 r.ts = true;
-                r.instrument = text(row, "Financial Instrument");
+                r.instrument = text_value(row, "Financial Instrument");
                 r.currency = currency(row, "Currency");
-                r.description = text(row, "Description");
+                r.description = text_value(row, "Description");
                 r.sector = sector_cell(row, "Sector");
                 r.bought = bought;
                 r.sold = sold;
@@ -498,8 +474,8 @@ impl Target for SymbolPnl {
                 );
                 let open = row.cell("Open").map(str::trim) == Some("Yes");
                 let (desc, instr, sector) = (
-                    text(row, "Description"),
-                    text(row, "FinancialInstrument"),
+                    text_value(row, "Description"),
+                    text_value(row, "FinancialInstrument"),
                     sector_cell(row, "Sector"),
                 );
                 let r = self.cur.pa.entry(symbol.to_string()).or_default();

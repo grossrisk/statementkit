@@ -22,6 +22,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -62,10 +63,6 @@ impl IdleCash {
             credit_by_month: BTreeMap::new(),
         }
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 fn days_in_month(m: &str) -> i64 {

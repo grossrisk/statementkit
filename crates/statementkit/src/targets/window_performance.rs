@@ -12,10 +12,10 @@
 //! prints allocation LEVELS and shares, not period gains, and is
 //! skipped with a counted note. `Total` rows are excluded.
 
-use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
+use super::fields::cell_dec;
 use super::perf_summary::{opt_num, pair};
 
 const SECTIONS: [(&str, &str); 2] = [
@@ -32,20 +32,6 @@ fn window_of(col: &str) -> Option<String> {
         other => other.to_ascii_lowercase(),
     };
     Some(w)
-}
-
-fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
-    let text = row.cell(col).unwrap_or("").trim();
-    if text.is_empty() {
-        return None;
-    }
-    match Dec::parse(text) {
-        Ok(d) => Some(d),
-        Err(_) => {
-            *bad = true;
-            None
-        }
-    }
 }
 
 #[derive(Default)]

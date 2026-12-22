@@ -27,13 +27,14 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
 use crate::json::Value;
 use crate::target::{Params, RowRef, Target};
 use crate::targets::metrics::{
-    DayKey, Ledger, NOTIONALS, UnitAccount, leg_pnl, leg_series, levels, num, opt_num,
+    DayKey, Ledger, NOTIONALS, UnitAccount, leg_pnl, leg_series, levels, num, opt_num_f64,
     period_spans, pp_year,
 };
 
@@ -160,11 +161,11 @@ impl Target for CapitalBase {
                     Value::Obj(vec![
                         (
                             "sharpe_annualized".to_string(),
-                            opt_num(m.sharpe(0.0, Some(pp_year.unwrap_or(1.0)))),
+                            opt_num_f64(m.sharpe(0.0, Some(pp_year.unwrap_or(1.0)))),
                         ),
                         ("max_drawdown_usd".to_string(), num(m.max_dd)),
-                        ("recovery".to_string(), opt_num(m.recovery())),
-                        ("profit_factor".to_string(), opt_num(m.profit_factor())),
+                        ("recovery".to_string(), opt_num_f64(m.recovery())),
+                        ("profit_factor".to_string(), opt_num_f64(m.profit_factor())),
                     ]),
                 ),
                 ("bases".to_string(), Value::Arr(bases)),
@@ -186,10 +187,6 @@ impl Target for CapitalBase {
             ("notes".to_string(), Value::Arr(notes)),
         ])
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 fn min_v(vals: &[f64]) -> Value {

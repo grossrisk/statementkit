@@ -24,16 +24,13 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
-use crate::targets::metrics::{Ledger, UnitAccount, ending_cash_row, leg_pnl, opt_num};
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
-}
+use crate::targets::metrics::{Ledger, UnitAccount, ending_cash_row, leg_pnl, opt_num_f64};
 
 fn absd(d: Dec) -> Dec {
     if d < Dec::ZERO { -d } else { d }
@@ -306,9 +303,12 @@ impl Target for Economics {
                         Value::Null
                     },
                 ),
-                ("effective_borrow_rate".to_string(), opt_num(borrow_rate)),
-                ("win_rate".to_string(), opt_num(m.win_rate())),
-                ("payoff_ratio".to_string(), opt_num(m.payoff_ratio())),
+                (
+                    "effective_borrow_rate".to_string(),
+                    opt_num_f64(borrow_rate),
+                ),
+                ("win_rate".to_string(), opt_num_f64(m.win_rate())),
+                ("payoff_ratio".to_string(), opt_num_f64(m.payoff_ratio())),
                 (
                     "expectancy".to_string(),
                     Value::Num(json::ratio_text(m.mean)),

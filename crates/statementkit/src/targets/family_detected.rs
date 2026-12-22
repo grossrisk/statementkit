@@ -24,6 +24,7 @@
 //! and a funded trading sub would print the same shape with
 //! member rows > 0. The word "family" appears nowhere in any file.
 
+use super::metrics::bare_id;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
 
@@ -55,15 +56,6 @@ struct FileDet {
     combined_stated: bool,
     digital_asset: bool,
 }
-
-fn bare_id(raw: &str) -> String {
-    raw.split_whitespace()
-        .next()
-        .unwrap_or(raw)
-        .trim_end_matches(',')
-        .to_string()
-}
-
 pub struct FamilyDetected {
     file: FileDet,
     files: Vec<FileDet>,

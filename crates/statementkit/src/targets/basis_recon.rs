@@ -19,6 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -53,10 +54,6 @@ impl BasisRecon {
             no_price: 0,
         }
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 impl Target for BasisRecon {

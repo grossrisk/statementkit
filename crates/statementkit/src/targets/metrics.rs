@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -23,10 +24,6 @@ pub(crate) fn bare_id(raw: &str) -> String {
         .unwrap_or(raw)
         .trim_end_matches(',')
         .to_string()
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 /// Ledger P&L of a row: realized + commission, Dividend/Interest postings,
@@ -330,7 +327,7 @@ pub(crate) fn num(x: f64) -> Value {
     Value::Num(json::ratio_text(x))
 }
 
-pub(crate) fn opt_num(o: Option<f64>) -> Value {
+pub(crate) fn opt_num_f64(o: Option<f64>) -> Value {
     o.map_or(Value::Null, num)
 }
 
@@ -342,11 +339,11 @@ pub(crate) fn metrics_value(m: &Ledger, pp_year: Option<f64>) -> Value {
         ("max_drawdown_usd".to_string(), num(m.max_dd)),
         (
             "sharpe_annualized".to_string(),
-            opt_num(m.sharpe(0.0, pp_year)),
+            opt_num_f64(m.sharpe(0.0, pp_year)),
         ),
-        ("periods_per_year".to_string(), opt_num(pp_year)),
-        ("recovery".to_string(), opt_num(m.recovery())),
-        ("profit_factor".to_string(), opt_num(m.profit_factor())),
+        ("periods_per_year".to_string(), opt_num_f64(pp_year)),
+        ("recovery".to_string(), opt_num_f64(m.recovery())),
+        ("profit_factor".to_string(), opt_num_f64(m.profit_factor())),
         ("periods".to_string(), Value::Num(m.n.to_string())),
     ])
 }

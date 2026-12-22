@@ -22,6 +22,7 @@
 
 use std::collections::BTreeMap;
 
+use super::metrics::bare_id;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
 
@@ -74,16 +75,6 @@ impl FamilyStated {
         }
     }
 }
-
-/// Strip the `(Custom Consolidated)`-style marker IB appends.
-fn bare_id(raw: &str) -> String {
-    raw.split_whitespace()
-        .next()
-        .unwrap_or(raw)
-        .trim_end_matches(',')
-        .to_string()
-}
-
 fn marker_of(raw: &str) -> Option<String> {
     let start = raw.find('(')?;
     let end = raw.rfind(')')?;

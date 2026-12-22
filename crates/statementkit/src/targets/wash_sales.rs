@@ -19,6 +19,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -57,10 +58,6 @@ impl WashSales {
             seen: std::collections::BTreeSet::new(),
         }
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 impl Target for WashSales {

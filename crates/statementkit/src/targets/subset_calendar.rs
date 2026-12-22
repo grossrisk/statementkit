@@ -23,17 +23,14 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
-use crate::targets::metrics::{Ledger, num, opt_num};
+use crate::targets::metrics::{Ledger, num, opt_num_f64};
 use crate::tickers::root_up;
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
-}
 
 /// ISO Monday of the week containing an ISO date.
 fn week_monday(day: &str) -> Option<String> {
@@ -286,10 +283,10 @@ fn stats(pnls: &[f64]) -> Value {
         ("max_drawdown_usd".to_string(), num(m.max_dd)),
         (
             "sharpe_annualized".to_string(),
-            opt_num(m.sharpe(0.0, Some(252.0))),
+            opt_num_f64(m.sharpe(0.0, Some(252.0))),
         ),
-        ("recovery".to_string(), opt_num(m.recovery())),
-        ("profit_factor".to_string(), opt_num(m.profit_factor())),
+        ("recovery".to_string(), opt_num_f64(m.recovery())),
+        ("profit_factor".to_string(), opt_num_f64(m.profit_factor())),
         ("days".to_string(), Value::Num(m.n.to_string())),
     ])
 }

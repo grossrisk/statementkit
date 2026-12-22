@@ -27,6 +27,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -71,10 +72,6 @@ impl FlowTiming {
             broken: 0,
         }
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 fn eav_value<'a>(row: &RowRef<'a>) -> Option<(&'a str, Dec)> {

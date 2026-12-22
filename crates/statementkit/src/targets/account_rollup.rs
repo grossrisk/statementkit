@@ -18,6 +18,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
 
+use super::fields::money;
 use super::perf_summary::{opt_num, opt_str, pair};
 
 /// Breakdown column -> output key, in export order.
@@ -44,20 +45,6 @@ pub struct AccountRollup {
 impl AccountRollup {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    fn money(row: &RowRef, col: &str, bad: &mut usize) -> Option<Dec> {
-        let raw = match row.cell(col) {
-            Some(s) if !s.is_empty() => s,
-            _ => return None,
-        };
-        match Dec::parse(raw) {
-            Ok(d) => Some(d),
-            Err(_) => {
-                *bad += 1;
-                None
-            }
-        }
     }
 }
 
@@ -88,7 +75,7 @@ impl Target for AccountRollup {
                 let mut bad = 0usize;
                 let mut vals: Vec<(&str, Option<Dec>)> = Vec::with_capacity(8);
                 for (col, key) in COLUMNS {
-                    vals.push((key, Self::money(row, col, &mut bad)));
+                    vals.push((key, money(row, col, &mut bad)));
                 }
                 self.invalid_cells += bad;
                 let opening = vals[0].1;

@@ -12,6 +12,7 @@
 //! `Month & Year to Date Performance Summary` for the same read at
 //! month level; not parsed here.
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
@@ -48,10 +49,6 @@ impl RealizedStlt {
             dropped_files: 0,
         }
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 impl Target for RealizedStlt {

@@ -29,6 +29,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fields::dec;
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -96,10 +97,6 @@ fn blank_snap() -> Snap {
         rows: Vec::new(),
         rates: BTreeMap::new(),
     }
-}
-
-fn dec(raw: Option<&str>) -> Option<Dec> {
-    raw.and_then(|r| Dec::parse(r).ok())
 }
 
 fn opt_num(d: Option<Dec>) -> Value {

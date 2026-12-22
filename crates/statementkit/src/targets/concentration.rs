@@ -11,10 +11,10 @@
 //! record is stamped with the section's `As Of` date.
 
 use crate::dates;
-use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
+use super::fields::cell_dec;
 use super::perf_summary::{opt_num, pair};
 
 const SECTION: &str = "Concentration";
@@ -39,20 +39,6 @@ fn slug(label: &str) -> String {
             c => c.to_ascii_lowercase(),
         })
         .collect()
-}
-
-fn cell_dec(row: &RowRef, col: &str, bad: &mut bool) -> Option<Dec> {
-    let text = row.cell(col).unwrap_or("").trim();
-    if text.is_empty() {
-        return None;
-    }
-    match Dec::parse(text) {
-        Ok(d) => Some(d),
-        Err(_) => {
-            *bad = true;
-            None
-        }
-    }
 }
 
 #[derive(Default)]

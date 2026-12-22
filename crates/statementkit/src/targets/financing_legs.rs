@@ -20,19 +20,11 @@
 
 use std::collections::BTreeMap;
 
+use super::metrics::bare_id;
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
 use crate::targets::metrics::{SectionTally, UnitAccount, footer_row};
-
-fn bare_id(raw: &str) -> String {
-    raw.split_whitespace()
-        .next()
-        .unwrap_or(raw)
-        .trim_end_matches(',')
-        .to_string()
-}
-
 #[derive(Default)]
 struct Bucket {
     rows: usize,
