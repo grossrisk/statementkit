@@ -10,6 +10,8 @@ release note here.
   match per (account, symbol). Single-account output unchanged.
 - Flex Trades `cost` projects as `Basis`, so `trades.realized_pnl` and
   record `basis` populate on Flex rows.
+- `flow-timing`: periods key on `(account, from, to)`; spanning sessions
+  append per-account `accounts[]` blocks before `notes`.
 
 ## 0.7.9 — 2026-12-22
 

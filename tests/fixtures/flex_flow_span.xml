@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic two-account FLEX flow statement pinning per-account
+     flow-timing blocks: identical windows across accounts, account 1
+     no deposit, account 2 one DEP line via the funds projection. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260101" toDate="20260131"
+  period="MONTH" whenGenerated="2026-02-01;00,01,02">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<ChangeInNAV accountId="AAA0000001" currency="USD"
+  startingValue="1000.00" endingValue="1020.00"
+  depositsWithdrawals="0.00" mtm="20.00"/>
+</FlexStatement>
+<FlexStatement accountId="AAA0000002" fromDate="20260101" toDate="20260131"
+  period="MONTH" whenGenerated="2026-02-01;00,01,02">
+<AccountInformation accountId="AAA0000002" currency="USD"/>
+<ChangeInNAV accountId="AAA0000002" currency="USD"
+  startingValue="2000.00" endingValue="2610.00"
+  depositsWithdrawals="500.00" mtm="110.00"/>
+<StmtFunds>
+<StatementOfFundsLine accountId="AAA0000002" activityCode="DEP" currency="USD"
+  date="20260110" amount="500.00"
+  activityDescription="System Transfer from ACME BANK"/>
+</StmtFunds>
+</FlexStatement>
+</FlexQueryResponse>

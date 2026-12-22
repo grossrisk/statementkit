@@ -183,7 +183,7 @@ and its Flex XML twin produce field-identical fragments).
 | `economics` | Change in NAV, Cash Report | `account, year, months, avg_nav, nav_min, nav_max, turnover_pct, cost_ratio, income_yield, tax_efficiency, effective_borrow_rate, win_rate, payoff_ratio, expectancy, non_usd_rows` |
 | `family` | all section titles | `families[]{account,marker,account_type,capabilities,master_name,members,legs,files,nav_files,combined_nav_files,twr_rate_rows,tagged_rows,tagged_by_account,combine_reason}, sections_scanned, margin_like_sections, notes` |
 | `financing-legs` | Open Positions, Interest | `legs[]{account,buckets,non_usd_rows}, members_without_interest, notes` |
-| `flow-timing` | Cash Report, Change in NAV | `window, twr, mwr_xirr_annualized, behavior_gap_annualized, flow_periods, events[]{period_from,period_to,flow_usd,flow_over_nav,prior_drift,next_drift,class}, dated_flows[]{date,flow_usd}, notes` |
+| `flow-timing` | Cash Report, Change in NAV | `window, twr, mwr_xirr_annualized, behavior_gap_annualized, flow_periods, events[]{period_from,period_to,flow_usd,flow_over_nav,prior_drift,next_drift,class}, dated_flows[]{date,flow_usd}, accounts[]{account,window,twr,mwr_xirr_annualized,behavior_gap_annualized,flow_periods,events,dated_flows}, notes` |
 | `fx-exposure` | Open Positions, FX Translation | `snapshots, months[]{month,days,net_over_nav_avg,gross_over_nav_avg,gross_over_nav_max,top_currencies}, other_fx_translations, notes` |
 | `idle-cash` | Cash Report | `sweep_posted_rate, latest_segments, months[]{month,credit_interest,avg_cash,annualized_yield,cash_basis}, accrual_view[]{month,accrued,annualized_yield,days}, notes` |
 | `income` | Dividends, Interest, Tax, Fees & Commissions, Trades, Cash Report, Change in NAV | `account_years[]{account,year,dividends,credit_interest,debit_interest,borrow_fees,stock_loan,insured_deposit,borrow_fee_rows,withholding_tax,commissions}, accruals, notes` |
@@ -1467,7 +1467,7 @@ Example output:
 
 ### flow-timing
 
-Measures whether the owner's own deposits and withdrawals helped or hurt: the behavior gap XIRR − chained TWR over the period-level NAV curve built from each file's Change in NAV block, plus an event study classifying every non-zero-flow period as bought/sold strength or weakness against surrounding NAV drift. NAV is priced at period end (the Change in NAV block is one number per period) and the dated rows ship in `dated_flows` as listed events, never re-priced within the period.
+Measures whether the owner's own deposits and withdrawals helped or hurt: the behavior gap XIRR − chained TWR over the period-level NAV curve built from each file's Change in NAV block, plus an event study classifying every non-zero-flow period as bought/sold strength or weakness against surrounding NAV drift. NAV is priced at period end (the Change in NAV block is one number per period) and the dated rows ship in `dated_flows` as listed events, never re-priced within the period. Periods key on `(account, from, to)`, so identical windows across accounts never collapse. When the session spans accounts, `accounts[]` appends before `notes`: one entry per account with a parsed period or dated flows, `account` first plus the same block keys (`window` through `dated_flows`), no `notes`; the top-level block keeps the merged `(from, to)` fold and single-account output has no `accounts` key.
 
 **Statements:** Monthly; Vector feeds four monthly files flow_m1.csv–flow_m4.csv; the EAV NAV block gives one number per period (month).
 
