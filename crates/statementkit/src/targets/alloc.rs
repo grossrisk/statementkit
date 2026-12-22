@@ -62,8 +62,8 @@ impl Allocation {
     }
 }
 
-/// (period_end, file seq, classes ranked by total, nav total)
-type Latest = (String, usize, Vec<(String, Dec)>, Dec);
+/// (period_end, file seq, nav total)
+type Latest = (String, usize, Dec);
 impl Target for Allocation {
     fn name(&self) -> &'static str {
         "allocation"
@@ -170,7 +170,6 @@ impl Target for Allocation {
                                 c.short.map(|v| Value::num(&v)).unwrap_or(Value::Null),
                             ),
                             ("total".to_string(), Value::num(tot)),
-                            ("weight".to_string(), share(*tot, total)),
                         ])
                     })
                     .collect();
@@ -229,9 +228,9 @@ impl Target for Allocation {
                     if let Some(d) = &f.end {
                         let best = latest
                             .entry(acct.clone())
-                            .or_insert_with(|| (d.clone(), f.seq, Vec::new(), total));
+                            .or_insert_with(|| (d.clone(), f.seq, total));
                         if (d.as_str(), f.seq) >= (best.0.as_str(), best.1) {
-                            *best = (d.clone(), f.seq, ranked.clone(), total);
+                            *best = (d.clone(), f.seq, total);
                         }
                     }
                 }
@@ -248,22 +247,11 @@ impl Target for Allocation {
         }
         let latest_list: Vec<Value> = latest
             .iter()
-            .map(|(acct, (end, _, ranked, total))| {
-                let top: Vec<Value> = ranked
-                    .iter()
-                    .take(2)
-                    .map(|(name, tot)| {
-                        Value::Obj(vec![
-                            ("class".to_string(), Value::Str(name.clone())),
-                            ("weight".to_string(), share(*tot, *total)),
-                        ])
-                    })
-                    .collect();
+            .map(|(acct, (end, _, total))| {
                 Value::Obj(vec![
                     ("account".to_string(), Value::Str(acct.clone())),
                     ("period_end".to_string(), Value::Str(end.clone())),
                     ("nav".to_string(), Value::num(total)),
-                    ("top_classes".to_string(), Value::Arr(top)),
                 ])
             })
             .collect();

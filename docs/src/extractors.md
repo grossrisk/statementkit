@@ -12,7 +12,7 @@ with Session(["income", "trades"], tickers=["ABC"]) as s: ...
 
 **Ticker selection:** a selection matches the contract **root**, not the product: letters shared by a stock root and a futures root select both. Money with no root to select by (financing, funding transfers, every NAV/TWR number) carries no ticker and passes through to every target as the ticker-less residual; `ticker-map` reports which sections are selectable at all. The `filter` fragment carries the accounting: `selected_roots`, `every_other_root`, `ticker_less` and `grand_total` close exactly as a partition, `non_usd_rows_held_out` counts the dropped rows, and `unmatched_selection` names every selected root that matched no row. This is a typo guard: a misspelled root and an untraded root otherwise print the same zeros.
 
-**Record account:** when a session spans accounts (its units name more than one scope token; for portfolio-analysis files the only scope token is the `Introduction` entity, see *Report meta*), records carry `account` as their first key: the producing unit's primary (statement) account, so a consolidated unit's records are stamped with the consolidated account, not a member. Covered: `nav-series`, `twr`, `attribution`, the portfolio-analysis targets `perf-summary`, `return-series`, `growth-series`, `risk-measures`, `holdings`, `concentration`, `window-performance`, `perf-attribution` (both `contributions` and `effects`), `benchmark-series`, and the statement-side `weights`, `leverage`, `symbol-pnl` and `trades`. Two exceptions: `allocation-series` class records merge months across the session and name no single account (its `nav_class` records do name an account and follow the rule), and `account-rollup` rows already name their member account as first key. Single-account sessions omit the key entirely: the output is byte-identical. The per-record key sets are tabulated under [Merge keys](#merge-keys).
+**Record account:** when a session spans accounts (its units name more than one scope token; for portfolio-analysis files the only scope token is the `Introduction` entity, see *Report meta*), records carry `account` as their first key: the producing unit's primary (statement) account, so a consolidated unit's records are stamped with the consolidated account, not a member. Covered: `nav-series`, `twr`, `attribution`, the portfolio-analysis targets `perf-summary`, `return-series`, `growth-series`, `risk-measures`, `holdings`, `concentration`, `window-performance`, `perf-attribution` (both `contributions` and `effects`), `benchmark-series`, and the statement-side `weights`, `leverage`, `symbol-pnl` and `trades`. Two exceptions: `allocation-series` class records merge months across the session and name no single account, and `account-rollup` rows already name their member account as first key. Single-account sessions omit the key entirely: the output is byte-identical. The per-record key sets are tabulated under [Merge keys](#merge-keys).
 
 **Example convention:** every example below is an excerpt of the shared synthetic vector that pins the target (`tests/vectors/`), except `risk-series` which is the live report of the library over the daily fixtures. Account numbers are relabeled `UXXXXXXX` / `UYYYYYYY`; `"..."` marks an elided array tail. All figures are synthetic fixtures, never real statements.
 
@@ -158,7 +158,7 @@ and `5034.92`.
 | `return-series` | Time Period Benchmark Comparison | `period_from, period_to, return_pct, benchmarks, frag: frequency, notes` |
 | `growth-series` | Cumulative Benchmark Comparison | `period_from, period_to, vami, benchmarks, frag: frequency, notes` |
 | `risk-measures` | Risk Measures Benchmark Comparison | `measure, vami_end, benchmarks, frag: notes` |
-| `allocation-series` | Allocation/Performance by Asset Class + Financial Instrument; Flex XML `Net Asset Value` table 1 | `period_from, period_to, class, weights_pct.Equities, weights_pct.Fixed Income, weights_pct.Cash, returns_pct.Equities, returns_pct.Fixed Income, returns_pct.Cash, frag: frequency, notes` |
+| `allocation-series` | Allocation/Performance by Asset Class + Financial Instrument | `period_from, period_to, class, weights_pct.Equities, weights_pct.Fixed Income, weights_pct.Cash, returns_pct.Equities, returns_pct.Fixed Income, returns_pct.Cash, frag: frequency, notes` |
 | `window-performance` | Allocation and Performance by Region / Sector | `dimension, name, window, pnl, return_pct, frag: notes` |
 | `holdings` | Open Position Summary | `as_of, symbol, description, instrument, sector?, currency, quantity, close_price, market_value, cost_basis, unrealized_pnl, fx_rate_to_base, frag: notes` |
 | `concentration` | Concentration | `dimension, name, as_of, long_amount, long_pct, short_amount, short_pct, gross_amount, gross_pct, net_amount, net_pct, frag: notes` |
@@ -175,7 +175,7 @@ and its Flex XML twin produce field-identical fragments).
 
 | extractor | statement section(s) read | available fields (fragment keys) |
 |---|---|---|
-| `allocation` | Open Positions | `snapshots[]{account,period_end,nav,classes,currency_shares}, latest_by_account[]{account,period_end,nav,top_classes}, notes` |
+| `allocation` | Open Positions | `snapshots[]{account,period_end,nav,classes,currency_shares}, latest_by_account[]{account,period_end,nav}, notes` |
 | `attribution` | Cash Report, Change in NAV | `period, period_from, period_to, frequency, buckets.income, buckets.fees, buckets.tax, buckets.fx, buckets.flows, buckets.mtm, residual, frag: notes` |
 | `basis-recon` | Trades, Open Positions | `compared, symbols[]{symbol,statement_cost_price,in_window_avg_fill,rel_diff_vs_statement}, notes` |
 | `borrow-fees` | Cash Report, Interest | `blocks, block_control, posting_control_files, total, symbols[]{symbol,days,peak_shares,fee,fee_per_share_day,fee_pct_of_value_day}, notes` |
@@ -273,7 +273,7 @@ Every record that can differ per account or period carries its merge key **in-re
 | risk-measures | `records[]` | + `account` when spanning (period named once at fragment level) |
 | trades | `records[]` | `symbol`, `frequency`, `period_from`/`period_to` — not unique (several fills per symbol-day); a re-upload replaces the file's fill set; + `account` when spanning |
 | account-rollup | rows | member account already first key |
-| allocation-series | `records[]` | class records: months merged session-wide, no single-account key; `nav_class` records: `period_from`, + `account` when spanning |
+| allocation-series | `records[]` | class records: months merged session-wide, no single-account key |
 
 ## Portfolio analysis
 
@@ -521,9 +521,9 @@ Example output:
 
 Monthly bucket mix and bucket returns merged from the four `Allocation/Performance by Asset Class|Financial Instrument` sections: one record per class and month, `class` being `asset_class` or `instrument`. Bucket columns are data-driven from each section's header, and the two classes keep disjoint bucket sets. The Allocation sections print each bucket's **NAV amount** (the amounts sum to the row `NAV`, verified against real exports); the row `NAV` is read internally to derive `weights_pct` = `bucket_amount / row_nav × 100`, exact decimal, but is not emitted: the NAV history the row carries belongs to `nav-series`. Bucket amounts and returns echo the export. A month printed only in one of the paired sections still renders one record with the other side's keys null, so readers always see the same shape.
 
-**Exports:** Analysis CSV; the vector feeds `pa_mix_m1.csv` (two classes, five months, disjoint buckets, one performance-only month, one `Total` footer row, one `N/A` cell). Flex XML daily pulls add the tail: the vector `allocation_series_flex.json` feeds `pa_meta_m1.csv` + `pa_mix_m1.csv` + `flex_alloc_tail.xml` (dated NAV table-1 stack, two accounts, a zero-NAV date, a closure-break stack, one CSV-suppressed date).
+**Exports:** Analysis CSV; the vector feeds `pa_mix_m1.csv` (two classes, five months, disjoint buckets, one performance-only month, one `Total` footer row, one `N/A` cell). The `allocation_series_flex.json` vector feeds `pa_meta_m1.csv` + `pa_mix_m1.csv` + `flex_alloc_tail.xml`; the Flex NAV table adds no records here because class weights live in `weights`.
 
-A second input extends the series with the Flex daily pulls: the `Net Asset Value` table-1 class stack (the same rows `alloc`/`weights` read). One `class: "nav_class"` record per report date and account: `weights_pct` = class total over the `Total` row × 100 through the same Dec `pct_of`, null when the NAV total is not above zero or a cell is unparseable; table 1 carries no returns, so `returns_pct` keys render null. The buckets are the projected table-1 columns — product classes plus the `Interest Accruals`/`Dividend Accruals` rows the CSV twin prints — so closed stacks weight to exactly 100. Disjoint-vocabulary law: those IB NAV-table names never mix with the performance-report buckets, and one period's point comes from exactly one source — a date inside a CSV-covered period keeps the CSV record and emits no nav_class point, the XML stack fills every other date (feed-order invariant). A stack whose class totals do not sum to its `Total` row emits nothing and counts a suspect-parse-miss note. The `instrument` class stays CSV-only — table 1 has no instrument grain, no fabrication. `nav_class` records carry `account` when the session spans accounts; the CSV class records never do. The CSV family prints no `Report Date` on table 1, so the leg is invisible there.
+Flex NAV table-1 class weights are reported by `weights.snapshots[].classes[]`; this target emits only the performance-report class records.
 
 Example output:
 
@@ -1024,7 +1024,7 @@ Example output:
 
 ### allocation
 
-Reads the Net Asset Value table 1 as the allocation itself: Asset Class rows with Current Long/Short/Total and the Total row as denominator: zero derivation. Adds currency shares converted at the same file's Base Currency Exchange Rate and reports the latest snapshot per account ranked. `weight` renders `null` where NAV is zero or negative: a weight against a non-positive book is meaningless and is never clamped to a number.
+Reads the Net Asset Value table 1 as the allocation itself: Asset Class rows with Current Long/Short/Total and the Total row as denominator: zero derivation. Adds currency shares converted at the same file's Base Currency Exchange Rate and reports the latest snapshot per account. Class weights live in `weights.snapshots[].classes[]`.
 
 **Statements:** Daily+Monthly; Vector built from alloc_m1.csv (monthly) + weight_d1/weight_d2 (dailies); the rate table for currency shares ships in the daily template, gaps noted outside dailies.
 
@@ -1042,15 +1042,13 @@ Example output:
           "class": "Cash",
           "long": 663482,
           "short": -20335,
-          "total": 643147,
-          "weight": 0.853398
+          "total": 643147
         },
         {
           "class": "Stock",
           "long": 113180,
           "short": 0,
-          "total": 113180,
-          "weight": 0.15018
+          "total": 113180
         },
         "..."
       ],
@@ -1069,14 +1067,7 @@ Example output:
     {
       "account": "UYYYYYYY",
       "period_end": "2026-09-09",
-      "nav": 1000500,
-      "top_classes": [
-        {
-          "class": "Cash",
-          "weight": 0.750125
-        },
-        "..."
-      ]
+      "nav": 1000500
     }
   ]
 }
@@ -1084,7 +1075,7 @@ Example output:
 
 ### weights
 
-Position weights, one snapshot per NAV report date. A Flex daily pull prints one `Net Asset Value` class stack per `Report Date` and each date becomes its own snapshot, ascending: its `nav` and `classes` come from that date's table-1 rows. Class stacks that print no report date (the whole activity-CSV family, and single-date Flex pulls) keep one snapshot at the file's period end. The position stack is one per file, as of the latest date: `symbols`, `option_units`, `plain_rows`, the `futures_overlay` and the NAV closure check populate on that record only; history records carry empty stacks and a null `closure` — unevaluable without positions, never a fake pass. Option legs group into (root, expiry) units reporting net/gross premium weight. Futures stay an overlay sum, never a slice. The class stack reads NAV table 1 directly and skips indented sub-rows: they are components of their parent, and keeping them would double the stack. Option unit weights are premium notional on both net and gross; capped risk is a separate ledger. Snapshots show overnight positions only; an intraday round trip appears nowhere.
+Position weights, one snapshot per NAV report date. A Flex daily pull prints one `Net Asset Value` class stack per `Report Date` and each date becomes its own snapshot, ascending: its `nav` and `classes` come from that date's table-1 rows. Class stacks that print no report date (the whole activity-CSV family, and single-date Flex pulls) keep one snapshot at the file's period end. The position stack is one per file, as of the latest date: `symbols`, `option_units`, `plain_rows`, the `futures_overlay` and the NAV closure check populate on that record only; history records carry empty stacks and a null `closure` — unevaluable without positions, never a fake pass. Option legs group into (root, expiry) units reporting net/gross premium weight. Futures stay an overlay sum, never a slice. The class stack reads NAV table 1 directly and skips indented sub-rows: they are components of their parent, and keeping them would double the stack. This is the canonical class-weight home; `allocation` keeps the long/short amounts and `allocation-series` keeps the performance-report buckets. Option unit weights are premium notional on both net and gross; capped risk is a separate ledger. Snapshots show overnight positions only; an intraday round trip appears nowhere.
 
 **Statements:** Daily; Built as a calendar from daily snapshots; fixtures weight_d1/weight_d2 are single-day files (Sep 8 / Sep 9, 2026).
 

@@ -22,16 +22,11 @@ fn fixture(name: &str) -> Vec<u8> {
 fn nav_table1_is_the_allocation_with_long_short() {
     let report = report_csvs(&[&fixture("alloc_m1.csv")], 7);
     assert!(report.contains("\"nav\":753631"), "{report}");
-    // 643147/753631 = 0.853398; 113180/753631 = 0.15018
     assert!(
-        report.contains(
-            "\"class\":\"Cash\",\"long\":663482,\"short\":-20335,\"total\":643147,\
-             \"weight\":0.853398"
-        ),
+        report.contains("\"class\":\"Cash\",\"long\":663482,\"short\":-20335,\"total\":643147}"),
         "{report}"
     );
-    assert!(report.contains("\"weight\":0.001056"), "{report}");
-    assert!(report.contains("\"weight\":-0.004632"), "{report}");
+    assert!(!report.contains("\"weight\":0.853398"), "{report}");
 }
 
 #[test]
@@ -87,11 +82,7 @@ fn latest_snapshot_per_account_is_ranked() {
     assert!(report[i_latest..i_meta].contains("2026-09-09"), "{report}");
     assert!(!report[i_latest..i_meta].contains("2026-09-08"), "{report}");
     assert!(i_0908 < i_latest);
-    // top class Cash for both accounts
-    assert!(
-        report.contains("\"top_classes\":[{\"class\":\"Cash\""),
-        "{report}"
-    );
+    assert!(!report.contains("top_classes"), "{report}");
 }
 
 #[test]

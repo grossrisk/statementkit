@@ -94,7 +94,7 @@ fn accrued_rows_close_the_xml_closure() {
 </OpenPositions>
 </FlexStatement>
 </FlexQueryResponse>"#;
-    let mut s = Session::open(&["weights", "allocation-series"]).expect("targets exist");
+    let mut s = Session::open(&["weights"]).expect("target exists");
     s.feed(xml.as_bytes());
     s.end_file();
     let got = s.report_text();
@@ -106,7 +106,4 @@ fn accrued_rows_close_the_xml_closure() {
         got.contains("{\"class\":\"Interest Accruals\",\"current\":5,\"weight\":0.031056}"),
         "{got}"
     );
-    // allocation-series sees the accrual buckets too.
-    assert!(got.contains("\"Interest Accruals\":3.105590062"), "{got}");
-    assert!(got.contains("\"Dividend Accruals\":0.621118012"), "{got}");
 }

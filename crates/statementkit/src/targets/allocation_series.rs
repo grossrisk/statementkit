@@ -14,33 +14,13 @@
 //! disjoint bucket sets. A month printed only in one of the paired
 //! sections still renders one record with the other side's keys null.
 //!
-//! A second input extends the series with the Flex daily pulls: the
-//! `Net Asset Value` table 1 class stack (the same row grammar
-//! `alloc`/`weights` read — `Asset Class` + `Current Total` rows
-//! stamped with `Report Date`, `Total` row as denominator, per-row
-//! `Account` on consolidated pulls). One `class: "nav_class"` record
-//! per report date and account: `weights_pct` = class total / NAV
-//! Total × 100 through the same Dec `pct_of`, null when the NAV total
-//! is not above zero or a cell is unparseable; table 1 prints no
-//! returns, so `returns_pct` keys render null. Disjoint-vocabulary
-//! law: table-1 class names are IB NAV-table columns (product classes
-//! plus the Interest/Dividend Accruals rows the CSV twin prints),
-//! never mixed with performance-report buckets, and one period's point
-//! comes from
-//! exactly one source — a date inside a CSV-covered period is
-//! suppressed (the CSV sections win wherever they cover), the XML
-//! stack fills every other date. Closure law: one stack's class
-//! totals must sum to its Total row; a failing stack counts a
-//! suspect-parse-miss note and emits nothing, never a partial
-//! record. The CSV family prints no `Report Date` on table 1, so the
-//! leg is invisible there and the `instrument` class stays CSV-only.
-
-use std::collections::BTreeMap;
+//! Flex class weights live in `weights.snapshots[].classes[]`; this
+//! target reads only the performance-report sections.
 
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
-use crate::target::{AcctStamp, RowRef, Target};
+use crate::target::{RowRef, Target};
 
 use super::fields::{opt_num, pair};
 
@@ -99,24 +79,9 @@ impl ClassState {
     }
 }
 
-/// One dated NAV class stack: class rows in emission order plus the
-/// Total-row denominator; `bad` marks an unparseable cell, which no
-/// longer closes by construction.
-#[derive(Default)]
-struct Stack {
-    classes: Vec<(String, Option<Dec>)>,
-    total: Option<Dec>,
-    bad: bool,
-}
-
 #[derive(Default)]
 pub struct AllocationSeries {
     classes: [ClassState; 2],
-    // (report date, account) -> table-1 stack; dated rows only, so
-    // the CSV family never enters.
-    stacks: BTreeMap<(String, String), Stack>,
-    account: String,
-    stamp: AcctStamp,
     totals_skipped: usize,
     other_skipped: usize,
     bad_cells: usize,
@@ -128,41 +93,6 @@ impl AllocationSeries {
     pub fn new() -> Self {
         Self::default()
     }
-
-    /// `Net Asset Value` table 1 row: the dated class stack, keyed per
-    /// account like `alloc` (row `Account` cell, unit `Account ID`
-    /// meta as fallback). Indented sub-rows are components, not
-    /// classes. Rows without `Report Date` — the CSV family — return.
-    fn nav_row(&mut self, row: &RowRef) {
-        let Some(r) = super::nav_stack::row(row) else {
-            return;
-        };
-        let Some(date) = r.date else {
-            return;
-        };
-        let acct = r
-            .account
-            .map(str::trim)
-            .filter(|a| !a.is_empty())
-            .unwrap_or(&self.account)
-            .to_string();
-        let raw = r.current.unwrap_or("").trim();
-        let value = Dec::parse(raw).ok();
-        let bad = value.is_none() && !raw.is_empty();
-        if bad {
-            self.bad_cells += 1;
-        }
-        let st = self.stacks.entry((date.to_string(), acct)).or_default();
-        st.bad |= bad;
-        if r.is_total() {
-            st.total = value;
-            return;
-        }
-        match st.classes.iter_mut().find(|(k, _)| k.as_str() == r.class) {
-            Some(e) => e.1 = value,
-            None => st.classes.push((r.class.to_string(), value)),
-        }
-    }
 }
 
 impl Target for AllocationSeries {
@@ -170,26 +100,7 @@ impl Target for AllocationSeries {
         "allocation-series"
     }
 
-    fn on_meta(&mut self, key: &str, value: &str) {
-        if key == "Account ID" {
-            self.account = value.trim().to_string();
-        }
-    }
-
-    fn on_file_begin(&mut self) {
-        self.stamp.begin_file();
-        self.account.clear();
-    }
-
-    fn on_file_accounts(&mut self, accounts: &[String], primary: Option<&str>) {
-        self.stamp.on_file_accounts(accounts, primary);
-    }
-
     fn on_row(&mut self, row: &RowRef) {
-        if row.title == "Net Asset Value" {
-            self.nav_row(row);
-            return;
-        }
         let Some((ci, is_alloc)) = class_of(row.title) else {
             return;
         };
@@ -297,66 +208,11 @@ impl Target for AllocationSeries {
                 ]));
             }
         }
-        // nav_class tail: dated table-1 stacks the CSV sections do not
-        // cover (the merge law reads every CSV period, so the choice
-        // is feed-order invariant).
-        let covered = self
-            .classes
-            .iter()
-            .flat_map(|st| st.periods.iter().map(|m| (m.from.as_str(), m.to.as_str())));
-        let mut nav: Vec<(Option<String>, Value)> = Vec::new();
-        let mut suspect = 0usize;
-        let mut no_total = 0usize;
-        for ((date, acct), b) in &self.stacks {
-            let day = date.as_str();
-            if covered.clone().any(|(f, t)| f <= day && day <= t) {
-                continue;
-            }
-            let Some(total) = b.total else {
-                no_total += 1;
-                continue;
-            };
-            let sum = b
-                .classes
-                .iter()
-                .try_fold(Dec::ZERO, |acc, (_, v)| v.map(|v| acc + v));
-            if b.bad || !matches!(sum, Some(s) if s == total) {
-                suspect += 1;
-                continue;
-            }
-            let weights = b.classes.iter().map(|(name, v)| {
-                let w = match v {
-                    Some(v) if total > Dec::ZERO => pct_of(*v, total),
-                    _ => None,
-                };
-                pair(name, opt_num(w))
-            });
-            let returns = b.classes.iter().map(|(name, _)| pair(name, Value::Null));
-            nav.push((
-                (!acct.is_empty()).then(|| acct.clone()),
-                Value::Obj(vec![
-                    pair("period_from", Value::Str(date.clone())),
-                    pair("period_to", Value::Str(date.clone())),
-                    pair("class", Value::Str("nav_class".to_string())),
-                    pair("weights_pct", Value::Obj(weights.collect())),
-                    pair("returns_pct", Value::Obj(returns.collect())),
-                ]),
-            ));
-        }
-        records.extend(self.stamp.records(&nav));
         let mut notes = vec![
             "weights_pct is derived: bucket amount over the row NAV \
              (the export prints bucket amounts, not percents)"
                 .to_string(),
         ];
-        if !nav.is_empty() {
-            notes.push(
-                "nav_class weights come from the NAV table-1 class stack (product \
-                 classes and accrual rows); its names are disjoint from the \
-                 performance-report buckets"
-                    .to_string(),
-            );
-        }
         if self.totals_skipped > 0 {
             notes.push(format!(
                 "Total subtotal rows skipped: {}",
@@ -375,17 +231,7 @@ impl Target for AllocationSeries {
                 self.bad_cells
             ));
         }
-        if suspect > 0 {
-            notes.push(format!(
-                "NAV stacks failing closure, records skipped (suspect parse miss): {suspect}"
-            ));
-        }
-        if no_total > 0 {
-            notes.push(format!(
-                "NAV stacks without a Total row, records skipped: {no_total}"
-            ));
-        }
-        let frequency = match (self.saw_monthly, self.saw_daily || !nav.is_empty()) {
+        let frequency = match (self.saw_monthly, self.saw_daily) {
             (true, true) => "irregular",
             (true, false) => "monthly",
             (false, true) => "daily",
