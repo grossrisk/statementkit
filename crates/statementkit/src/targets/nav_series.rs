@@ -42,12 +42,9 @@ use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
 use super::fields::portfolio_ret;
+use super::nav_block::NavReader;
 use super::pa_nav::{AllocNav, Period, ks_beginning_nav};
 
-const SECTION: &str = "Change in Combined NAV";
-// XML and nav-only files carry the header under the raw tag; the
-// session retitles the section for rows but fires on_section raw.
-const RAW_SECTION: &str = "Change in NAV";
 // Portfolio-analysis sections that feed the point records. The D&W
 // title is shared with FLEX, so its harvest is gated on the file
 // having shown a PA-only section first.
@@ -67,24 +64,10 @@ const COMPONENTS: [&str; 10] = [
     "Deposits & Withdrawals",
 ];
 
-#[derive(Default)]
-struct Block {
-    period: String,
-    from: Option<String>,
-    to: Option<String>,
-    starting: Option<Dec>,
-    ending: Option<Dec>,
-    components: [Option<Dec>; COMPONENTS.len()],
-}
-
 pub struct NavSeries {
-    period: String,
-    file_from: Option<String>,
-    file_to: Option<String>,
-    blocks: Vec<Block>,
+    nav: NavReader,
     stamp: AcctStamp,
     records: Vec<(Option<String>, Value)>,
-    unparsed: usize,
     bad_identity: usize,
     bad_period: usize,
     // portfolio-analysis capture. Row-level values key on periods
@@ -104,13 +87,9 @@ pub struct NavSeries {
 impl NavSeries {
     pub fn new() -> Self {
         NavSeries {
-            period: String::new(),
-            file_from: None,
-            file_to: None,
-            blocks: Vec::new(),
+            nav: NavReader::new(),
             stamp: AcctStamp::default(),
             records: Vec::new(),
-            unparsed: 0,
             bad_identity: 0,
             bad_period: 0,
             pa_file: false,
@@ -132,9 +111,7 @@ impl Target for NavSeries {
     }
 
     fn on_file_begin(&mut self) {
-        self.blocks.clear();
-        self.file_from = None;
-        self.file_to = None;
+        self.nav.begin_file();
         self.pa_file = false;
         self.scope = None;
         self.anchor = None;
@@ -149,23 +126,11 @@ impl Target for NavSeries {
     }
 
     fn on_meta(&mut self, key: &str, value: &str) {
-        match key {
-            "Period" => self.period = value.to_string(),
-            "Period From" => self.file_from = Some(value.trim().to_string()),
-            "Period To" => self.file_to = Some(value.trim().to_string()),
-            _ => {}
-        }
+        self.nav.on_meta(key, value);
     }
 
     fn on_section(&mut self, title: &str, _fields: &[String]) {
-        if title == SECTION || title == RAW_SECTION {
-            self.blocks.push(Block {
-                period: self.period.clone(),
-                from: self.file_from.clone(),
-                to: self.file_to.clone(),
-                ..Default::default()
-            });
-        }
+        self.nav.on_section(title);
     }
 
     fn on_row(&mut self, row: &RowRef) {
@@ -222,36 +187,11 @@ impl Target for NavSeries {
             }
             return;
         }
-        if row.title != SECTION {
-            return;
-        }
-        let Some(field) = row.cell("Field") else {
-            return;
-        };
-        let Some(raw) = row.cell("Value") else { return };
-        let Some(block) = self.blocks.last_mut() else {
-            return;
-        };
-        let parsed = match Dec::parse(raw) {
-            Ok(v) => Some(v),
-            Err(_) => {
-                self.unparsed += 1;
-                None
-            }
-        };
-        match field {
-            "Starting Value" => block.starting = parsed,
-            "Ending Value" => block.ending = parsed,
-            _ => {
-                if let Some(i) = COMPONENTS.iter().position(|k| *k == field) {
-                    block.components[i] = parsed;
-                }
-            }
-        }
+        self.nav.on_row(row);
     }
 
     fn on_file_end(&mut self) {
-        for block in self.blocks.drain(..) {
+        for block in self.nav.take_blocks() {
             let acct = self.stamp.current();
             self.records.push((
                 acct,
@@ -277,10 +217,10 @@ impl Target for NavSeries {
 
     fn report(&self) -> Value {
         let mut notes = Vec::new();
-        if self.unparsed > 0 {
+        if self.nav.unparsed > 0 {
             notes.push(Value::Str(format!(
                 "EAV values that failed to parse: {}",
-                self.unparsed
+                self.nav.unparsed
             )));
         }
         if self.bad_identity > 0 {
@@ -404,7 +344,11 @@ fn point_json(
     Value::Obj(keys)
 }
 
-fn record_json(block: Block, bad_identity: &mut usize, bad_period: &mut usize) -> Value {
+fn record_json(
+    block: super::nav_block::Block,
+    bad_identity: &mut usize,
+    bad_period: &mut usize,
+) -> Value {
     // Stated period text wins; XML statements name a period kind and
     // carry the dates in the Period From/To meta.
     let stated = dates::stated_period(&block.period);
@@ -421,17 +365,14 @@ fn record_json(block: Block, bad_identity: &mut usize, bad_period: &mut usize) -
         *bad_period += 1;
     }
     let frequency = dates::frequency_or_unknown(from.as_deref(), to.as_deref());
-    let dw = || {
-        block.components[COMPONENTS
-            .iter()
-            .position(|k| *k == "Deposits & Withdrawals")
-            .unwrap()]
-    };
-    let identity_ok = match (block.starting, block.ending) {
+    let starting = block.slot("Starting Value");
+    let ending = block.slot("Ending Value");
+    let dw = || block.slot("Deposits & Withdrawals");
+    let identity_ok = match (starting, ending) {
         (Some(s), Some(e)) => {
             let mut sum = Dec::ZERO;
-            for c in block.components.iter().flatten() {
-                sum = sum + *c;
+            for c in COMPONENTS.iter().filter_map(|k| block.slot(k)) {
+                sum = sum + c;
             }
             s + sum == e
         }
@@ -440,15 +381,15 @@ fn record_json(block: Block, bad_identity: &mut usize, bad_period: &mut usize) -
     if !identity_ok {
         *bad_identity += 1;
     }
-    let day_pnl = match (block.starting, block.ending) {
+    let day_pnl = match (starting, ending) {
         (Some(s), Some(e)) => Some(e - s - dw().unwrap_or(Dec::ZERO)),
         _ => None,
     };
     let mut comps = Vec::new();
-    for (i, name) in COMPONENTS.iter().enumerate() {
+    for name in COMPONENTS {
         comps.push((
-            (*name).to_string(),
-            match block.components[i] {
+            name.to_string(),
+            match block.slot(name) {
                 Some(v) => Value::num(&v),
                 None => Value::Null,
             },
@@ -473,14 +414,14 @@ fn record_json(block: Block, bad_identity: &mut usize, bad_period: &mut usize) -
         ("frequency".to_string(), Value::Str(frequency.to_string())),
         (
             "opening_nav".to_string(),
-            match block.starting {
+            match starting {
                 Some(v) => Value::num(&v),
                 None => Value::Null,
             },
         ),
         (
             "closing_nav".to_string(),
-            match block.ending {
+            match ending {
                 Some(v) => Value::num(&v),
                 None => Value::Null,
             },

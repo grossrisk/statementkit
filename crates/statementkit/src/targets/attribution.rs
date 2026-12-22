@@ -15,10 +15,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-const SECTION: &str = "Change in Combined NAV";
-// XML and nav-only files carry the header under the raw tag; the
-// session retitles the section for rows but fires on_section raw.
-const RAW_SECTION: &str = "Change in NAV";
+use super::nav_block::NavReader;
 
 const BUCKETS: [(&str, &[&str]); 6] = [
     (
@@ -37,24 +34,10 @@ const BUCKETS: [(&str, &[&str]); 6] = [
     ("mtm", &["Mark-to-Market"]),
 ];
 
-#[derive(Default)]
-struct Block {
-    period: String,
-    from: Option<String>,
-    to: Option<String>,
-    starting: Option<Dec>,
-    ending: Option<Dec>,
-    keys: Vec<(&'static str, Dec)>,
-}
-
 pub struct Attribution {
-    period: String,
-    file_from: Option<String>,
-    file_to: Option<String>,
-    blocks: Vec<Block>,
+    nav: NavReader,
     stamp: AcctStamp,
     records: Vec<(Option<String>, Value)>,
-    unparsed: usize,
     nonzero_residual: usize,
     bad_period: usize,
 }
@@ -62,13 +45,9 @@ pub struct Attribution {
 impl Attribution {
     pub fn new() -> Self {
         Attribution {
-            period: String::new(),
-            file_from: None,
-            file_to: None,
-            blocks: Vec::new(),
+            nav: NavReader::new(),
             stamp: AcctStamp::default(),
             records: Vec::new(),
-            unparsed: 0,
             nonzero_residual: 0,
             bad_period: 0,
         }
@@ -81,9 +60,7 @@ impl Target for Attribution {
     }
 
     fn on_file_begin(&mut self) {
-        self.blocks.clear();
-        self.file_from = None;
-        self.file_to = None;
+        self.nav.begin_file();
         self.stamp.begin_file();
     }
 
@@ -92,53 +69,19 @@ impl Target for Attribution {
     }
 
     fn on_meta(&mut self, key: &str, value: &str) {
-        match key {
-            "Period" => self.period = value.to_string(),
-            "Period From" => self.file_from = Some(value.trim().to_string()),
-            "Period To" => self.file_to = Some(value.trim().to_string()),
-            _ => {}
-        }
+        self.nav.on_meta(key, value);
     }
 
     fn on_section(&mut self, title: &str, _fields: &[String]) {
-        if title == SECTION || title == RAW_SECTION {
-            self.blocks.push(Block {
-                period: self.period.clone(),
-                from: self.file_from.clone(),
-                to: self.file_to.clone(),
-                ..Default::default()
-            });
-        }
+        self.nav.on_section(title);
     }
 
     fn on_row(&mut self, row: &RowRef) {
-        if row.title != SECTION {
-            return;
-        }
-        let Some(field) = row.cell("Field") else {
-            return;
-        };
-        let Some(raw) = row.cell("Value") else { return };
-        let Some(block) = self.blocks.last_mut() else {
-            return;
-        };
-        let Ok(v) = Dec::parse(raw) else {
-            self.unparsed += 1;
-            return;
-        };
-        match field {
-            "Starting Value" => block.starting = Some(v),
-            "Ending Value" => block.ending = Some(v),
-            _ => {
-                if let Some(bucket) = bucket_of(field) {
-                    block.keys.push((bucket, v));
-                }
-            }
-        }
+        self.nav.on_row(row);
     }
 
     fn on_file_end(&mut self) {
-        for block in self.blocks.drain(..) {
+        for block in self.nav.take_blocks() {
             let (record, nonzero, bad_period) = record_json(block);
             if bad_period {
                 self.bad_period += 1;
@@ -152,10 +95,10 @@ impl Target for Attribution {
 
     fn report(&self) -> Value {
         let mut notes = Vec::new();
-        if self.unparsed > 0 {
+        if self.nav.unparsed > 0 {
             notes.push(Value::Str(format!(
                 "EAV values that failed to parse: {}",
-                self.unparsed
+                self.nav.unparsed
             )));
         }
         if self.nonzero_residual > 0 {
@@ -187,21 +130,23 @@ fn bucket_of(field: &str) -> Option<&'static str> {
         .map(|(name, _)| *name)
 }
 
-fn record_json(block: Block) -> (Value, bool, bool) {
+fn record_json(block: super::nav_block::Block) -> (Value, bool, bool) {
     // Stated period text wins; XML statements name a period kind and
     // carry the dates in the Period From/To meta.
     let stated = dates::stated_period(&block.period);
     let mut buckets = Vec::new();
     let mut sum = Dec::ZERO;
     for (name, _) in BUCKETS {
-        let total = block
-            .keys
-            .iter()
-            .filter(|(b, _)| *b == name)
-            .map(|(_, v)| *v)
-            .reduce(|a, b| a + b);
-        for (_, v) in block.keys.iter().filter(|(b, _)| *b == name) {
-            sum = sum + *v;
+        let hits = || {
+            block
+                .values
+                .iter()
+                .filter(|(f, _)| bucket_of(f) == Some(name))
+                .filter_map(|(_, v)| *v)
+        };
+        let total = hits().reduce(|a, b| a + b);
+        for v in hits() {
+            sum = sum + v;
         }
         buckets.push((
             (*name).to_string(),
@@ -211,7 +156,7 @@ fn record_json(block: Block) -> (Value, bool, bool) {
             },
         ));
     }
-    let residual = match (block.starting, block.ending) {
+    let residual = match (block.parsed("Starting Value"), block.parsed("Ending Value")) {
         (Some(s), Some(e)) => Some(e - s - sum),
         _ => None,
     };

@@ -25,6 +25,7 @@ pub mod income;
 pub mod interest;
 pub mod leverage;
 pub mod metrics;
+pub mod nav_block;
 pub mod nav_series;
 pub mod nav_stack;
 pub mod pa_nav;

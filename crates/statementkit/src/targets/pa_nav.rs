@@ -21,6 +21,7 @@ type PointRow = (Dec, Option<Dec>);
 #[derive(Default)]
 pub(crate) struct AllocNav {
     file_navs: Vec<(Period, Dec)>,
+    first_positive: Option<Dec>,
     pub bad: usize,
     pub by_acct: BTreeMap<Option<String>, BTreeMap<Period, PointRow>>,
 }
@@ -35,6 +36,13 @@ impl AllocNav {
         if !PA_NAV_TITLES.contains(&row.title) {
             return false;
         }
+        if self.first_positive.is_none() {
+            self.first_positive = row
+                .cell("NAV")
+                .filter(|s| !s.is_empty())
+                .and_then(|s| Dec::parse(s).ok())
+                .filter(|v| *v > Dec::ZERO);
+        }
         if let Some((from, to, _)) = dates::series_date(row.cell("Date").unwrap_or("").trim()) {
             if let Some(raw) = row.cell("NAV").filter(|s| !s.is_empty()) {
                 match Dec::parse(raw) {
@@ -44,6 +52,10 @@ impl AllocNav {
             }
         }
         true
+    }
+
+    pub fn first_positive(&self) -> Option<Dec> {
+        self.first_positive
     }
 
     /// Account fold at file end; `anchor` is the file's

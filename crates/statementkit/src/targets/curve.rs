@@ -17,7 +17,8 @@ use crate::dates;
 use crate::dec::{Dec, div100};
 use crate::target::RowRef;
 
-use super::{fields::portfolio_ret, pa_nav};
+use super::fields::portfolio_ret;
+use super::pa_nav::{self, AllocNav};
 
 pub(crate) const SECTION: &str = "Change in Combined NAV";
 const BENCH_SECTION: &str = "Time Period Benchmark Comparison";
@@ -35,7 +36,7 @@ pub(crate) struct Curve {
     flows: Dec,
     // portfolio leg: unit scope, NAV anchor, stated returns per row
     scope: Option<String>,
-    nav_first: Option<Dec>,
+    alloc: AllocNav,
     ks_nav: Option<Dec>,
     stated: Vec<(String, Dec, &'static str)>,
     pub points: BTreeMap<&'static str, Vec<Point>>,
@@ -49,7 +50,7 @@ impl Curve {
             ending: None,
             flows: Dec::ZERO,
             scope: None,
-            nav_first: None,
+            alloc: AllocNav::default(),
             ks_nav: None,
             stated: Vec::new(),
             points: BTreeMap::new(),
@@ -62,7 +63,7 @@ impl Curve {
         self.ending = None;
         self.flows = Dec::ZERO;
         self.scope = None;
-        self.nav_first = None;
+        self.alloc.begin_file();
         self.ks_nav = None;
         self.stated.clear();
     }
@@ -82,14 +83,7 @@ impl Curve {
             }
             return;
         }
-        if pa_nav::PA_NAV_TITLES.contains(&row.title) {
-            if self.nav_first.is_none() {
-                self.nav_first = row
-                    .cell("NAV")
-                    .filter(|s| !s.is_empty())
-                    .and_then(|s| Dec::parse(s).ok())
-                    .filter(|v| *v > Dec::ZERO);
-            }
+        if self.alloc.row(row) {
             return;
         }
         if row.title == "Key Statistics" && self.ks_nav.is_none() {
@@ -138,7 +132,10 @@ impl Curve {
         let stated = std::mem::take(&mut self.stated);
         let has_stated = !stated.is_empty();
         if has_stated {
-            let anchor = self.ks_nav.filter(|v| *v > Dec::ZERO).or(self.nav_first);
+            let anchor = self
+                .ks_nav
+                .filter(|v| *v > Dec::ZERO)
+                .or(self.alloc.first_positive());
             match anchor {
                 Some(a) => {
                     let mut eq = a;
