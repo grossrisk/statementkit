@@ -1271,7 +1271,7 @@ pub fn funds_row(attrs: &[(String, String)]) -> FundsRow {
             "Deposits & Withdrawals",
             vec![
                 ("Currency".to_string(), currency),
-                ("Date".to_string(), date),
+                ("Settle Date".to_string(), date),
                 (
                     "Type".to_string(),
                     if code == "DEP" {
@@ -1586,10 +1586,15 @@ mod tests {
             }
             _ => panic!("CINT must project to Interest"),
         }
-        let dep = vec![("activityCode".to_string(), "DEP".to_string())];
+        let dep = vec![
+            ("activityCode".to_string(), "DEP".to_string()),
+            ("date".to_string(), "20240216".to_string()),
+        ];
         match funds_row(&dep) {
             FundsRow::Project("Deposits & Withdrawals", cells) => {
                 assert!(cells.contains(&("Type".to_string(), "Deposit".to_string())));
+                assert!(cells.contains(&("Settle Date".to_string(), "2024-02-16".to_string())));
+                assert!(!cells.iter().any(|(k, _)| k == "Date"));
             }
             _ => panic!("DEP must project"),
         }

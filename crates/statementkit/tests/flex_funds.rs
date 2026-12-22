@@ -31,6 +31,11 @@ fn typed_funds_lines_reach_every_csv_consumer() {
     assert!(got.contains("\"debit_interest\":-12.5"), "{got}");
     assert!(got.contains("\"account\":\"AAA0000009\""), "{got}");
     assert!(got.contains("\"flow_usd\":500"), "{got}");
+    // DEP/WITH project under the CSV twin date name so dated flows land.
+    assert!(
+        got.contains("\"dated_flows\":[{\"date\":\"2024-02-05\",\"amount_usd\":1000},{\"date\":\"2024-02-20\",\"amount_usd\":-500}]"),
+        "{got}"
+    );
 }
 
 #[test]
