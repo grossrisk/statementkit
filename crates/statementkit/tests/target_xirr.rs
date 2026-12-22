@@ -187,3 +187,63 @@ fn rf_out_of_limit_rejected() {
         }
     }
 }
+
+#[test]
+fn pa_nav_and_dated_flows_solve() {
+    let report = report_csvs(&[&fixture("pa_xirr_m1.csv")], 11);
+    assert!(
+        report.contains("\"period\":\"January 1, 2026 - February 28, 2026\""),
+        "{report}"
+    );
+    assert!(report.contains("\"opening_nav\":900"), "{report}");
+    assert!(report.contains("\"closing_nav\":1100"), "{report}");
+    assert!(report.contains("\"flows_net\":100"), "{report}");
+    assert!(report.contains("\"flow_source\":\"dated\""), "{report}");
+    assert!(
+        report.contains("\"date\":\"2026-01-15\",\"amount\":200"),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"date\":\"2026-02-10\",\"amount\":-100"),
+        "{report}"
+    );
+    assert!(report.contains("\"pnl\":100"), "{report}");
+    assert!(report.contains("\"xirr_period\":0.098043"), "{report}");
+}
+
+#[test]
+fn flex_dated_nav_and_flows_solve() {
+    let report = report_csvs(&[&fixture("flex_xirr.xml")], 13);
+    assert!(
+        report.contains("\"period_from\":\"2024-02-01\""),
+        "{report}"
+    );
+    assert!(report.contains("\"period_to\":\"2024-02-29\""), "{report}");
+    assert!(report.contains("\"opening_nav\":1000"), "{report}");
+    assert!(report.contains("\"closing_nav\":1200"), "{report}");
+    assert!(report.contains("\"flows_net\":50"), "{report}");
+    assert!(report.contains("\"flow_source\":\"dated\""), "{report}");
+    assert!(
+        report.contains("\"date\":\"2024-02-10\",\"amount\":100"),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"date\":\"2024-02-20\",\"amount\":-50"),
+        "{report}"
+    );
+    assert!(report.contains("\"pnl\":150"), "{report}");
+    assert!(report.contains("\"xirr_period\":0.142716"), "{report}");
+}
+
+#[test]
+fn flex_change_in_nav_fallback_solves() {
+    let report = report_csvs(&[&fixture("flex_xirr_eav.xml")], 7);
+    assert!(report.contains("\"opening_nav\":1000"), "{report}");
+    assert!(report.contains("\"closing_nav\":1100"), "{report}");
+    assert!(report.contains("\"flows_net\":100"), "{report}");
+    assert!(report.contains("\"flow_source\":\"net_key\""), "{report}");
+    assert!(
+        report.contains("\"date\":\"2024-01-16\",\"amount\":100"),
+        "{report}"
+    );
+}

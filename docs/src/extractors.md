@@ -1433,9 +1433,9 @@ Fed a portfolio-analysis rollup instead, the same fragment carries the consolida
 
 ### xirr
 
-Money-weighted return per statement period, which IB does not publish: solves prior x (1+r) + sum of flow_i x (1+r)^e_i = current by bisection over dated Deposits & Withdrawals rows (or the net D&W key as one midpoint flow), annualized to (1+r)^(365/D)-1, alongside period P&L over start, end, and days-weighted denominators. Dividends and interest are not flows.
+Money-weighted return per statement period, which IB does not publish: solves prior x (1+r) + sum of flow_i x (1+r)^e_i = current by bisection over dated Deposits & Withdrawals rows (or the net D&W key as one midpoint flow), annualized to (1+r)^(365/D)-1, alongside period P&L over start, end, and days-weighted denominators. Dividends and interest are not flows. Endpoints follow the family: activity CSV keeps the Net Asset Value table's `Prior Total`/`Current Total`; Flex uses the first and last dated `EquitySummaryInBase`/`Net Asset Value` current totals, falling back to Change in NAV `Starting Value`/`Ending Value` when no dated totals exist; portfolio-analysis mirrors TWR's anchor policy (`Key Statistics` `BeginningNAV`, else the first positive allocation `NAV` cell) with the closing NAV from its last dated allocation point. One record per file period in every family; dated flow rows accept both printed date forms and the net-key fallback reads the shared Change in NAV block.
 
-**Statements:** Any frequency (one point per file); Solves one record per file's period; fixtures span monthly and annual frequency (monthly_sample.csv, xirr_annual.csv).
+**Statements:** Activity CSV, Flex XML, and portfolio-analysis CSV (one point per file); solves one record per file's period; fixtures span monthly, annual, PA daily/monthly, and Flex dated/EAV forms (monthly_sample.csv, xirr_annual.csv, pa_xirr_m1.csv, flex_xirr.xml, flex_xirr_eav.xml).
 
 **Knob:** `?rf=` (annual decimal, |rf| ≤ 0.5) adds per-record `excess_return_annualized` = xirr_annualized − rf plus a root `"rf"` echo; without the knob neither appears.
 

@@ -1,0 +1,11 @@
+Allocation by Asset Class,MetaInfo,Analysis Period,"January 1, 2026 - February 28, 2026"
+Allocation by Asset Class,Header,Date,Equities,Cash,NAV
+Allocation by Asset Class,Data,202601,600,400,1000
+Allocation by Asset Class,Data,202602,660,440,1100
+Key Statistics,MetaInfo,Analysis Period,"January 1, 2026 - February 28, 2026"
+Key Statistics,Header,BeginningNAV,EndingNAV
+Key Statistics,Data,900,1100
+Deposits And Withdrawals,MetaInfo,Analysis Period,"January 1, 2026 - February 28, 2026"
+Deposits And Withdrawals,Header,Date,Account,Description,Amount
+Deposits And Withdrawals,Data,01/15/26,AAA0000001,Contribution,200
+Deposits And Withdrawals,Data,02/10/26,AAA0000001,Distribution,-100

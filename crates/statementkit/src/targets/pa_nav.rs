@@ -58,6 +58,14 @@ impl AllocNav {
         self.first_positive
     }
 
+    /// Latest dated NAV point (period end, then value), if any.
+    pub fn last_dated(&self) -> Option<(String, Dec)> {
+        self.file_navs
+            .iter()
+            .max_by(|a, b| a.0.1.cmp(&b.0.1))
+            .map(|((_, to), nav)| (to.clone(), *nav))
+    }
+
     /// Account fold at file end; `anchor` is the file's
     /// `BeginningNAV`. Returns this file's drained rows.
     pub fn fold(&mut self, acct: Option<String>, anchor: Option<Dec>) -> Vec<(Period, Dec)> {

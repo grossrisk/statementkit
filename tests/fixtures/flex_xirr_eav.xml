@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexQueryResponse queryName="synthetic" queryId="1">
+<FlexStatements count="1">
+<FlexStatement accountId="AAA0000003" acctAlias="TEST" fromDate="20240101" toDate="20240131" period="MONTH" whenGenerated="2024-02-01, 08:00:00">
+<AccountInformation accountId="AAA0000003" currency="USD"/>
+<ChangeInNAV accountId="AAA0000003" startingValue="1000.00" endingValue="1100.00" depositsWithdrawals="100.00" mtm="0.00" currency="USD" fromDate="20240101" toDate="20240131"/>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>

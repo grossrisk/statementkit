@@ -18,12 +18,15 @@
 //! `excess_return_annualized` = xirr_annualized − rf and a root `"rf"`
 //! echo; without the knob neither appears.
 
+use std::collections::BTreeMap;
+
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::{self, Value};
 use crate::target::{Params, RowRef, Target};
 
-const NAV_SECTION: &str = "Change in Combined NAV";
+use super::nav_block;
+use super::pa_nav::{self, AllocNav};
 
 #[derive(Clone)]
 struct Flow {
@@ -34,6 +37,8 @@ struct Flow {
 #[derive(Default)]
 struct File {
     period: String,
+    file_from: Option<String>,
+    file_to: Option<String>,
     base_ccy: String,
     prior_total: Option<Dec>,
     current_total: Option<Dec>,
@@ -41,6 +46,11 @@ struct File {
     has_key: bool,
     dated: Vec<Flow>,
     skipped_ccy: usize,
+    alloc: AllocNav,
+    pa_anchor: Option<Dec>,
+    flex_dated: BTreeMap<String, Dec>,
+    eav_starting: Option<Dec>,
+    eav_ending: Option<Dec>,
 }
 
 pub struct Xirr {
@@ -71,12 +81,13 @@ impl Xirr {
 
     fn finish_file(&mut self) {
         let f = std::mem::take(&mut self.file);
-        let (Some(prior), Some(current)) = (f.prior_total, f.current_total) else {
-            return; // no NAV table 1 Total
-        };
-        let Some((Some(from), Some(to), _)) = dates::stated_period(&f.period) else {
+        let (from, to) = dates::stated_period(&f.period)
+            .and_then(|(a, b, _)| Some((a?, b?)))
+            .or_else(|| f.file_from.clone().zip(f.file_to.clone()))
+            .unwrap_or_default();
+        if from.is_empty() || to.is_empty() {
             return;
-        };
+        }
         let (Some(d0), Some(d1)) = (dates::iso_to_days(&from), dates::iso_to_days(&to)) else {
             return;
         };
@@ -84,6 +95,22 @@ impl Xirr {
         if days <= 0.0 {
             return;
         }
+        let (prior, current) = if let (Some(p), Some(c)) = (f.prior_total, f.current_total) {
+            (p, c)
+        } else if !f.flex_dated.is_empty() {
+            let first = f.flex_dated.values().next().copied().unwrap_or(Dec::ZERO);
+            let last = f.flex_dated.values().last().copied().unwrap_or(Dec::ZERO);
+            (first, last)
+        } else if let (Some(s), Some(e)) = (f.eav_starting, f.eav_ending) {
+            (s, e)
+        } else if let (Some(p), Some((_, c))) = (
+            f.pa_anchor.or_else(|| f.alloc.first_positive()),
+            f.alloc.last_dated(),
+        ) {
+            (p, c)
+        } else {
+            return;
+        };
         self.skipped_ccy += f.skipped_ccy;
 
         // flow leg: dated rows when present, else the net key at the
@@ -260,13 +287,37 @@ impl Target for Xirr {
     fn on_meta(&mut self, key: &str, value: &str) {
         match key {
             "Period" => self.file.period = value.to_string(),
+            "Period From" => self.file.file_from = Some(value.trim().to_string()),
+            "Period To" => self.file.file_to = Some(value.trim().to_string()),
             "Currency" => self.file.base_ccy = value.to_string(),
             _ => {}
         }
     }
 
+    fn on_section_meta(&mut self, _section: &str, key: &str, value: &str) {
+        if key == "Analysis Period" {
+            self.file.period = value.to_string();
+            if let Some((a, b, _)) = dates::stated_period(value) {
+                if let Some(a) = a {
+                    self.file.file_from = Some(a);
+                }
+                if let Some(b) = b {
+                    self.file.file_to = Some(b);
+                }
+            }
+        }
+    }
+
     fn on_row(&mut self, row: &RowRef) {
+        if self.file.alloc.row(row) {
+            return;
+        }
         match row.title {
+            "Key Statistics" => {
+                if self.file.pa_anchor.is_none() {
+                    self.file.pa_anchor = pa_nav::ks_beginning_nav(row);
+                }
+            }
             "Net Asset Value" => {
                 if row.cell("Asset Class") != Some("Total") {
                     return;
@@ -276,6 +327,15 @@ impl Target for Xirr {
                 }
                 if let Some(raw) = row.cell("Current Total") {
                     self.file.current_total = Dec::parse(raw).ok();
+                    if let (Some(d), Ok(v)) = (
+                        row.cell("Report Date")
+                            .and_then(dates::date_to_days)
+                            .map(dates::days_to_iso),
+                        Dec::parse(raw),
+                    ) {
+                        let e = self.file.flex_dated.entry(d).or_insert(Dec::ZERO);
+                        *e = *e + v;
+                    }
                 }
             }
             "Deposits & Withdrawals" => {
@@ -289,10 +349,11 @@ impl Target for Xirr {
                     self.file.skipped_ccy += 1;
                     return;
                 }
-                let Some(raw_date) = row.cell("Settle Date") else {
-                    return;
-                };
-                let Some(iso) = dates::stated_to_iso(raw_date) else {
+                let Some(iso) = row
+                    .cell("Settle Date")
+                    .and_then(dates::date_to_days)
+                    .map(dates::days_to_iso)
+                else {
                     return;
                 };
                 self.file.dated.push(Flow {
@@ -300,15 +361,24 @@ impl Target for Xirr {
                     amount: v,
                 });
             }
-            NAV_SECTION => {
-                if row.cell("Field") != Some("Deposits & Withdrawals") {
+            nav_block::SECTION => {
+                let Some(field) = row.cell("Field") else {
                     return;
-                }
-                if let Some(raw) = row.cell("Value") {
-                    if let Ok(v) = Dec::parse(raw) {
+                };
+                let Some(raw) = row.cell("Value") else {
+                    return;
+                };
+                let Ok(v) = Dec::parse(raw) else {
+                    return;
+                };
+                match field {
+                    "Starting Value" => self.file.eav_starting = Some(v),
+                    "Ending Value" => self.file.eav_ending = Some(v),
+                    "Deposits & Withdrawals" => {
                         self.file.key_flows = v;
                         self.file.has_key = true;
                     }
+                    _ => {}
                 }
             }
             _ => {}

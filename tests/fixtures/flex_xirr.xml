@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexQueryResponse queryName="synthetic" queryId="1">
+<FlexStatements count="1">
+<FlexStatement accountId="AAA0000002" acctAlias="TEST" fromDate="20240201" toDate="20240229" period="MONTH" whenGenerated="2024-03-01, 08:00:00">
+<AccountInformation accountId="AAA0000002" currency="USD"/>
+<EquitySummaryInBase>
+<EquitySummaryByReportDateInBase accountId="AAA0000002" currency="USD" reportDate="20240201" cash="1000.00" total="1000.00"/>
+<EquitySummaryByReportDateInBase accountId="AAA0000002" currency="USD" reportDate="20240229" cash="1200.00" total="1200.00"/>
+</EquitySummaryInBase>
+<StmtFunds>
+<StatementOfFundsLine accountId="AAA0000002" activityCode="DEP" currency="USD" date="20240210" amount="100.00" activityDescription="Deposit"/>
+<StatementOfFundsLine accountId="AAA0000002" activityCode="WITH" currency="USD" date="20240220" amount="-50.00" activityDescription="Withdrawal"/>
+</StmtFunds>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>
