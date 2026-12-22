@@ -1210,10 +1210,14 @@ pub fn reshape(section: &str, attrs: &[(String, String)]) -> Vec<Vec<(String, St
 /// cannot express without breaking other sections' readers. `value`
 /// renders "Value" everywhere else; only the FX-position twin is the
 /// CSV "Value in USD" column. `fxCurrency` stays "Currency Pair" — a
-/// pair string is not a currency code.
-const SECTION_ALIASES: [(&str, &str, &str); 2] = [
+/// pair string is not a currency code. Trades `cost` is the fill's
+/// `Basis`: on the dev flex pull `proceeds + ibCommission + cost ==
+/// fifoPnlRealized` holds on 208/213 rows (the 5 exceptions are close
+/// rows the target's `identity_bad` note reports).
+const SECTION_ALIASES: [(&str, &str, &str); 3] = [
     ("Forex Balances", "Value", "Value in USD"),
     ("Forex Balances", "Cost Basis", "Cost Basis in USD"),
+    ("Trades", "Basis Change", "Basis"),
 ];
 
 /// What one `StatementOfFundsLine` becomes (parity plan S6).

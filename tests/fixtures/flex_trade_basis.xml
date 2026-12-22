@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX Trades close row pinning the cost -> Basis alias:
+     proceeds + ibCommission + cost = 100 + 1 - 40 = 61 = fifoPnlRealized. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260105" toDate="20260105"
+  period="CUSTOM" whenGenerated="2026-01-06, 08:00:00">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="AAA" currency="USD"
+  dateTime="20260105;100000" quantity="-1" tradePrice="61.00"
+  proceeds="100.00" ibCommission="1.00" cost="-40.00" fifoPnlRealized="61.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

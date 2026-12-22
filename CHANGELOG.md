@@ -8,6 +8,8 @@ release note here.
 - `trades`: spanning sessions append an `accounts[]` list (one block per
   account with fills, account first, own records, no notes); FIFO lots
   match per (account, symbol). Single-account output unchanged.
+- Flex Trades `cost` projects as `Basis`, so `trades.realized_pnl` and
+  record `basis` populate on Flex rows.
 
 ## 0.7.9 — 2026-12-22
 

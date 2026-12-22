@@ -130,10 +130,23 @@ fn dated_fill_records() {
 #[test]
 fn flex_fill_record() {
     let report = report_csvs(&[&fixture("flex_full.xml")], 13);
-    // Flex derives the code token from its projected signals; a missing
-    // Basis cell still prints null.
+    // Flex derives the code token from its projected signals; `cost`
+    // projects as `Basis` through the Trades alias.
     assert!(
-        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":null,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"}"),
+        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":1,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"}"),
+        "{report}"
+    );
+}
+
+#[test]
+fn flex_basis_alias_fires_close_identity() {
+    let report = report_csvs(&[&fixture("flex_trade_basis.xml")], 9);
+    assert!(
+        report.contains("\"realized_pnl\":{\"close_rows\":1,\"total\":61,\"identity_ok\":1,\"identity_bad\":0,\"open_rows_with_pnl\":0}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"symbol\":\"AAA\",\"quantity\":-1,\"proceeds\":100,\"comm\":1,\"basis\":-40,\"realized\":61,\"code\":\"C\""),
         "{report}"
     );
 }

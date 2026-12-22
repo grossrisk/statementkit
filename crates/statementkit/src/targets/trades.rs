@@ -28,8 +28,9 @@
 //! fabricated); aggregates stay the summary above. Flex rows carry no
 //! `Code`: derive `O`/`C` from `Open/Close Indicator`, else pass the
 //! projected `Transaction Type` through verbatim (same predicates as
-//! CSV). Flex also carries no `Basis` cell, so `basis` stays null and
-//! the realized identity cannot fire without it.
+//! CSV). Flex `cost` projects as `Basis` (the sign is not flipped:
+//! `-cost` matches 0/213 rows), so the realized close identity fires
+//! on Flex rows too.
 //!
 //! When the session spans accounts, `accounts[]` appends before `notes`
 //! with one complete block per account that has fills: `account` first,
