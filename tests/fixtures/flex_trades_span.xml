@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic two-account FLEX export pinning per-account trades
+     blocks: each unit has one Trades block, disjoint symbols so FIFO
+     never cross-matches, and unit 1 carries one marker close (Ex). -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260105" toDate="20260105"
+  period="CUSTOM" whenGenerated="2026-01-06, 08:00:00">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="AAA" currency="USD"
+  dateTime="20260105;100000" quantity="10" tradePrice="10.00"
+  proceeds="-100.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="AAA" currency="USD"
+  dateTime="20260105;110000" quantity="-10" tradePrice="11.00"
+  proceeds="110.00" ibCommission="-1.00" fifoPnlRealized="9.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="BBB" currency="USD"
+  dateTime="20260105;120000" quantity="-1" tradePrice="5.00"
+  proceeds="5.00" ibCommission="0.00" fifoPnlRealized="-5.00"
+  openCloseIndicator="Ex" transactionType="C;Ex"/>
+</Trades>
+</FlexStatement>
+<FlexStatement accountId="AAA0000002" fromDate="20260105" toDate="20260105"
+  period="CUSTOM" whenGenerated="2026-01-06, 08:00:00">
+<AccountInformation accountId="AAA0000002" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000002" symbol="ZZZ" currency="USD"
+  dateTime="20260105;100000" quantity="5" tradePrice="20.00"
+  proceeds="-100.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000002" symbol="ZZZ" currency="USD"
+  dateTime="20260105;140000" quantity="-5" tradePrice="21.00"
+  proceeds="105.00" ibCommission="-1.00" fifoPnlRealized="4.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

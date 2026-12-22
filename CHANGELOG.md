@@ -3,6 +3,12 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- `trades`: spanning sessions append an `accounts[]` list (one block per
+  account with fills, account first, own records, no notes); FIFO lots
+  match per (account, symbol). Single-account output unchanged.
+
 ## 0.7.9 — 2026-12-22
 
 BREAKING (declared): family targets merged into `family`; `allocation`

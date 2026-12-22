@@ -102,8 +102,13 @@ impl AcctStamp {
         self.file.clone()
     }
 
+    /// True when the session names more than one distinct account id.
+    pub fn spans(&self) -> bool {
+        self.seen.len() > 1
+    }
+
     pub fn records(&self, records: &[(Option<String>, Value)]) -> Vec<Value> {
-        let spanned = self.seen.len() > 1;
+        let spanned = self.spans();
         records
             .iter()
             .map(|(acct, v)| {
