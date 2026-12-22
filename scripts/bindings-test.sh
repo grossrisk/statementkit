@@ -20,6 +20,7 @@ PY
 
 cargo build --release -p statementkit-c
 cargo build --release -p statementkit-c --target wasm32-unknown-unknown
+mkdir -p bindings/node/wasm
 cp target/wasm32-unknown-unknown/release/statementkit_c.wasm bindings/node/wasm/statementkit_c.wasm
 export STATEMENTKIT_LIB="${STATEMENTKIT_LIB:-$PWD/target/release/libstatementkit_c.so}"
 
