@@ -1,5 +1,5 @@
 //! Shared per-period dollar-ledger machinery for the ledger targets
-//! (`capital-base`, `subaccount-ledger`, `subset-ledger`, `subset-calendar`).
+//! (`ledger`, `subset-calendar`).
 //!
 //! Population sd on purpose, matching every shipped ledger Sharpe vector;
 //! the sample sd in `risk-ratios`/`tail-risk` is a separate convention.

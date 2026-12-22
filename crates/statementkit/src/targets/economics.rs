@@ -1,6 +1,6 @@
 //! `economics`: Decision-table activity keys per account-year.
 //!
-//! One record per (leg, year), the leg keyed as in `capital-base`
+//! One record per (leg, year), the leg keyed as in `ledger`
 //! (row `Account`, else the file's Account ID). Every key divides by
 //! `avg_nav`, the mean of the file `Ending Value` NAVs in the group
 //! (month-average basis; min/max disclosed — one deposit dilutes).
@@ -16,7 +16,7 @@
 //!   Report balance, null without a negative day; the Cash Report is
 //!   a month-average, so the rate reads over the statement year.
 //! - `win_rate`, `payoff_ratio`, `expectancy` on the file-level
-//!   ledger series (realized + carry, same rows as `capital-base`).
+//!   ledger series (realized + carry, same rows as `ledger`).
 //!
 //! Sign classification decides debit vs credit interest, never the
 //! description wording; rows in a foreign currency are counted and

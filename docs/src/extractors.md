@@ -179,7 +179,6 @@ and its Flex XML twin produce field-identical fragments).
 | `attribution` | Cash Report, Change in NAV | `period, period_from, period_to, frequency, buckets.income, buckets.fees, buckets.tax, buckets.fx, buckets.flows, buckets.mtm, residual, frag: notes` |
 | `basis-recon` | Trades, Open Positions | `compared, symbols[]{symbol,statement_cost_price,in_window_avg_fill,rel_diff_vs_statement}, notes` |
 | `borrow-fees` | Cash Report, Interest | `blocks, block_control, posting_control_files, total, symbols[]{symbol,days,peak_shares,fee,fee_per_share_day,fee_pct_of_value_day}, notes` |
-| `capital-base` | Trades, Open Positions | `legs[]{account,ratios,bases}, vol_target, notes` |
 | `cash-books` | Cash Report, Forex Balances | `books[]{as_of,base_currency,cash_base_ccy,cash_all_ccy,forex_balances_usd,notes[]}` |
 | `economics` | Change in NAV, Cash Report | `account, year, months, avg_nav, nav_min, nav_max, turnover_pct, cost_ratio, income_yield, tax_efficiency, effective_borrow_rate, win_rate, payoff_ratio, expectancy, non_usd_rows` |
 | `family` | all section titles | `families[]{account,marker,account_type,capabilities,master_name,members,legs,files,nav_files,combined_nav_files,twr_rate_rows,tagged_rows,tagged_by_account,combine_reason}, sections_scanned, margin_like_sections, notes` |
@@ -189,6 +188,7 @@ and its Flex XML twin produce field-identical fragments).
 | `idle-cash` | Cash Report | `sweep_posted_rate, latest_segments, months[]{month,credit_interest,avg_cash,annualized_yield,cash_basis}, accrual_view[]{month,accrued,annualized_yield,days}, notes` |
 | `income` | Dividends, Interest, Tax, Fees & Commissions, Trades, Cash Report, Change in NAV | `account_years[]{account,year,dividends,credit_interest,debit_interest,borrow_fees,stock_loan,insured_deposit,borrow_fee_rows,withholding_tax,commissions}, accruals, notes` |
 | `leverage` | Open Positions, Change in NAV | `snapshots[]{period_end,nav,position_rows,position_sum,position_abs,cash_total,cash_in_numerator,gross_over_nav,net_over_nav,check_pos_plus_cash_minus_nav}, notes` |
+| `ledger` | Change in NAV, Cash Report, Open Positions, Trades, Dividends, Interest, Borrow Fee Details | `legs[]{account,series,metrics,excluded_rows,ratios,bases}, roots[]{root,realized,commissions,dividends,borrow_fee,total,metrics}, subset_periods[]{period_from,period_to,total}, metrics, capital_bases[]{kind,k,return_annualized,volatility_annualized,cum_ratio}, grand_total, non_usd_rows, unattributed_rows, vol_target, notes` |
 | `nav-series` | Change in NAV; portfolio: Allocation by … `NAV` column | statement block: `period, period_from, period_to, frequency, opening_nav, closing_nav, period_pnl, components.Mark-to-Market, components.Interest, components.Dividends, components.Commissions, components.Withholding Tax, components.Change in Interest Accruals, components.Change in Dividend Accruals, components.Other FX Translations, components.Position Transfers, components.Deposits & Withdrawals, identity_exact`; portfolio point: `period_from, period_to, frequency, closing_nav, flows_net, period_pnl?, identity_exact`, `frag: notes` |
 | `quality` | Trades, Open Positions, Cash Report | `checks[]{check,passed,failed}, shares, borrow_detail_rows_by_file[]{file_seq,rows}, notes` |
 | `realized-stlt` | Trades | `account_years[]{account,year,st_profit,st_loss,lt_profit,lt_loss,realized_total,unreal_st_profit,unreal_st_loss,unreal_lt_profit,unreal_lt_loss,symbol_rows}, notes` |
@@ -196,9 +196,7 @@ and its Flex XML twin produce field-identical fragments).
 | `risk-series` | Change in NAV / stated returns | `volatility_annualized` |
 | `roll-yield` | Trades (futures) | `rolls[]{flat_date,closing_fill,next_contract,close_price,open_price,quantity,multiplier,roll_cost,gap_ratio,gap_annualized,cost_over_nav}, unmatched_closes, total_roll_cost, notes` |
 | `stock-loan` | Stock Loan Interest, Open Positions | `present, symbols[]{symbol,currency,interest_paid_to_customer,fee_earned,total_lending_income,annualized_yield_on_collateral}, loan_windows[]{symbol,start,value_date,collateral,fee_rate_pct,interest,fee}, control[]{currency,detail_cash_total,interest_postings_total,residual}, notes` |
-| `subaccount-ledger` | Change in NAV, Cash Report (per account) | `legs[]{account,series,metrics,excluded_rows}, notes` |
 | `subset-calendar` | Change in NAV (selected tickers) | `calendar, marks, non_usd_rows` |
-| `subset-ledger` | Change in NAV, Trades (selected tickers) | `roots[]{root,realized,commissions,dividends,borrow_fee,total,metrics}, subset_periods[]{period_from,period_to,total}, metrics, capital_bases[]{kind,k,return_annualized,volatility_annualized,cum_ratio}, grand_total, non_usd_rows, unattributed_rows, notes` |
 | `symbol-pnl` | Realized & Unrealized Performance Summary, Dividends, Change in Dividend Accruals, Borrow Fee Details, Open Positions; PA: Trade Summary, Performance by Symbol | `records[]{account?,symbol,realized,delta_unrealized,dividends,borrow_fee,all_in,frequency,period_from,period_to,is_open?}`, PA rows `{account?,symbol,description?,instrument?,sector?,currency?,dividends?,realized?,unrealized_pnl?,trading{bought,sold},performance{avg_weight,return,contribution},frequency,period_from,period_to,is_open?}, notes` |
 | `tail-risk` | Change in NAV / stated returns | `frequency, points, from, to, skew, excess_kurtosis, tail_ratio, levels[]{alpha,var_hist_ratio,cvar_hist_ratio,var_norm_ratio,var_cf_ratio,var_amount,cvar_amount}` |
 | `ticker-map` | all ticker-bearing sections | `sections, vocabulary_symbols, notes` |
@@ -233,10 +231,8 @@ and its Flex XML twin produce field-identical fragments).
 | [risk-ratios](#risk-ratios) | Daily+Monthly |
 | [tail-risk](#tail-risk) | Daily+Monthly |
 | [attribution](#attribution) | Any frequency |
-| [capital-base](#capital-base) | Monthly |
+| [ledger](#ledger) | Any frequency (one point per file) |
 | [realized-stlt](#realized-stlt) | Annual |
-| [subaccount-ledger](#subaccount-ledger) | Any frequency (one point per file) |
-| [subset-ledger](#subset-ledger) | Monthly |
 | [subset-calendar](#subset-calendar) | Daily |
 | [trades](#trades) | Monthly |
 | [wash-sales](#wash-sales) | Monthly |
@@ -989,7 +985,7 @@ Example output:
 
 ### economics
 
-Extracts the decision-table activity keys per account-year: one record per (leg, year), the leg keyed as in [capital-base](#capital-base). `avg_nav` is the mean of the file `Ending Value` NAVs in the group (month-average; min/max disclosed). `turnover_pct` = min(gross buys, gross sells) / avg_nav x 100 on PERCENT scale (the SEC-prospectus convention; gross is |Quantity x Trade Price| on base-ccy Trades rows). `cost_ratio` = (|commissions| + |borrow fees|) / avg_nav. `income_yield` = gross_div / avg_nav with gross_div = Dividends − Withholding Tax, so `tax_efficiency` = 1 − |wwt| / gross_div reads on the gross basis. `effective_borrow_rate` = |debit interest| / mean negative Cash Report balance, null without a negative day; it reads over the statement year because the Cash Report carries month-average balances, not daily ones. `win_rate`/`payoff_ratio`/`expectancy` run on the file-level ledger series (realized + carry). Sign classification, never description wording; foreign-currency rows are counted in `non_usd_rows` and dropped, never mixed.
+Extracts the decision-table activity keys per account-year: one record per (leg, year), the leg keyed as in [ledger](#ledger). `avg_nav` is the mean of the file `Ending Value` NAVs in the group (month-average; min/max disclosed). `turnover_pct` = min(gross buys, gross sells) / avg_nav x 100 on PERCENT scale (the SEC-prospectus convention; gross is |Quantity x Trade Price| on base-ccy Trades rows). `cost_ratio` = (|commissions| + |borrow fees|) / avg_nav. `income_yield` = gross_div / avg_nav with gross_div = Dividends − Withholding Tax, so `tax_efficiency` = 1 − |wwt| / gross_div reads on the gross basis. `effective_borrow_rate` = |debit interest| / mean negative Cash Report balance, null without a negative day; it reads over the statement year because the Cash Report carries month-average balances, not daily ones. `win_rate`/`payoff_ratio`/`expectancy` run on the file-level ledger series (realized + carry). Sign classification, never description wording; foreign-currency rows are counted in `non_usd_rows` and dropped, never mixed.
 
 **Statements:** Monthly; one record per account-year rolled across the monthlies.
 
@@ -1659,48 +1655,37 @@ Example output:
 }
 ```
 
-### capital-base
+### ledger
 
-Expresses the per-leg dollar ledger (trades realized + commission, dividends, interest, borrow fees) as percent levels against declared capital K: notional (100k/500k/2M), family-nav (time-average of file Ending Values), or vol-target. K is constant, never compounded; Sharpe, Recovery and PF are identical across bases: the level is the convention, the ratios are the fact. Levels annualize additively (cum x periods per year), never CAGR; compounding a constant-K level would invent reinvestment the dollar ledger never did. A margin-consumed base is not offered: no export in this statement family carries any margin field.
+Merged replacement for the retired `capital-base`, `subaccount-ledger`, and `subset-ledger` targets. One report carries the union of all three views with the shared ledger machinery: per-account legs (`series`, `metrics`, `excluded_rows`, `ratios`, `bases`), per-root ticker buckets (`roots`, `subset_periods`, subset `metrics`, `capital_bases`, `grand_total`, `non_usd_rows`, `unattributed_rows`), and the `vol_target` knob. The dollar ledger sums Account-tagged USD rows per leg per file period (Trades Realized P/L + Comm/Fee, Dividends, Interest, Borrow Fee); non-USD rows are counted and dropped. Declared-K levels (notional, time-average family NAV, vol-target) are cumulated percent of a constant K, never compounded; the ratio set is base-free. Ticker roots take the account's place using USD rows booked by the file's Period; no subset NAV exists, so subset levels divide only by a declared K. A root that printed no row was never traded or is misspelled — check `ticker-map`.
 
-**Statements:** Monthly; Vector uses cap_m1..cap_m3 monthlies; the family-nav base K needs multiple monthly Ending Values (min/max disclosed).
+**Statements:** Activity CSV, Flex XML, and portfolio-analysis CSV projections where the sections exist; one ledger per file set, any frequency (cap_m1-m3 monthlies, ledger_m1-m3 daily, sel_m1/sel_m2 monthlies).
 
-**Knob:** `?vol_target=` (0 < v ≤ 1, default 0.15) replaces the risk budget of the vol-target base; the root `vol_target` echoes the value used. Notional and family-nav bases, and the base-free ratios, do not move.
+**Knob:** `?vol_target=` (0 < v ≤ 1, default 0.15) replaces the risk budget of the vol-target base; the root `vol_target` echoes the value used.
 
-Example output:
+Example output (abridged):
 
 ```json
 {
   "legs": [
     {
       "account": "UXXXXXXX",
-      "ratios": {
-        "sharpe_annualized": -1.448286,
-        "max_drawdown_usd": -2010,
-        "recovery": -0.154229,
-        "profit_factor": 0.845771
-      },
-      "bases": [
-        {
-          "kind": "notional",
-          "k": 100000,
-          "return_annualized": -0.377425,
-          "volatility_annualized": 0.260601,
-          "cum_ratio": -0.0031
-        },
-        {
-          "kind": "family-nav",
-          "k": 1000000,
-          "return_annualized": -0.037742,
-          "volatility_annualized": 0.02606,
-          "cum_ratio": -0.00031,
-          "nav_min": 900000,
-          "nav_max": 1100000
-        },
-        "..."
-      ]
+      "series": [{"period_from": "2026-09-01", "period_to": "2026-09-01", "pnl": 1100}],
+      "metrics": {"pnl": -310, "max_drawdown_usd": -2010, "sharpe_annualized": -1.448286, "periods": 3},
+      "excluded_rows": [{"reason": "Interest: non-USD", "rows": 1}],
+      "ratios": {"sharpe_annualized": -1.448286, "max_drawdown_usd": -2010, "recovery": -0.154229, "profit_factor": 0.845771},
+      "bases": [{"kind": "notional", "k": 100000, "return_annualized": -0.377425, "volatility_annualized": 0.260601, "cum_ratio": -0.0031}]
     }
   ],
+  "roots": [
+    {"root": "ABC", "realized": -100, "commissions": -5, "dividends": 50, "borrow_fee": -4, "total": -59}
+  ],
+  "subset_periods": [{"period_from": "2026-01-01", "period_to": "2026-01-31", "total": 640}],
+  "metrics": {"pnl": 735, "max_drawdown_usd": -202, "sharpe_annualized": -0.587012},
+  "capital_bases": [{"kind": "notional", "k": 100000, "return_annualized": 0.0433, "volatility_annualized": 0.009354, "cum_ratio": 0.00735}],
+  "grand_total": 735,
+  "non_usd_rows": 2,
+  "unattributed_rows": 0,
   "vol_target": 0.15
 }
 ```
@@ -1731,135 +1716,6 @@ Example output:
       "symbol_rows": 2
     }
   ]
-}
-```
-
-### subaccount-ledger
-
-Dollars per attributed account, before any convention: per leg per file period, sums Account-tagged USD rows (Trades Realized P/L + Comm/Fee, Dividends, Interest, Borrow Fee), dropping non-USD rows; files sharing a (leg, period) key overwrite. Adds the capital-free metrics (dollar MaxDD, Sharpe, Recovery, PF): realized + carry only, since open marks carry no Account, and dividend accruals stay out. Sharpe uses the population sd of the period series, annualized by the median spacing between periods. Deposits & Withdrawals never name a member, so a cumulative ledger equals a sub's balance only if its master never funded it.
-
-**Statements:** Any frequency (one point per file); Keys the ledger on the file's own Period: each fixture (ledger_m1-m3, single-day Periods Sep 1/2/3) contributes one point per leg.
-
-Example output:
-
-```json
-{
-  "legs": [
-    {
-      "account": "UXXXXXXX",
-      "series": [
-        {
-          "period_from": "2026-09-01",
-          "period_to": "2026-09-01",
-          "pnl": 1100
-        },
-        {
-          "period_from": "2026-09-02",
-          "period_to": "2026-09-02",
-          "pnl": -2010
-        },
-        {
-          "period_from": "2026-09-03",
-          "period_to": "2026-09-03",
-          "pnl": 600
-        }
-      ],
-      "metrics": {
-        "pnl": -310,
-        "max_drawdown_usd": -2010,
-        "sharpe_annualized": -1.448286,
-        "recovery": -0.154229,
-        "profit_factor": 0.845771,
-        "periods": 3
-      },
-      "excluded_rows": [
-        {
-          "reason": "Interest: non-USD",
-          "rows": 1
-        }
-      ]
-    },
-    {
-      "account": "UYYYYYYY",
-      "series": [
-        {
-          "period_from": "2026-09-02",
-          "period_to": "2026-09-02",
-          "pnl": 495
-        }
-      ],
-      "metrics": {
-        "pnl": 495,
-        "max_drawdown_usd": 0,
-        "sharpe_annualized": null,
-        "recovery": null,
-        "profit_factor": null,
-        "periods": 1
-      },
-      "excluded_rows": []
-    }
-  ]
-}
-```
-
-### subset-ledger
-
-The dollar ledger with the root taking the account's place: per selected root, USD rows for Trades Realized P/L + Comm/Fee, Dividends postings and Borrow Fees, booked by the file's Period, with the K-invariant metric set. No subset NAV exists, so nothing divides by capital: no percent-return, no subset TWR, no percent-drawdown, only levels against a declared K. Dividends enter as postings matched by the ticker in their description; accruals stay out. A root that prints no record was never traded or is misspelled; check the `ticker-map` output.
-
-**Statements:** Monthly; Fixtures sel_m1/sel_m2 are monthly Periods (Jan and Feb 2026); the vector's subset_periods are month ranges.
-
-Example output:
-
-```json
-{
-  "roots": [
-    {
-      "root": "ABC",
-      "realized": -100,
-      "commissions": -5,
-      "dividends": 50,
-      "borrow_fee": -4,
-      "total": -59,
-      "metrics": {
-        "pnl": -59,
-        "max_drawdown_usd": -202,
-        "sharpe_annualized": -0.587012,
-        "recovery": -0.292079,
-        "profit_factor": 0.707921,
-        "periods": 2
-      }
-    },
-    {
-      "root": "MNE",
-      "realized": 800,
-      "commissions": -6,
-      "dividends": 0,
-      "borrow_fee": 0,
-      "total": 794,
-      "metrics": {
-        "pnl": 794,
-        "max_drawdown_usd": 0,
-        "sharpe_annualized": 13.627142,
-        "recovery": null,
-        "profit_factor": null,
-        "periods": 2
-      }
-    }
-  ],
-  "subset_periods": [
-    {
-      "period_from": "2026-01-01",
-      "period_to": "2026-01-31",
-      "total": 640
-    },
-    {
-      "period_from": "2026-02-01",
-      "period_to": "2026-02-28",
-      "total": 95
-    }
-  ],
-  "grand_total": 735,
-  "non_usd_rows": 2
 }
 ```
 

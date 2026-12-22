@@ -7,7 +7,7 @@
 //!   rolled to ISO weeks, with the K-invariant set on the daily
 //!   series annualized ×√252. This frequency is trades-only: the
 //!   dailies template carries no dividend or borrow sections. It
-//!   reconciles with `subset-ledger` only inside one month, never
+//!   reconciles with `ledger` only inside one month, never
 //!   across one, and its level answers "how much settled that
 //!   day", not P&L.
 //! - *marks* — the last day the roots appear in `Open Positions`
@@ -213,9 +213,10 @@ impl Target for SubsetCalendar {
             ("weeks".to_string(), Value::Arr(week_v)),
             ("metrics".to_string(), stats(&pnls)),
         ];
-        let mut notes = vec![
-            Value::Str("reconciles with subset-ledger only inside one month; the level is settled dollars, not P&L".to_string()),
-        ];
+        let mut notes = vec![Value::Str(
+            "reconciles with ledger only inside one month; the level is settled dollars, not P&L"
+                .to_string(),
+        )];
         if pnls.len() < 10 {
             notes.push(Value::Str(format!(
                 "sparse: {} daily prints — the Sharpe here is small-number arithmetic, read the dollars first",

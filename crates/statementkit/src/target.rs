@@ -355,13 +355,8 @@ pub(crate) fn registry() -> &'static [(&'static str, Factory, &'static [&'static
             &[],
         ),
         (
-            "subaccount-ledger",
-            |p| plain(p, targets::subaccount_ledger::SubaccountLedger::new()),
-            &[],
-        ),
-        (
-            "capital-base",
-            |p| targets::capital_base::CapitalBase::new(p).map(|t| Box::new(t) as Box<dyn Target>),
+            "ledger",
+            |p| targets::ledger::LedgerTarget::new(p).map(|t| Box::new(t) as Box<dyn Target>),
             &["vol_target"],
         ),
         (
@@ -377,11 +372,6 @@ pub(crate) fn registry() -> &'static [(&'static str, Factory, &'static [&'static
         (
             "ticker-map",
             |p| plain(p, targets::ticker_map::TickerMap::new()),
-            &[],
-        ),
-        (
-            "subset-ledger",
-            |p| plain(p, targets::subset_ledger::SubsetLedger::new()),
             &[],
         ),
         (

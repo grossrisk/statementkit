@@ -5,6 +5,10 @@ release note here.
 
 ## Unreleased
 
+- (breaking) retired targets: `capital-base`, `subaccount-ledger`, and
+  `subset-ledger` are replaced by one `ledger` target carrying the union
+  of the three views (account legs, ticker roots, declared-K levels);
+  `subset-calendar` stays.
 - symbol-pnl: PA rows fold the `Trade Summary` `Currency` cell — the
   export prints a full currency name (`United States Dollar`, `Great
   British Pound`, …) — to its ISO 4217 code, honoring the field-naming
