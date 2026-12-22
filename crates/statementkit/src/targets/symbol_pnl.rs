@@ -44,7 +44,7 @@ use crate::target::{AcctStamp, RowRef, Target};
 use super::fields::cell_dec;
 use super::fields::dec;
 use super::fields::text_value;
-use super::perf_summary::{asset_class, opt_num, pair, sector_cell};
+use super::fields::{asset_class, opt_num, pair, sector_cell};
 // PA Trade Summary prints Currency as a full currency name (real
 // exports: `United States Dollar`, `Great British Pound`, …); the
 // report contract is ISO 4217. Keys are the names normalized:

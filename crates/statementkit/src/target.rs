@@ -130,6 +130,14 @@ impl AcctStamp {
             .collect()
     }
 
+    /// Backfill per-record stamps for records appended without one.
+    pub fn fill_missing(&self, accts: &mut Vec<Option<String>>, records: usize) {
+        let cur = self.current();
+        while accts.len() < records {
+            accts.push(cur.clone());
+        }
+    }
+
     /// Plain records paired with a parallel stamp vector; the same
     /// contract as [`AcctStamp::records`] for targets that keep
     /// `records: Vec<Value>` and fill stamps at file end.

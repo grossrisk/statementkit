@@ -19,7 +19,7 @@ use crate::json::Value;
 use crate::target::{RowRef, Target};
 
 use super::fields::money;
-use super::perf_summary::{opt_num, opt_str, pair};
+use super::fields::{opt_num, opt_str, pair};
 
 /// Breakdown column -> output key, in export order.
 const COLUMNS: [(&str, &str); 8] = [

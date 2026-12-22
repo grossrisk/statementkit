@@ -22,7 +22,7 @@ use crate::target::{AcctStamp, RowRef, Target};
 
 use super::fields::cell_dec;
 use super::fields::text;
-use super::perf_summary::{asset_class, opt_num, pair, sector_cell};
+use super::fields::{asset_class, opt_num, pair, sector_cell};
 
 const SECTION: &str = "Open Position Summary";
 #[derive(Default)]
@@ -113,10 +113,7 @@ impl Target for Holdings {
     }
 
     fn on_file_end(&mut self) {
-        let cur = self.stamp.current();
-        while self.accts.len() < self.records.len() {
-            self.accts.push(cur.clone());
-        }
+        self.stamp.fill_missing(&mut self.accts, self.records.len());
     }
 
     fn report(&self) -> Value {

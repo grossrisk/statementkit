@@ -34,7 +34,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{opt_num, pair};
+use super::fields::{opt_num, pair};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Fill {

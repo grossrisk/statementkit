@@ -18,7 +18,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{opt_num, pair};
+use super::fields::{opt_num, pair};
 
 const TITLE_PREFIX: &str = "Performance Attribution vs. ";
 

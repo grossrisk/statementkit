@@ -16,7 +16,7 @@ use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
 use super::fields::cell_dec;
-use super::perf_summary::{opt_num, pair};
+use super::fields::{opt_num, pair};
 
 const SECTIONS: [(&str, &str); 2] = [
     ("Allocation and Performance by Region", "region"),
@@ -110,10 +110,7 @@ impl Target for WindowPerformance {
     }
 
     fn on_file_end(&mut self) {
-        let cur = self.stamp.current();
-        while self.accts.len() < self.records.len() {
-            self.accts.push(cur.clone());
-        }
+        self.stamp.fill_missing(&mut self.accts, self.records.len());
     }
 
     fn report(&self) -> Value {

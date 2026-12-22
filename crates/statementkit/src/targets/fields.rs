@@ -62,3 +62,58 @@ pub(crate) fn share(part: Dec, total: Dec) -> Value {
         None
     })
 }
+
+/// Asset-class vocabulary: CSV/PA print friendly classes; fixtures print
+/// broker codes. Unknown tokens pass through verbatim.
+pub(crate) fn asset_class(v: &str) -> String {
+    match v {
+        "STK" | "Stock" => "Stocks",
+        "OPT" | "IOPT" | "Equity and Index Options" => "Options",
+        "FUT" => "Futures",
+        "CASH" => "Cash",
+        other => other,
+    }
+    .to_string()
+}
+
+/// Sector identity: the vendor prints `Unclassified` where no sector
+/// classification exists; fold that placeholder to absent.
+pub(crate) fn sector_cell(row: &RowRef, col: &str) -> Option<String> {
+    let t = row.cell(col).map(str::trim).unwrap_or("");
+    (!t.is_empty() && !t.eq_ignore_ascii_case("unclassified")).then(|| t.to_string())
+}
+
+pub(crate) fn pair(k: &str, v: Value) -> (String, Value) {
+    (k.to_string(), v)
+}
+
+pub(crate) fn opt_str(v: Option<String>) -> Value {
+    match v {
+        Some(v) => Value::Str(v),
+        None => Value::Null,
+    }
+}
+
+pub(crate) fn opt_num(v: Option<Dec>) -> Value {
+    match v {
+        Some(d) => Value::num(&d),
+        None => Value::Null,
+    }
+}
+
+/// Header field naming the portfolio column: the rollup literal, or
+/// this unit's own account id.
+pub(crate) fn is_portfolio_field(field: &str, scope: Option<&str>) -> bool {
+    field == "Consolidated" || Some(field) == scope.filter(|s| !s.is_empty())
+}
+
+/// Portfolio return cell: `<field>Return` beside the portfolio field.
+pub(crate) fn portfolio_ret(row: &RowRef, scope: Option<&str>) -> Option<Dec> {
+    let cell = |field: String| {
+        row.cell(&field)
+            .filter(|s| !s.is_empty())
+            .and_then(|s| Dec::parse(s).ok())
+    };
+    cell("ConsolidatedReturn".to_string())
+        .or_else(|| scope.map(|s| cell(format!("{s}Return"))).and_then(|o| o))
+}

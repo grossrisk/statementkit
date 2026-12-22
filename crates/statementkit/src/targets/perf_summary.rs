@@ -13,6 +13,7 @@
 //! counted in a note — they never enter arithmetic.
 
 use super::fields::money;
+use super::fields::{opt_num, opt_str, pair};
 use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
@@ -57,48 +58,6 @@ const DAILY_RETURN_PERIODS: [(&str, &str); 2] = [
     ("5DayReturnDateRange", "return_5day_period"),
     ("10DayReturnDateRange", "return_10day_period"),
 ];
-
-/// Vendor asset-class tokens folded to the display classes the PA books
-/// print — one vocabulary inside a target, or the same contract regroups
-/// under its code. Unknown tokens pass through verbatim (never invented);
-/// `FX` has no PA twin and stays `FX`.
-pub(crate) fn asset_class(v: &str) -> String {
-    match v {
-        "STK" | "Stock" => "Stocks",
-        "OPT" | "IOPT" | "Equity and Index Options" => "Options",
-        "FUT" => "Futures",
-        "CASH" => "Cash",
-        other => other,
-    }
-    .to_string()
-}
-
-/// Sector identity: the vendor prints `Unclassified` where no sector
-/// classification exists (measured: dominant on options/futures rows);
-/// it and a blank cell are both absence — presence-only, no key.
-pub(crate) fn sector_cell(row: &RowRef, col: &str) -> Option<String> {
-    let t = row.cell(col).map(str::trim).unwrap_or("");
-    (!t.is_empty() && !t.eq_ignore_ascii_case("unclassified")).then(|| t.to_string())
-}
-
-pub(crate) fn pair(k: &str, v: Value) -> (String, Value) {
-    (k.to_string(), v)
-}
-
-pub(crate) fn opt_str(v: Option<String>) -> Value {
-    match v {
-        Some(v) => Value::Str(v),
-        None => Value::Null,
-    }
-}
-
-pub(crate) fn opt_num(v: Option<Dec>) -> Value {
-    match v {
-        Some(d) => Value::num(&d),
-        None => Value::Null,
-    }
-}
-
 #[derive(Default)]
 pub struct PerfSummary {
     measure: Option<String>,
@@ -259,10 +218,7 @@ impl Target for PerfSummary {
     }
 
     fn on_file_end(&mut self) {
-        let cur = self.stamp.current();
-        while self.accts.len() < self.records.len() {
-            self.accts.push(cur.clone());
-        }
+        self.stamp.fill_missing(&mut self.accts, self.records.len());
     }
 
     fn report(&self) -> Value {

@@ -41,8 +41,8 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
+use super::fields::portfolio_ret;
 use super::pa_nav::{AllocNav, Period, ks_beginning_nav};
-use super::return_series::portfolio_ret;
 
 const SECTION: &str = "Change in Combined NAV";
 // XML and nav-only files carry the header under the raw tag; the

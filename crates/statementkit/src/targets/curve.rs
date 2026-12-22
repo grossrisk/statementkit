@@ -17,7 +17,7 @@ use crate::dates;
 use crate::dec::{Dec, div100};
 use crate::target::RowRef;
 
-use super::{pa_nav, return_series};
+use super::{fields::portfolio_ret, pa_nav};
 
 pub(crate) const SECTION: &str = "Change in Combined NAV";
 const BENCH_SECTION: &str = "Time Period Benchmark Comparison";
@@ -101,7 +101,7 @@ impl Curve {
             else {
                 return;
             };
-            if let Some(r) = return_series::portfolio_ret(row, self.scope.as_deref()) {
+            if let Some(r) = portfolio_ret(row, self.scope.as_deref()) {
                 let f = if grain == "monthly" {
                     "monthly"
                 } else {

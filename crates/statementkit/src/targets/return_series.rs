@@ -18,27 +18,9 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{opt_num, pair};
+use super::fields::{is_portfolio_field, opt_num, pair, portfolio_ret};
 
 const SECTION: &str = "Time Period Benchmark Comparison";
-
-/// Header field naming the portfolio column: the rollup literal, or
-/// this unit's own account id.
-pub(crate) fn is_portfolio_field(field: &str, scope: Option<&str>) -> bool {
-    field == "Consolidated" || Some(field) == scope.filter(|s| !s.is_empty())
-}
-
-/// Portfolio return cell: `<field>Return` beside the portfolio field.
-pub(crate) fn portfolio_ret(row: &RowRef, scope: Option<&str>) -> Option<Dec> {
-    let cell = |field: String| {
-        row.cell(&field)
-            .filter(|s| !s.is_empty())
-            .and_then(|s| Dec::parse(s).ok())
-    };
-    cell("ConsolidatedReturn".to_string())
-        .or_else(|| scope.map(|s| cell(format!("{s}Return"))).and_then(|o| o))
-}
-
 #[derive(Default)]
 pub struct ReturnSeries {
     records: Vec<Value>,
@@ -143,10 +125,7 @@ impl Target for ReturnSeries {
     }
 
     fn on_file_end(&mut self) {
-        let cur = self.stamp.current();
-        while self.accts.len() < self.records.len() {
-            self.accts.push(cur.clone());
-        }
+        self.stamp.fill_missing(&mut self.accts, self.records.len());
     }
 
     fn report(&self) -> Value {

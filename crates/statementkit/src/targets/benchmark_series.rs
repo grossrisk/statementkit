@@ -20,8 +20,8 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::perf_summary::{opt_num, pair};
-use super::return_series::is_portfolio_field;
+use super::fields::is_portfolio_field;
+use super::fields::{opt_num, pair};
 
 const CBC: &str = "Cumulative Benchmark Comparison";
 const TPPS: &str = "Time Period Performance Statistics";
@@ -241,10 +241,7 @@ impl Target for BenchmarkSeries {
     }
 
     fn on_file_end(&mut self) {
-        let cur = self.stamp.current();
-        while self.accts.len() < self.records.len() {
-            self.accts.push(cur.clone());
-        }
+        self.stamp.fill_missing(&mut self.accts, self.records.len());
     }
 
     fn report(&self) -> Value {

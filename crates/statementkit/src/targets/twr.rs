@@ -25,8 +25,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::fields::portfolio_ret;
 use super::pa_nav::{AllocNav, ks_beginning_nav};
-use super::return_series::portfolio_ret;
 use crate::dates;
 use crate::dec::{Dec, div100};
 use crate::json::{self, Value};
