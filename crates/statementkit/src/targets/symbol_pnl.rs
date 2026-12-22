@@ -534,15 +534,31 @@ impl Target for SymbolPnl {
             let Some(snap) = unit.snap.as_ref() else {
                 // PA unit: joined rows, vendor values verbatim, symbol order
                 for (symbol, r) in unit.pa.iter() {
-                    let mut rec = vec![
-                        pair("symbol", Value::Str(symbol.clone())),
-                        pair("description", r.description.clone()),
-                        pair("instrument", r.instrument.clone()),
-                    ];
+                    let mut rec = vec![pair("symbol", Value::Str(symbol.clone()))];
+                    if let Value::Str(s) = &r.description {
+                        if !s.is_empty() {
+                            rec.push(pair("description", Value::Str(s.clone())));
+                        }
+                    }
+                    if let Value::Str(s) = &r.instrument {
+                        let folded = asset_class(s);
+                        if !folded.is_empty() {
+                            rec.push(pair("instrument", Value::Str(folded)));
+                        }
+                    }
                     if let Some(s) = &r.sector {
                         rec.push(pair("sector", Value::Str(s.clone())));
                     }
-                    rec.push(pair("currency", r.currency.clone()));
+                    if let Value::Str(s) = &r.currency {
+                        if !s.is_empty() {
+                            rec.push(pair("currency", Value::Str(s.clone())));
+                        }
+                    }
+                    if let Some(sym) = unit.syms.get(symbol) {
+                        if sym.dividends != Dec::ZERO {
+                            rec.push(pair("dividends", Value::num(&sym.dividends)));
+                        }
+                    }
                     if let Some(x) = r.realized {
                         rec.push(pair("realized", Value::num(&x)));
                     }
@@ -645,7 +661,7 @@ impl Target for SymbolPnl {
         }
         notes.push(Value::Str("is_open rides records for positions in their own unit's Open Positions book (Summary rows, quantity != 0) and on PA rows with Open=Yes; closed symbols and units without a book simply omit the key".to_string()));
         if pa_rows > 0 {
-            notes.push(Value::Str("PA rows print the vendor's columns verbatim except Currency, folded to its ISO 4217 code (codes and unknown names pass through): realized is a period flow, unrealized_pnl a period-end level (not a period Δ — the book prints no opening unrealized); PA rows carry no all_in".to_string()));
+            notes.push(Value::Str("PA rows join Trade Summary and Performance by Symbol; identity keys are presence-only, instrument folds through the asset-class vocabulary, currency folds printed names to ISO 4217 (codes and unknown names pass through), and dividends attach only for symbols already in the join; realized is a period flow, unrealized_pnl a period-end level (not a period Δ — the book prints no opening unrealized); PA rows carry no all_in".to_string()));
             notes.push(Value::Str("PA rows join Trade Summary and Performance by Symbol on symbol within the unit; each block prints only when its section printed the symbol".to_string()));
         }
         if self.totals_excluded > 0 {

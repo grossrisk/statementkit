@@ -300,3 +300,23 @@ fn flex_records_carry_identity_and_drop_total_rows() {
         "{report}"
     );
 }
+
+#[test]
+fn pa_dividends_attach_only_to_existing_symbols() {
+    let report = report_csvs(&[&fixture("pa_symbol_div_m1.csv")], 7);
+    assert!(
+        report.contains("\"symbol\":\"ACME\",\"description\":\"Acme Manufacturing Corp\",\"instrument\":\"Stocks\",\"sector\":\"Financials\",\"currency\":\"USD\",\"dividends\":250"),
+        "{report}"
+    );
+    // Dividends rows for symbols outside the Trade Summary join create no record.
+    assert!(!report.contains("\"symbol\":\"ACMX\""), "{report}");
+    assert!(!report.contains("\"symbol\":\"ACM\""), "{report}");
+    // PA identity keys are presence-only: blanks print no key, never null.
+    assert!(
+        report.contains("{\"symbol\":\"ACMZ\",\"trading\":"),
+        "{report}"
+    );
+    assert!(!report.contains("\"description\":null"), "{report}");
+    assert!(!report.contains("\"instrument\":null"), "{report}");
+    assert!(!report.contains("\"currency\":null"), "{report}");
+}

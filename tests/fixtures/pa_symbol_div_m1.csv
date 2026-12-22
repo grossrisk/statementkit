@@ -1,0 +1,8 @@
+Trade Summary,MetaInfo,Analysis Period,"January 1, 2026 - March 31, 2026"
+Trade Summary,Header,Financial Instrument,Currency,Symbol,Description,Sector,Quantity Bought,Average Price Bought,Proceeds Bought,Proceeds Bought in Base,Quantity Sold,Average Price Sold,Proceeds Sold,Proceeds Sold in Base
+Trade Summary,Data,STK,United States Dollar,ACME,Acme Manufacturing Corp,Financials,1000,25.00,-25000.00,-25000.00,0,0.00,0.00,0.00
+Trade Summary,Data,,,ACMZ,,,,0,0,0,0,0,0,0
+Dividends,MetaInfo,As Of,"December 15, 2026"
+Dividends,Header,PayDate,Ex-Date,Account,Symbol,Note,Quantity,DividendPerShare,Amount
+Dividends,Data,20260320,20260310,AAA0000001,ACME,,1000,0.25,250.00
+Dividends,Data,20260320,20260310,AAA0000001,ACMX,,100,0.10,10.00
