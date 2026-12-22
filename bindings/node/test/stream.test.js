@@ -28,19 +28,10 @@ async function runVector(name) {
   }
 }
 
-test("stream vector", () => runVector("stream.json"));
-test("stream filter vector", () => runVector("stream_filter.json"));
-test("flex stream vector", () => runVector("flex_stream.json"));
-test("flex full vector", () => runVector("flex_full.json"));
-test("report meta vector", () => runVector("report_meta.json"));
-test("record account vector", () => runVector("record_account.json"));
-test("portfolio stream vector", () => runVector("portfolio_stream.json"));
-test("portfolio multi vector", () => runVector("portfolio_multi.json"));
-test("portfolio daily vector", () => runVector("portfolio_daily.json"));
-test("cash books vector", () => runVector("cash_books.json"));
-test("PA attribution vector", () => runVector("pa_attribution.json"));
-test("benchmark series vector", () => runVector("benchmark_series.json"));
-test("allocation series flex vector", () => runVector("allocation_series_flex.json"));
+const manifest = JSON.parse(await readFile(path.join(VECTORS, "manifest.json"), "utf8"));
+for (const name of manifest.session) {
+  test(name, () => runVector(name));
+}
 
 test("unknown target carries ABI message", async () => {
   await assert.rejects(() => openSession(["nope"]), (e) => {

@@ -10,11 +10,8 @@ from statementkit import Session  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VECTORS = ROOT / "tests" / "vectors"
 
-for name in ("stream.json", "stream_filter.json", "flex_stream.json", "flex_full.json",
-             "report_meta.json", "record_account.json",
-             "portfolio_stream.json", "portfolio_multi.json",
-             "portfolio_daily.json", "cash_books.json", "pa_attribution.json",
-             "benchmark_series.json", "allocation_series_flex.json"):
+manifest = json.loads((VECTORS / "manifest.json").read_text(encoding="utf-8"))
+for name in manifest["session"]:
     vec = json.loads((VECTORS / name).read_text(encoding="utf-8"))
     files = [(VECTORS / f).resolve() for f in vec["files"]]
     with Session(vec["targets"], vec.get("tickers") or []) as s:

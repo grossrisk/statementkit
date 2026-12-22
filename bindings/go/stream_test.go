@@ -54,26 +54,22 @@ func runStreamVector(t *testing.T, name string) {
 	}
 }
 
-func TestStreamVector(t *testing.T)       { runStreamVector(t, "stream.json") }
-func TestStreamFilterVector(t *testing.T) { runStreamVector(t, "stream_filter.json") }
-
-func TestFlexStreamVector(t *testing.T)    { runStreamVector(t, "flex_stream.json") }
-func TestFlexFullVector(t *testing.T)      { runStreamVector(t, "flex_full.json") }
-func TestReportMetaVector(t *testing.T)    { runStreamVector(t, "report_meta.json") }
-func TestRecordAccountVector(t *testing.T) { runStreamVector(t, "record_account.json") }
-
-func TestPortfolioStreamVector(t *testing.T) { runStreamVector(t, "portfolio_stream.json") }
-func TestPortfolioMultiVector(t *testing.T)  { runStreamVector(t, "portfolio_multi.json") }
-func TestPortfolioDailyVector(t *testing.T)  { runStreamVector(t, "portfolio_daily.json") }
-
-func TestCashBooksVector(t *testing.T) { runStreamVector(t, "cash_books.json") }
-
-func TestPaAttributionVector(t *testing.T) { runStreamVector(t, "pa_attribution.json") }
-
-func TestBenchmarkSeriesVector(t *testing.T) { runStreamVector(t, "benchmark_series.json") }
-
-func TestAllocationSeriesFlexVector(t *testing.T) {
-	runStreamVector(t, "allocation_series_flex.json")
+func TestStreamVectors(t *testing.T) {
+	dir := filepath.Join("..", "..", "tests", "vectors")
+	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Session []string `json:"session"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range manifest.Session {
+		name := name
+		t.Run(name, func(t *testing.T) { runStreamVector(t, name) })
+	}
 }
 
 func TestUnknownTargetMessage(t *testing.T) {

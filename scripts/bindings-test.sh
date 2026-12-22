@@ -5,6 +5,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+python3 - <<'PY'
+import json
+from pathlib import Path
+vdir = Path("tests/vectors")
+manifest = json.loads(vdir.joinpath("manifest.json").read_text(encoding="utf-8"))
+listed = set(manifest["vectors"])
+actual = {p.name for p in vdir.iterdir() if p.is_file() and p.name != "manifest.json"}
+if listed != actual:
+    raise SystemExit(f"manifest drift: missing={sorted(actual - listed)} extra={sorted(listed - actual)}")
+if not set(manifest["session"]) <= listed:
+    raise SystemExit("manifest session names not in vectors")
+PY
+
 cargo build --release -p statementkit-c
 cargo build --release -p statementkit-c --target wasm32-unknown-unknown
 
