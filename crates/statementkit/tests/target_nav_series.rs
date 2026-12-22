@@ -137,7 +137,7 @@ fn unknown_target_names_are_rejected_with_the_list() {
 fn pa_allocation_rows_become_points_with_chain_identity() {
     let report = report_csv(&[&fixture("pa_daily_m1.csv")]);
     // single-line pin: a \-continued literal breaks silently
-    let first = "{\"records\":[{\"period_from\":\"2026-01-19\",\"period_to\":\"2026-01-19\",\"frequency\":\"daily\",\"closing_nav\":1000200,\"flows_net\":0,\"implied_pnl\":200,\"identity_exact\":true}";
+    let first = "{\"records\":[{\"period_from\":\"2026-01-19\",\"period_to\":\"2026-01-19\",\"frequency\":\"daily\",\"closing_nav\":1000200,\"flows_net\":0,\"period_pnl\":200,\"identity_exact\":true}";
     assert!(report.contains(first), "{report}");
     // The fixture chain is built flow-at-CLOSE (pa_daily.rs pins that
     // arithmetic), so under the open convention (D2) the deposit day is
@@ -152,7 +152,7 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
     // against the flow, and the corrected diff is exactly 0.
     assert!(
         report.contains(
-            "\"closing_nav\":0,\"flows_net\":-1054031.750310824,\"implied_pnl\":0,\"identity_exact\":true}],\"notes\""
+            "\"closing_nav\":0,\"flows_net\":-1054031.750310824,\"period_pnl\":0,\"identity_exact\":true}],\"notes\""
         ),
         "{report}"
     );
@@ -165,7 +165,7 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
     // five evaluable points carry implied P&L; the deposit day breaks
     // the open chain, is suppressed, and counts a note
     assert_eq!(
-        report.match_indices("\"implied_pnl\":").count(),
+        report.match_indices("\"period_pnl\":").count(),
         5,
         "{report}"
     );
@@ -174,7 +174,7 @@ fn pa_allocation_rows_become_points_with_chain_identity() {
         "{report}"
     );
     assert!(
-        report.contains("\"implied_pnl suppressed on points with a broken NAV chain: 1\""),
+        report.contains("\"period_pnl suppressed on points with a broken NAV chain: 1\""),
         "{report}"
     );
     assert!(!report.contains("\"components\":{"), "{report}");
@@ -197,12 +197,12 @@ fn pa_points_without_printed_returns_render_null_identity() {
     // unevaluable is not broken: chained points still emit the diff
     assert!(
         report.contains(
-            "\"closing_nav\":1015000,\"flows_net\":0,\"implied_pnl\":15000,\"identity_exact\":null"
+            "\"closing_nav\":1015000,\"flows_net\":0,\"period_pnl\":15000,\"identity_exact\":null"
         ),
         "{report}"
     );
     assert_eq!(
-        report.match_indices("\"implied_pnl\":").count(),
+        report.match_indices("\"period_pnl\":").count(),
         4,
         "{report}"
     );
@@ -213,7 +213,7 @@ fn pa_points_without_printed_returns_render_null_identity() {
 }
 
 #[test]
-fn implied_pnl_is_suppressed_on_broken_chain_points() {
+fn period_pnl_is_suppressed_on_broken_chain_points() {
     let report = report_csv(&[&fixture("pa_daily_m1.csv"), &fixture("pa_daily_m2.csv")]);
     // m2's first day chains from m1's closing zero: the chain check
     // fails, so the key is suppressed and counted in a note.
@@ -222,12 +222,12 @@ fn implied_pnl_is_suppressed_on_broken_chain_points() {
         "{report}"
     );
     assert!(
-        report.contains("implied_pnl suppressed on points with a broken NAV chain: 2"),
+        report.contains("period_pnl suppressed on points with a broken NAV chain: 2"),
         "{report}"
     );
     // 26 points, two flow days, one suppressed break: 23 carry the key
     assert_eq!(
-        report.match_indices("\"implied_pnl\":").count(),
+        report.match_indices("\"period_pnl\":").count(),
         24,
         "{report}"
     );
@@ -257,7 +257,7 @@ fn flow_day_chains_and_emits_under_open_convention() {
     let report = report_csv(&[csv]);
     assert!(
         report.contains(
-            "{\"records\":[{\"period_from\":\"2026-01-21\",\"period_to\":\"2026-01-21\",\"frequency\":\"daily\",\"closing_nav\":1000000,\"flows_net\":0,\"implied_pnl\":0,\"identity_exact\":true}"
+            "{\"records\":[{\"period_from\":\"2026-01-21\",\"period_to\":\"2026-01-21\",\"frequency\":\"daily\",\"closing_nav\":1000000,\"flows_net\":0,\"period_pnl\":0,\"identity_exact\":true}"
         ),
         "{report}"
     );
@@ -265,7 +265,7 @@ fn flow_day_chains_and_emits_under_open_convention() {
     // - 100000x1.01 = 10000, keyed on a flow day for the first time.
     assert!(
         report.contains(
-            "\"closing_nav\":1111000,\"flows_net\":100000,\"implied_pnl\":10000,\"identity_exact\":true}]"
+            "\"closing_nav\":1111000,\"flows_net\":100000,\"period_pnl\":10000,\"identity_exact\":true}]"
         ),
         "{report}"
     );
@@ -273,7 +273,7 @@ fn flow_day_chains_and_emits_under_open_convention() {
         report.contains("\"NAV chain residuals against printed returns: 0\""),
         "{report}"
     );
-    assert!(!report.contains("implied_pnl suppressed"), "{report}");
+    assert!(!report.contains("period_pnl suppressed"), "{report}");
 }
 
 #[test]
@@ -295,7 +295,7 @@ fn flow_day_without_printed_return_gets_no_key() {
     let report = report_csv(&[csv]);
     assert!(
         report.contains(
-            "\"closing_nav\":1000000,\"flows_net\":0,\"implied_pnl\":0,\"identity_exact\":null"
+            "\"closing_nav\":1000000,\"flows_net\":0,\"period_pnl\":0,\"identity_exact\":null"
         ),
         "{report}"
     );
@@ -304,21 +304,21 @@ fn flow_day_without_printed_return_gets_no_key() {
         "{report}"
     );
     assert_eq!(
-        report.match_indices("\"implied_pnl\":").count(),
+        report.match_indices("\"period_pnl\":").count(),
         1,
         "{report}"
     );
-    assert!(!report.contains("implied_pnl suppressed"), "{report}");
+    assert!(!report.contains("period_pnl suppressed"), "{report}");
 }
 
 #[test]
 fn broken_chain_file_suppresses_every_point() {
     let report = report_csv(&[&fixture("pa_full_m1.csv")]);
     assert!(
-        report.contains("implied_pnl suppressed on points with a broken NAV chain: 5"),
+        report.contains("period_pnl suppressed on points with a broken NAV chain: 5"),
         "{report}"
     );
-    assert!(!report.contains("\"implied_pnl\":"), "{report}");
+    assert!(!report.contains("\"period_pnl\":"), "{report}");
     // the point head renders exactly the pre-derivation bytes
     assert!(
         report.contains("{\"records\":[{\"period_from\":\"2026-01-01\",\"period_to\":\"2026-01-31\",\"frequency\":\"monthly\",\"closing_nav\":1000000,\"flows_net\":0,\"identity_exact\":false}"),
@@ -343,6 +343,5 @@ fn pa_points_are_stamped_when_the_session_spans_accounts() {
 fn activity_files_never_render_point_keys() {
     let report = report_csv(&[&fixture("daily_sample.csv"), &fixture("monthly_sample.csv")]);
     assert!(!report.contains("flows_net"), "{report}");
-    assert!(!report.contains("\"implied_pnl\":"), "{report}");
     assert!(!report.contains("NAV chain residuals"), "{report}");
 }

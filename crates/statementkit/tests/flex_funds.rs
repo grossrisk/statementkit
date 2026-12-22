@@ -33,7 +33,7 @@ fn typed_funds_lines_reach_every_csv_consumer() {
     assert!(got.contains("\"flow_usd\":500"), "{got}");
     // DEP/WITH project under the CSV twin date name so dated flows land.
     assert!(
-        got.contains("\"dated_flows\":[{\"date\":\"2024-02-05\",\"amount_usd\":1000},{\"date\":\"2024-02-20\",\"amount_usd\":-500}]"),
+        got.contains("\"dated_flows\":[{\"date\":\"2024-02-05\",\"flow_usd\":1000},{\"date\":\"2024-02-20\",\"flow_usd\":-500}]"),
         "{got}"
     );
 }

@@ -280,7 +280,7 @@ impl Target for FlowTiming {
             .map(|(d, a)| {
                 Value::Obj(vec![
                     ("date".to_string(), Value::Str(d.clone())),
-                    ("amount_usd".to_string(), Value::num(a)),
+                    ("flow_usd".to_string(), Value::num(a)),
                 ])
             })
             .collect();

@@ -171,7 +171,7 @@ period, daily files one per business day; the shared
 `portfolio_daily.json` envelope pins the daily record shapes.
 `nav-series` point records carry `period_from, period_to, frequency,
 `closing_nav, flows_net, identity_exact` plus presence-only
-`implied_pnl` — the NAV difference against the prior point, with the
+`period_pnl` — the NAV difference against the prior point, with the
 day's flow compounded at the day's return on flow days — emitted on
 every point whose chain evaluates without breaking (a flow day needs a
 printed return).

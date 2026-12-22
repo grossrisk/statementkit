@@ -184,12 +184,12 @@ and its Flex XML twin produce field-identical fragments).
 | `economics` | Change in NAV, Cash Report | `account, year, months, avg_nav, nav_min, nav_max, turnover_pct, cost_ratio, income_yield, tax_efficiency, effective_borrow_rate, win_rate, payoff_ratio, expectancy, non_usd_rows` |
 | `family` | all section titles | `families[]{account,marker,account_type,capabilities,master_name,members,legs,files,nav_files,combined_nav_files,twr_rate_rows,tagged_rows,tagged_by_account,combine_reason}, sections_scanned, margin_like_sections, notes` |
 | `financing-legs` | Open Positions, Interest | `legs[]{account,buckets,non_usd_rows}, members_without_interest, notes` |
-| `flow-timing` | Cash Report, Change in NAV | `window, twr, mwr_xirr_annualized, behavior_gap_annualized, flow_periods, events[]{period_from,period_to,flow_usd,flow_over_nav,prior_drift,next_drift,class}, dated_flows[]{date,amount_usd}, notes` |
+| `flow-timing` | Cash Report, Change in NAV | `window, twr, mwr_xirr_annualized, behavior_gap_annualized, flow_periods, events[]{period_from,period_to,flow_usd,flow_over_nav,prior_drift,next_drift,class}, dated_flows[]{date,flow_usd}, notes` |
 | `fx-exposure` | Open Positions, FX Translation | `snapshots, months[]{month,days,net_over_nav_avg,gross_over_nav_avg,gross_over_nav_max,top_currencies}, other_fx_translations, notes` |
 | `idle-cash` | Cash Report | `sweep_posted_rate, latest_segments, months[]{month,credit_interest,avg_cash,annualized_yield,cash_basis}, accrual_view[]{month,accrued,annualized_yield,days}, notes` |
 | `income` | Dividends, Interest, Tax, Fees & Commissions, Trades, Cash Report, Change in NAV | `account_years[]{account,year,dividends,credit_interest,debit_interest,borrow_fees,stock_loan,insured_deposit,borrow_fee_rows,withholding_tax,commissions}, accruals, notes` |
 | `leverage` | Open Positions, Change in NAV | `snapshots[]{period_end,nav,position_rows,position_sum,position_abs,cash_total,cash_in_numerator,gross_over_nav,net_over_nav,check_pos_plus_cash_minus_nav}, notes` |
-| `nav-series` | Change in NAV; portfolio: Allocation by … `NAV` column | statement block: `period, period_from, period_to, frequency, opening_nav, closing_nav, period_pnl, components.Mark-to-Market, components.Interest, components.Dividends, components.Commissions, components.Withholding Tax, components.Change in Interest Accruals, components.Change in Dividend Accruals, components.Other FX Translations, components.Position Transfers, components.Deposits & Withdrawals, identity_exact`; portfolio point: `period_from, period_to, frequency, closing_nav, flows_net, implied_pnl?, identity_exact`, `frag: notes` |
+| `nav-series` | Change in NAV; portfolio: Allocation by … `NAV` column | statement block: `period, period_from, period_to, frequency, opening_nav, closing_nav, period_pnl, components.Mark-to-Market, components.Interest, components.Dividends, components.Commissions, components.Withholding Tax, components.Change in Interest Accruals, components.Change in Dividend Accruals, components.Other FX Translations, components.Position Transfers, components.Deposits & Withdrawals, identity_exact`; portfolio point: `period_from, period_to, frequency, closing_nav, flows_net, period_pnl?, identity_exact`, `frag: notes` |
 | `quality` | Trades, Open Positions, Cash Report | `checks[]{check,passed,failed}, shares, borrow_detail_rows_by_file[]{file_seq,rows}, notes` |
 | `realized-stlt` | Trades | `account_years[]{account,year,st_profit,st_loss,lt_profit,lt_loss,realized_total,unreal_st_profit,unreal_st_loss,unreal_lt_profit,unreal_lt_loss,symbol_rows}, notes` |
 | `risk-ratios` | Change in NAV / stated returns | `burke, calmar, excess_return_annualized, excess_return_cum, frequency, from, k_ratio, notes, omega, points, return_annualized, sharpe_annualized, sharpe_std_error, sortino_annualized, sterling, time_under_water, to, ulcer_index, ulcer_performance_ratio, volatility_annualized` |
@@ -1303,11 +1303,11 @@ A PA row from the same ledger (`pa_full_m1`):
 
 The NAV chain: one target, both families. From activity statements it is one record per statement block of the `Change in Combined NAV` EAV: starting/ending value, each change component, all-in P&L (Ending - Start - Deposits & Withdrawals) and the block's self-reconciliation. An absent component is reported null and counted as 0 in the identity, so it is never mistaken for a printed zero.
 
-From a portfolio-analysis export it is one POINT record per period (daily exports: one per business day), harvested from the `NAV` column the `Allocation by …` sections print, deduped across the paired sections. `flows_net` sums same-day `Deposits & Withdrawals` `Amount` rows; `identity_exact` checks the flow-at-open chain `closing_t = (closing_{t-1} + flows_t) × (1 + r_t/100)`, where `r_t` is the file's own printed portfolio return for that period (`return-series`' scope column) and the head is seeded by `Key Statistics BeginningNAV`, never by a derived value. It renders `null` when the chain is unevaluable (no printed return or anchor for the period); residuals are counted in a note, never adjusted. A file that prints no `NAV` column simply yields no points. Presence-only `implied_pnl` = `closing_t − closing_{t-1}` minus the day's flow compounded at the day's return (the first day chains from the same `BeginningNAV` seed): it rides every point whose chain evaluates without breaking. Where identity is `null` it rides zero-flow points only, and there the value is the plain difference (a flow day without a printed return cannot be corrected); a broken chain suppresses the key and counts a note.
+From a portfolio-analysis export it is one POINT record per period (daily exports: one per business day), harvested from the `NAV` column the `Allocation by …` sections print, deduped across the paired sections. `flows_net` sums same-day `Deposits & Withdrawals` `Amount` rows; `identity_exact` checks the flow-at-open chain `closing_t = (closing_{t-1} + flows_t) × (1 + r_t/100)`, where `r_t` is the file's own printed portfolio return for that period (`return-series`' scope column) and the head is seeded by `Key Statistics BeginningNAV`, never by a derived value. It renders `null` when the chain is unevaluable (no printed return or anchor for the period); residuals are counted in a note, never adjusted. A file that prints no `NAV` column simply yields no points. Presence-only `period_pnl` = `closing_t − closing_{t-1}` minus the day's flow compounded at the day's return (the first day chains from the same `BeginningNAV` seed): it rides every point whose chain evaluates without breaking. Where identity is `null` it rides zero-flow points only, and there the value is the plain difference (a flow day without a printed return cannot be corrected); a broken chain suppresses the key and counts a note.
 
 **Statements:** Any frequency; one record per fed file, daily or period record: the vector holds a daily record (Sep 8) and a month-range record fed from daily_sample.csv + monthly_sample.csv. Flex XML files feed the same chain: the header arrives under the raw `ChangeInNAV` tag, and when the stated period text does not parse the record falls back to the statement's `Period From`/`Period To` dates (equal endpoints make a daily record, as in a daily Activity Flex).
 
-**Portfolio exports:** any frequency; points and blocks never mix inside one file (portfolio files yield only points). The vector `portfolio_daily.json` pins the daily point head (`identity_exact: true` at the seeded head) and the flow-day pair — a broken deposit day renders no `implied_pnl`, an exactly-chaining redemption day renders `"implied_pnl": 0`; `portfolio_stream.json` pins the monthly rollup head. When a session spans accounts, points carry `account` like every stamped target.
+**Portfolio exports:** any frequency; points and blocks never mix inside one file (portfolio files yield only points). The vector `portfolio_daily.json` pins the daily point head (`identity_exact: true` at the seeded head) and the flow-day pair — a broken deposit day renders no `period_pnl`, an exactly-chaining redemption day renders `"period_pnl": 0`; `portfolio_stream.json` pins the monthly rollup head. When a session spans accounts, points carry `account` like every stamped target.
 
 Example output (portfolio daily export; one point per business day):
 
@@ -1320,7 +1320,7 @@ Example output (portfolio daily export; one point per business day):
       "frequency": "daily",
       "closing_nav": 1000200,
       "flows_net": 0,
-      "implied_pnl": 200,
+      "period_pnl": 200,
       "identity_exact": true
     },
     {
@@ -1329,14 +1329,14 @@ Example output (portfolio daily export; one point per business day):
       "frequency": "daily",
       "closing_nav": 0,
       "flows_net": -1054031.750310824,
-      "implied_pnl": 0,
+      "period_pnl": 0,
       "identity_exact": true
     },
     { "…": "remaining 4 points, same shape" }
   ],
   "notes": [
     "NAV chain residuals against printed returns: 1",
-    "implied_pnl suppressed on points with a broken NAV chain: 1"
+    "period_pnl suppressed on points with a broken NAV chain: 1"
   ]
 }
 ```
@@ -1503,7 +1503,7 @@ Example output:
   "dated_flows": [
     {
       "date": "2026-01-05",
-      "amount_usd": 300000
+      "flow_usd": 300000
     },
     "..."
   ]

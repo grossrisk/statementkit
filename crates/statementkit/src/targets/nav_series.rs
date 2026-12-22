@@ -7,9 +7,9 @@
 //! `Deposits & Withdrawals` rows as `flows_net` (0 when a
 //! period has no flow rows). A point carries `period_from, period_to,
 //! frequency, closing_nav, flows_net, identity_exact` plus presence-
-//! only `implied_pnl`. The chain check is flow-at-open:
+//! only `period_pnl`. The chain check is flow-at-open:
 //! `closing_t = (closing_{t-1} + flows_t)·(1 + r_t/100)` — the
-//! convention measured on the real exports (D2 ruling). `implied_pnl`
+//! convention measured on the real exports (D2 ruling). `period_pnl`
 //! = `closing_t - closing_{t-1}` minus the flow compounded at the
 //! day's return (0 on zero-flow points; the first point chains from
 //! the `BeginningNAV` anchor): emitted on every evaluable point whose
@@ -296,7 +296,7 @@ impl Target for NavSeries {
         }
         if suppressed > 0 {
             notes.push(Value::Str(format!(
-                "implied_pnl suppressed on points with a broken NAV chain: {}",
+                "period_pnl suppressed on points with a broken NAV chain: {}",
                 suppressed
             )));
         }
@@ -332,7 +332,7 @@ fn point_json(
         ("flows_net".to_string(), Value::num(&flows)),
     ];
     if let Some(v) = implied {
-        keys.push(("implied_pnl".to_string(), Value::num(&v)));
+        keys.push(("period_pnl".to_string(), Value::num(&v)));
     }
     keys.push((
         "identity_exact".to_string(),

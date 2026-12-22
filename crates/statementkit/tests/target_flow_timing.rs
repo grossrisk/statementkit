@@ -44,10 +44,10 @@ fn withdrawal_after_weakness_classified() {
 fn dated_rows_listed_beside_curve() {
     let report = report_fixture_set(4);
     assert!(
-        report.contains("{\"date\":\"2026-01-05\",\"amount_usd\":300000}"),
+        report.contains("{\"date\":\"2026-01-05\",\"flow_usd\":300000}"),
         "{report}"
     );
-    assert!(report.contains("\"amount_usd\":-200000"), "{report}");
+    assert!(report.contains("\"flow_usd\":-200000"), "{report}");
 }
 
 #[test]
