@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX activity export with Flex Trades open/close
+     indicators: open 10 ZZZ at 10.00 then close 10 at 11.00.
+     All accounts and numbers are fictional. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" currency="USD"
+  fromDate="20240103" toDate="20240105" period="CUSTOM"
+  whenGenerated="2024-01-06, 08:00:00">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20240103;093000" quantity="10" tradePrice="10.00"
+  proceeds="-100.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20240105;093000" quantity="-10" tradePrice="11.00"
+  proceeds="110.00" ibCommission="-1.00" fifoPnlRealized="9.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

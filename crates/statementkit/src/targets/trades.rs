@@ -25,7 +25,11 @@
 //!
 //! `records[]` re-emits every deduped fill in match order, dated by
 //! its printed `Date/Time` (settle dates are not printed here, never
-//! fabricated); aggregates stay the summary above.
+//! fabricated); aggregates stay the summary above. Flex rows carry no
+//! `Code`: derive `O`/`C` from `Open/Close Indicator`, else pass the
+//! projected `Transaction Type` through verbatim (same predicates as
+//! CSV). Flex also carries no `Basis` cell, so `basis` stays null and
+//! the realized identity cannot fire without it.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -87,6 +91,18 @@ fn stamp_to_ts(stamp: &str) -> Option<(i64, String)> {
         days * 86400 + parts[0] * 3600 + parts[1] * 60 + parts[2],
         date.to_string(),
     ))
+}
+
+fn derived_code(row: &RowRef) -> String {
+    if let Some(code) = row.cell("Code") {
+        return code.to_string();
+    }
+    match row.cell("Open/Close Indicator").map(str::trim) {
+        Some("O") => return "O".to_string(),
+        Some("C") => return "C".to_string(),
+        _ => {}
+    }
+    row.cell("Transaction Type").unwrap_or("").to_string()
 }
 
 fn is_option_symbol(symbol: &str) -> bool {
@@ -162,7 +178,7 @@ impl Target for Trades {
             comm: parse_cell(cell_any(["Comm/Fee", "Comm in USD"])),
             basis: parse_cell(row.cell("Basis")),
             realized: parse_cell(realized_raw),
-            code: row.cell("Code").unwrap_or("").to_string(),
+            code: derived_code(row),
             forex,
             acct: None,
         });

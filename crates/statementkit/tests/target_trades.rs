@@ -130,11 +130,21 @@ fn dated_fill_records() {
 #[test]
 fn flex_fill_record() {
     let report = report_csvs(&[&fixture("flex_full.xml")], 13);
-    // empty Code is not printed; a missing Basis cell prints null
+    // Flex derives the code token from its projected signals; a missing
+    // Basis cell still prints null.
     assert!(
-        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":null,\"realized\":1,\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"}"),
+        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":null,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"}"),
         "{report}"
     );
+}
+
+#[test]
+fn flex_open_close_indicators_derive_code_and_match_fifo() {
+    let report = report_csvs(&[&fixture("flex_trade_codes.xml")], 11);
+    assert!(report.contains("\"code\":\"O\""), "{report}");
+    assert!(report.contains("\"code\":\"C\""), "{report}");
+    assert!(report.contains("\"closes_matched\":1"), "{report}");
+    assert!(report.contains("\"basis\":null"), "{report}");
 }
 
 #[test]
