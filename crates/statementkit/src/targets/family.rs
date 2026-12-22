@@ -1,24 +1,19 @@
-//! `family-stated`: the family as the statements state it.
+//! `family`: the family as the statements state it, with the detection
+//! signals folded into one simple per-account record.
 //!
-//! Reads `Account Information` (`Account`, `Account Type`,
-//! `Account Capabilities`, `Accounts Included`), counts
-//! `Account`-tagged activity rows per section and per named
-//! account, and records where the family-only blocks appear
-//! (`Net Asset Value`, `Change in Combined NAV`, each
-//! `Time Weighted Rate of Return` cell). No derivation — this is
-//! the ground map of which numbers carry an `Account` column and
-//! which exist only at family level.
-//!
-//! The lone `Time Weighted Rate of Return` cell is the family's;
-//! the NAV blocks carry no `Account` column at all. Activity rows
-//! naming a listed member (rather than the primary) are counted —
-//! in the corpus they number zero, and because member funding
-//! transfers are not posted either, nothing in a family statement
-//! reveals how much capital stands behind a member.
+//! Reads `Account Information` (`Account`, `Account Type`, `Master Name`,
+//! `Account Capabilities`, `Accounts Included`), counts `Account`-tagged
+//! activity rows per section and per named account, and records where the
+//! family-only blocks appear (`Net Asset Value`, `Change in Combined NAV`,
+//! each `Time Weighted Rate of Return` cell). Detection signals ride the
+//! same records: the combined marker, legs, member rows, and the
+//! Disclaimer's `combine_reason` framing. No derivation of capital behind a
+//! member: activity rows naming a listed member are counted even when they
+//! are zero, and member funding transfers are not posted.
 //!
 //! Section titles and header fields are also scanned for
-//! margin/liquidity/buying-power vocabulary; those sections
-//! simply do not exist in Flex exports, and the scan says so.
+//! margin/liquidity/buying-power vocabulary; those sections simply do not
+//! exist in Flex exports, and the scan says so.
 
 use std::collections::BTreeMap;
 
@@ -44,37 +39,49 @@ struct Family {
     files: usize,
     account_type: Option<String>,
     capabilities: Option<String>,
+    master_name: Option<String>,
     included: Option<Vec<String>>,
     account_marker: Option<String>,
     tagged: BTreeMap<String, BTreeMap<String, usize>>,
     nav_files: usize,
     combined_nav_files: usize,
     twr_rate_rows: usize,
+    legs: usize,
+    combine_reason: Option<String>,
 }
 
-pub struct FamilyStated {
+pub struct FamilyScan {
     account_meta: Option<String>,
     info: BTreeMap<String, String>,
     families: BTreeMap<String, Family>,
     file_has_nav: bool,
     file_has_combined: bool,
+    file_combined_stated: bool,
+    file_digital_asset: bool,
     margin_like: BTreeMap<String, usize>,
     sections_seen: BTreeMap<String, usize>,
 }
 
-impl FamilyStated {
+impl FamilyScan {
     pub fn new() -> Self {
-        FamilyStated {
+        FamilyScan {
             account_meta: None,
             info: BTreeMap::new(),
             families: BTreeMap::new(),
             file_has_nav: false,
             file_has_combined: false,
+            file_combined_stated: false,
+            file_digital_asset: false,
             margin_like: BTreeMap::new(),
             sections_seen: BTreeMap::new(),
         }
     }
+
+    fn family_for(&mut self, id: &str) -> &mut Family {
+        self.families.entry(id.to_string()).or_default()
+    }
 }
+
 fn marker_of(raw: &str) -> Option<String> {
     let start = raw.find('(')?;
     let end = raw.rfind(')')?;
@@ -92,15 +99,16 @@ fn margin_like_word(text: &str) -> bool {
         || t.replace([' ', '_'], "-").contains("buying-power")
 }
 
-impl FamilyStated {
-    fn family_for(&mut self, id: &str) -> &mut Family {
-        self.families.entry(id.to_string()).or_default()
-    }
+fn included_list(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(|s| bare_id(s.trim()))
+        .filter(|s| !s.is_empty())
+        .collect()
 }
 
-impl Target for FamilyStated {
+impl Target for FamilyScan {
     fn name(&self) -> &'static str {
-        "family-stated"
+        "family"
     }
 
     fn on_file_begin(&mut self) {
@@ -108,6 +116,8 @@ impl Target for FamilyStated {
         self.info.clear();
         self.file_has_nav = false;
         self.file_has_combined = false;
+        self.file_combined_stated = false;
+        self.file_digital_asset = false;
     }
 
     fn on_meta(&mut self, key: &str, value: &str) {
@@ -132,6 +142,15 @@ impl Target for FamilyStated {
             }
             "Net Asset Value" => self.file_has_nav = true,
             "Change in Combined NAV" => self.file_has_combined = true,
+            "Disclaimer" => {
+                let joined = row.cells.join(" ").to_lowercase();
+                if joined.contains("combined statement") {
+                    self.file_combined_stated = true;
+                }
+                if joined.contains("digital asset") {
+                    self.file_digital_asset = true;
+                }
+            }
             _ => {}
         }
         if row
@@ -174,9 +193,17 @@ impl Target for FamilyStated {
             .unwrap_or_else(|| "unknown".to_string());
         let acc_type = self.info.get("Account Type").cloned();
         let caps = self.info.get("Account Capabilities").cloned();
+        let master = self.info.get("Master Name").cloned();
         let included = self.info.get("Accounts Included").cloned();
         let has_nav = self.file_has_nav;
         let has_combined = self.file_has_combined;
+        let reason = if self.file_digital_asset {
+            "securities_digital_asset_accounts"
+        } else if self.file_combined_stated {
+            "combined_statement_framing_not_classified"
+        } else {
+            "no_combined_statement_disclaimer"
+        };
         let fam = self.family_for(&id);
         fam.files += 1;
         if let Some(v) = acc_type {
@@ -185,15 +212,15 @@ impl Target for FamilyStated {
         if let Some(v) = caps {
             fam.capabilities = Some(v);
         }
+        if let Some(v) = master {
+            fam.master_name = Some(v);
+        }
         if let Some(v) = &stated {
             fam.account_marker = marker_of(v);
         }
         if let Some(v) = included {
-            let list: Vec<String> = v
-                .split(',')
-                .map(|s| bare_id(s.trim()))
-                .filter(|s| !s.is_empty())
-                .collect();
+            let list = included_list(&v);
+            fam.legs = fam.legs.max(list.len().max(1));
             match &fam.included {
                 Some(cur) => {
                     if cur.len() < list.len() {
@@ -203,6 +230,7 @@ impl Target for FamilyStated {
                 None => fam.included = Some(list),
             }
         }
+        fam.combine_reason = Some(reason.to_string());
         if has_nav {
             fam.nav_files += 1;
         }
@@ -218,14 +246,6 @@ impl Target for FamilyStated {
                 .included
                 .as_ref()
                 .map(|inc| inc.iter().filter(|a| *a != id).cloned().collect());
-            let mut member_named = 0usize;
-            if let Some(m) = &members {
-                for (acct, secs) in &fam.tagged {
-                    if m.contains(&bare_id(acct)) {
-                        member_named += secs.values().sum::<usize>();
-                    }
-                }
-            }
             let mut section_totals: BTreeMap<String, usize> = BTreeMap::new();
             let by_account: Vec<Value> = fam
                 .tagged
@@ -274,11 +294,16 @@ impl Target for FamilyStated {
                     fam.capabilities.clone().map_or(Value::Null, Value::Str),
                 ),
                 (
+                    "master_name".to_string(),
+                    fam.master_name.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
                     "members".to_string(),
                     members
                         .map(|m| Value::Arr(m.into_iter().map(Value::Str).collect()))
                         .unwrap_or(Value::Null),
                 ),
+                ("legs".to_string(), Value::Num(fam.legs.max(1).to_string())),
                 ("files".to_string(), Value::Num(fam.files.to_string())),
                 (
                     "nav_files".to_string(),
@@ -295,8 +320,8 @@ impl Target for FamilyStated {
                 ("tagged_rows".to_string(), Value::Arr(totals)),
                 ("tagged_by_account".to_string(), Value::Arr(by_account)),
                 (
-                    "member_named_rows".to_string(),
-                    Value::Num(member_named.to_string()),
+                    "combine_reason".to_string(),
+                    fam.combine_reason.clone().map_or(Value::Null, Value::Str),
                 ),
             ]));
         }
@@ -308,6 +333,14 @@ impl Target for FamilyStated {
                 "no Accounts Included line in any fed file".to_string(),
             ));
         }
+        notes.push(Value::Str(
+            "detection sees the group, never the arrangement: legs counted are not legs trading"
+                .to_string(),
+        ));
+        notes.push(Value::Str(
+            "the word family appears in no file; combine_reason is the Disclaimer's own framing, classified not quoted"
+                .to_string(),
+        ));
         Value::Obj(vec![
             ("families".to_string(), Value::Arr(list)),
             (

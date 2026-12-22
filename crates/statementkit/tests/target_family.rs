@@ -1,10 +1,10 @@
-//! `family-stated` target tests.
+//! `family` target tests.
 
 use statementkit::Session;
 
 fn report_fixture_set(chunk: usize) -> String {
-    let names = ["family_m1.csv", "family_m2.csv"];
-    let mut s = Session::open(&["family-stated"]).expect("target exists");
+    let names = ["family_m1.csv", "family_m2.csv", "family_m3.csv"];
+    let mut s = Session::open(&["family"]).expect("target exists");
     for name in names {
         let path = format!("{}/../../tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
         let bytes = std::fs::read(path).expect("fixture missing");
@@ -28,6 +28,10 @@ fn stated_membership_and_types() {
         report.contains("\"account_type\":\"Institution Master\""),
         "{report}"
     );
+    assert!(
+        report.contains("\"master_name\":\"SYNTH GROUP LLC\""),
+        "{report}"
+    );
     assert!(report.contains("\"members\":null"), "{report}");
 }
 
@@ -44,7 +48,6 @@ fn tagged_rows_counted_per_section() {
     );
 }
 
-// marker variant and bare id of one account land under one key
 #[test]
 fn account_marker_does_not_split_counts() {
     let report = report_fixture_set(6);
@@ -58,18 +61,26 @@ fn account_marker_does_not_split_counts() {
 }
 
 #[test]
-fn member_named_rows_counted() {
-    let report = report_fixture_set(4);
-    // the fixture posts one D&W row naming the listed member
-    assert!(report.contains("\"member_named_rows\":1"), "{report}");
-}
-
-#[test]
 fn family_blocks_and_twr_rate_rows_recorded() {
     let report = report_fixture_set(3);
     assert!(report.contains("\"nav_files\":1"), "{report}");
     assert!(report.contains("\"combined_nav_files\":1"), "{report}");
     assert!(report.contains("\"twr_rate_rows\":1"), "{report}");
+}
+
+#[test]
+fn detection_signals_merged() {
+    let report = report_fixture_set(4);
+    assert!(report.contains("\"legs\":2"), "{report}");
+    assert!(report.contains("\"legs\":1"), "{report}");
+    assert!(
+        report.contains("\"combine_reason\":\"securities_digital_asset_accounts\""),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"combine_reason\":\"no_combined_statement_disclaimer\""),
+        "{report}"
+    );
 }
 
 #[test]
@@ -82,11 +93,11 @@ fn no_margin_sections_found() {
 fn fixtures_match_vector() {
     let report = report_fixture_set(7);
     let want = std::fs::read_to_string(format!(
-        "{}/../../tests/vectors/family_stated.json",
+        "{}/../../tests/vectors/family.json",
         env!("CARGO_MANIFEST_DIR")
     ))
     .expect("vector missing");
-    let prefix = "{\"files\":2,\"targets\":{\"family-stated\":";
+    let prefix = "{\"files\":3,\"targets\":{\"family\":";
     let rest = report.strip_prefix(prefix).expect("report shape");
     let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
     assert_eq!(&rest[..end], want.trim_end());

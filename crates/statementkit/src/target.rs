@@ -350,13 +350,8 @@ pub(crate) fn registry() -> &'static [(&'static str, Factory, &'static [&'static
             &[],
         ),
         (
-            "family-stated",
-            |p| plain(p, targets::family_stated::FamilyStated::new()),
-            &[],
-        ),
-        (
-            "family-detected",
-            |p| plain(p, targets::family_detected::FamilyDetected::new()),
+            "family",
+            |p| plain(p, targets::family::FamilyScan::new()),
             &[],
         ),
         (

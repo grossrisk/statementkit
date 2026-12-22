@@ -182,8 +182,7 @@ and its Flex XML twin produce field-identical fragments).
 | `capital-base` | Trades, Open Positions | `legs[]{account,ratios,bases}, vol_target, notes` |
 | `cash-books` | Cash Report, Forex Balances | `books[]{as_of,base_currency,cash_base_ccy,cash_all_ccy,forex_balances_usd,notes[]}` |
 | `economics` | Change in NAV, Cash Report | `account, year, months, avg_nav, nav_min, nav_max, turnover_pct, cost_ratio, income_yield, tax_efficiency, effective_borrow_rate, win_rate, payoff_ratio, expectancy, non_usd_rows` |
-| `family-detected` | all section titles | `detections[]{account,combined_marker,legs,master_name,account_type,nav_twin,account_column_sections,member_rows,combine_reason}, corpus, notes` |
-| `family-stated` | all section titles | `families[]{account,marker,account_type,capabilities,members,files,nav_files,combined_nav_files,twr_rate_rows,tagged_rows,tagged_by_account,member_named_rows}, sections_scanned, margin_like_sections, notes` |
+| `family` | all section titles | `families[]{account,marker,account_type,capabilities,master_name,members,legs,files,nav_files,combined_nav_files,twr_rate_rows,tagged_rows,tagged_by_account,combine_reason}, sections_scanned, margin_like_sections, notes` |
 | `financing-legs` | Open Positions, Interest | `legs[]{account,buckets,non_usd_rows}, members_without_interest, notes` |
 | `flow-timing` | Cash Report, Change in NAV | `window, twr, mwr_xirr_annualized, behavior_gap_annualized, flow_periods, events[]{period_from,period_to,flow_usd,flow_over_nav,prior_drift,next_drift,class}, dated_flows[]{date,amount_usd}, notes` |
 | `fx-exposure` | Open Positions, FX Translation | `snapshots, months[]{month,days,net_over_nav_avg,gross_over_nav_avg,gross_over_nav_max,top_currencies}, other_fx_translations, notes` |
@@ -243,8 +242,7 @@ and its Flex XML twin produce field-identical fragments).
 | [wash-sales](#wash-sales) | Monthly |
 | [roll-yield](#roll-yield) | Monthly |
 | [basis-recon](#basis-recon) | Monthly |
-| [family-stated](#family-stated) | Monthly |
-| [family-detected](#family-detected) | Any frequency |
+| [family](#family) | Monthly; Any frequency |
 | [ticker-map](#ticker-map) | Monthly |
 | [quality](#quality) | Monthly |
 | [perf-summary](#perf-summary) | Analysis export |
@@ -2057,11 +2055,11 @@ Example output:
 
 ## Family and corpus metadata
 
-### family-stated
+### family
 
-Reports the family exactly as the statements state it: the stated Account, Account Type, Account Capabilities and Accounts Included members, plus row counts of `Account`-tagged activity sections per named account and where family-only blocks (Net Asset Value, Change in Combined NAV, the TWR cell) appear. No derivation; it is the ground map of which numbers carry an Account column and which exist only at family level. Row counts sum every fed file: overlapping dailies/monthly periods double-count rows by design, because this target reports what the statements printed, not a dedup.
+Reports the family as the statements state it, with the detection signals folded into one per-account record: Account, Account Type, Account Capabilities, Master Name, Accounts Included members, the `(Custom Consolidated)` marker, leg count, row counts of `Account`-tagged activity sections per named account, where family-only blocks (Net Asset Value, Change in Combined NAV, the TWR cell) appear, and the Disclaimer's classified `combine_reason`. No derivation; it is the ground map of which numbers carry an Account column and which exist only at family level. Row counts sum every fed file: overlapping dailies/monthly periods double-count rows by design, because this target reports what the statements printed, not a dedup.
 
-**Statements:** Monthly; Vector feeds the two consolidated monthlies family_m1.csv + family_m2.csv; row counts sum every fed file.
+**Statements:** Monthly; Any frequency (signals are per fed file and frequency-free); vector uses family_m1..family_m3, one record each.
 
 Example output:
 
@@ -2073,9 +2071,11 @@ Example output:
       "marker": "(Custom Consolidated)",
       "account_type": "Institution Client",
       "capabilities": "Portfolio Margin",
+      "master_name": "SYNTH GROUP LLC",
       "members": [
         "UZZZZZZZ"
       ],
+      "legs": 2,
       "files": 1,
       "nav_files": 1,
       "combined_nav_files": 1,
@@ -2087,52 +2087,18 @@ Example output:
         },
         "..."
       ],
-      "member_named_rows": 1
-    },
-    "..."
-  ],
-  "sections_scanned": 13,
-  "margin_like_sections": []
-}
-```
-
-### family-detected
-
-Answers "is this a family statement" with five string-level signals per file, no interpretation: combined marker, Accounts Included leg count, Master Name/Account Type hierarchy, the raw Header-row Change in Combined NAV vs Change in NAV twin, and an Account column on activity sections, plus member_rows and a classified combine_reason. The parser aliases NAV data rows into the combined block, so only the raw Header-row tag distinguishes a true twin from nav-only.
-
-**Statements:** Any frequency; Signals are per fed file and frequency-free; vector uses family_m1..family_m3, one detection each.
-
-Example output:
-
-```json
-{
-  "detections": [
-    {
-      "account": "UXXXXXXX",
-      "combined_marker": true,
-      "legs": 2,
-      "master_name": true,
-      "account_type": "Institution Client",
-      "nav_twin": "twin",
-      "account_column_sections": 3,
-      "member_rows": 1,
+      "tagged_by_account": [
+        "..."
+      ],
       "combine_reason": "securities_digital_asset_accounts"
     },
-    {
-      "account": "UYYYYYYY",
-      "combined_marker": false,
-      "legs": 1,
-      "nav_twin": "no-nav-tag",
-      "member_rows": 0
-    },
     "..."
   ],
-  "corpus": {
-    "files_scanned": 3,
-    "combined_marker_files": 1,
-    "nav_twin_files": 1,
-    "member_rows_total": 1
-  }
+  "sections_scanned": 16,
+  "margin_like_sections": [],
+  "notes": [
+    "..."
+  ]
 }
 ```
 
