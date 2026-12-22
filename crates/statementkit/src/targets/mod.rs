@@ -37,6 +37,7 @@ pub mod risk_measures;
 pub mod risk_ratios;
 pub mod risk_series;
 pub mod roll_yield;
+pub mod series;
 pub mod stock_loan;
 pub mod subaccount_ledger;
 pub mod subset_calendar;

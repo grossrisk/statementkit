@@ -11,37 +11,20 @@
 //! `return-series`: drift is echoed per row and counted, never
 //! coerced.
 
-use crate::dates;
-use crate::dec::Dec;
 use crate::json::Value;
-use crate::target::{AcctStamp, RowRef, Target};
+use crate::target::{RowRef, Target};
 
-use super::fields::portfolio_ret;
-use super::fields::{opt_num, pair};
-use super::return_series::ReturnSeries;
+use super::series::{SeriesMode, SeriesReader};
 
-const SECTION: &str = "Cumulative Benchmark Comparison";
-
-fn hundred() -> Dec {
-    Dec::scaled(Dec::ONE.to_scaled() * 100)
-}
-
-#[derive(Default)]
 pub struct GrowthSeries {
-    records: Vec<Value>,
-    stamp: AcctStamp,
-    accts: Vec<Option<String>>,
-    drifted_rows: usize,
-    unparsed_labels: usize,
-    first_names: Vec<Option<String>>,
-    scope: Option<String>,
-    saw_monthly: bool,
-    saw_daily: bool,
+    inner: SeriesReader,
 }
 
 impl GrowthSeries {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            inner: SeriesReader::new("Cumulative Benchmark Comparison", SeriesMode::Vami),
+        }
     }
 }
 
@@ -51,101 +34,22 @@ impl Target for GrowthSeries {
     }
 
     fn on_row(&mut self, row: &RowRef) {
-        // Only rows LABELED Introduction carry scope: headerless
-        // Profile rows ride the open section with shifted cells.
-        if row.title == "Introduction" && row.label == "Introduction" {
-            if let Some(a) = row.cell("Account").map(str::trim).filter(|a| !a.is_empty()) {
-                self.scope = Some(a.to_string());
-            }
-            return;
-        }
-        if row.title != SECTION {
-            return;
-        }
-        let label = row.cell("Date").unwrap_or("").trim();
-        let Some((from, to, grain)) = dates::series_date(label) else {
-            self.unparsed_labels += 1;
-            return;
-        };
-        match grain {
-            "monthly" => self.saw_monthly = true,
-            _ => self.saw_daily = true,
-        }
-        let scope = self.scope.as_deref();
-        let mut drifted = false;
-        let mut bms: Vec<Value> = Vec::new();
-        // reuse the pair scan, then lift percents to base-100 levels
-        for (slot, (name, pct)) in ReturnSeries::export_pairs(row, scope)
-            .into_iter()
-            .enumerate()
-        {
-            match self.first_names.get(slot) {
-                None => self.first_names.push(Some(name.clone())),
-                Some(None) => self.first_names[slot] = Some(name.clone()),
-                Some(Some(first)) if first != &name => drifted = true,
-                _ => {}
-            }
-            let level = pct.map(|p| hundred() + p);
-            bms.push(Value::Obj(vec![
-                pair("name", Value::Str(name)),
-                pair("level", opt_num(level)),
-            ]));
-        }
-        if drifted {
-            self.drifted_rows += 1;
-        }
-        let vami = portfolio_ret(row, scope).map(|p| hundred() + p);
-        self.records.push(Value::Obj(vec![
-            pair("period_from", Value::Str(from)),
-            pair("period_to", Value::Str(to)),
-            pair("vami", opt_num(vami)),
-            pair("benchmarks", Value::Arr(bms)),
-        ]));
+        self.inner.on_row(row);
     }
 
     fn on_file_begin(&mut self) {
-        self.stamp.begin_file();
-        self.scope = None;
+        self.inner.on_file_begin();
     }
 
     fn on_file_accounts(&mut self, accounts: &[String], primary: Option<&str>) {
-        self.stamp.on_file_accounts(accounts, primary);
+        self.inner.on_file_accounts(accounts, primary);
     }
 
     fn on_file_end(&mut self) {
-        self.stamp.fill_missing(&mut self.accts, self.records.len());
+        self.inner.on_file_end();
     }
 
     fn report(&self) -> Value {
-        let mut notes = Vec::new();
-        if self.drifted_rows > 0 {
-            notes.push(format!(
-                "rows whose benchmark names differ from the column's first name: {}",
-                self.drifted_rows
-            ));
-        }
-        if self.unparsed_labels > 0 {
-            notes.push(format!(
-                "rows with unparsed month labels: {}",
-                self.unparsed_labels
-            ));
-        }
-        let frequency = match (self.saw_monthly, self.saw_daily) {
-            (true, true) => "irregular",
-            (true, false) => "monthly",
-            (false, true) => "daily",
-            (false, false) => "unknown",
-        };
-        Value::Obj(vec![
-            pair("frequency", Value::Str(frequency.to_string())),
-            pair(
-                "records",
-                Value::Arr(self.stamp.render(&self.records, &self.accts)),
-            ),
-            pair(
-                "notes",
-                Value::Arr(notes.into_iter().map(Value::Str).collect()),
-            ),
-        ])
+        self.inner.report()
     }
 }
