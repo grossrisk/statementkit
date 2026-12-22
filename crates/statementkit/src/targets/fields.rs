@@ -129,3 +129,18 @@ pub(crate) fn is_transfer(code: &str) -> bool {
 pub(crate) fn is_close(code: &str) -> bool {
     code.contains('C') || code.contains('A')
 }
+
+/// Trades code token: `Code` when printed, else Flex `Open/Close
+/// Indicator` (`O`/`C`), else the projected `Transaction Type`
+/// verbatim.
+pub(crate) fn derived_code(row: &RowRef) -> String {
+    if let Some(code) = row.cell("Code") {
+        return code.to_string();
+    }
+    match row.cell("Open/Close Indicator").map(str::trim) {
+        Some("O") => return "O".to_string(),
+        Some("C") => return "C".to_string(),
+        _ => {}
+    }
+    row.cell("Transaction Type").unwrap_or("").to_string()
+}

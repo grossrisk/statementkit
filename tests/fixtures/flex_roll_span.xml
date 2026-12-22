@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic two-account FLEX roll statement pinning per-account
+     roll-yield blocks: same root CL in both accounts, own multiplier
+     (1000 vs 2000) from Open Positions and own NAV per unit. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260601" toDate="20260630"
+  period="MONTH" whenGenerated="2026-07-01;00,01,02">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<ChangeInNAV accountId="AAA0000001" currency="USD"
+  startingValue="200000.00" endingValue="200000.00"
+  depositsWithdrawals="0.00" mtm="0.00"/>
+<OpenPositions>
+<OpenPosition accountId="AAA0000001" symbol="CLV6" currency="USD"
+  multiplier="1000" position="0" reportDate="20260630"/>
+</OpenPositions>
+<Trades>
+<Trade accountId="AAA0000001" symbol="CLU6" currency="USD"
+  dateTime="20260610;100000" quantity="2" tradePrice="70"
+  proceeds="-140.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="CLV6" currency="USD"
+  dateTime="20260611;100000" quantity="-2" tradePrice="69"
+  proceeds="138.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+<FlexStatement accountId="AAA0000002" fromDate="20260601" toDate="20260630"
+  period="MONTH" whenGenerated="2026-07-01;00,01,02">
+<AccountInformation accountId="AAA0000002" currency="USD"/>
+<ChangeInNAV accountId="AAA0000002" currency="USD"
+  startingValue="400000.00" endingValue="400000.00"
+  depositsWithdrawals="0.00" mtm="0.00"/>
+<OpenPositions>
+<OpenPosition accountId="AAA0000002" symbol="CLV6" currency="USD"
+  multiplier="2000" position="0" reportDate="20260630"/>
+</OpenPositions>
+<Trades>
+<Trade accountId="AAA0000002" symbol="CLU6" currency="USD"
+  dateTime="20260610;100000" quantity="4" tradePrice="80"
+  proceeds="-320.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000002" symbol="CLV6" currency="USD"
+  dateTime="20260611;100000" quantity="-4" tradePrice="82"
+  proceeds="328.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

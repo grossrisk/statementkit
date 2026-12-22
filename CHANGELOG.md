@@ -12,6 +12,9 @@ release note here.
   record `basis` populate on Flex rows.
 - `flow-timing`: periods key on `(account, from, to)`; spanning sessions
   append per-account `accounts[]` blocks before `notes`.
+- `roll-yield`: read Flex `Open/Close Indicator` via the shared
+  `derived_code` and `Field` NAV cells; spanning sessions append
+  per-account `accounts[]` blocks before `notes`.
 
 ## 0.7.9 — 2026-12-22
 
