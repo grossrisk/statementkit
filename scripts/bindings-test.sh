@@ -20,6 +20,8 @@ PY
 
 cargo build --release -p statementkit-c
 cargo build --release -p statementkit-c --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/statementkit_c.wasm bindings/node/wasm/statementkit_c.wasm
+export STATEMENTKIT_LIB="${STATEMENTKIT_LIB:-$PWD/target/release/libstatementkit_c.so}"
 
 echo '== python (ctypes) =='
 python3 bindings/python/test_stream.py
