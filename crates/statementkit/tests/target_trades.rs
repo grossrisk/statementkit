@@ -42,13 +42,13 @@ fn block_variants_keep_forex_and_futures_amounts() {
     // ES close matched from the Notional Value block; EUR close from the
     // Comm in USD block: both must be in the matched count
     assert!(report.contains("\"closes_matched\":4"), "{report}");
-    // forex carries no Realized P/L: only the four realized closes count
+    // forex carries no Realized P/L: only the non-forex closes count
     assert!(
-        report.contains("\"close_rows\":4,\"total\":-1185"),
+        report.contains("\"close_rows\":6,\"total\":-1185"),
         "{report}"
     );
     assert!(
-        report.contains("\"identity_ok\":4,\"identity_bad\":0"),
+        report.contains("\"identity_ok\":6,\"identity_bad\":0"),
         "{report}"
     );
 }
@@ -77,9 +77,9 @@ fn expiry_marker_kept_in_holds_excluded_from_hours() {
 fn duplicates_across_overlapping_files_drop_to_one_leg() {
     let one = fixture("trades_m1.csv");
     let twice = report_csvs(&[&one, &one], 13);
-    assert!(twice.contains("\"fills\":12"), "{twice}");
+    assert!(twice.contains("\"fills\":16"), "{twice}");
     assert!(
-        twice.contains("duplicate fills dropped (overlapping files): 12"),
+        twice.contains("duplicate fills dropped (overlapping files): 16"),
         "{twice}"
     );
     let once = report_csvs(&[&one], 13);
@@ -91,7 +91,7 @@ fn duplicates_across_overlapping_files_drop_to_one_leg() {
     assert_eq!(
         frag(&twice)
             .replace("\"blocks\":8", "\"blocks\":4",)
-            .replace("\"duplicate fills dropped (overlapping files): 12\",", "",),
+            .replace("\"duplicate fills dropped (overlapping files): 16\",", "",),
         frag(&once)
     );
 }
@@ -122,7 +122,7 @@ fn dated_fill_records() {
     // one record per deduped printed fill
     assert_eq!(
         report.matches("\"frequency\":\"daily\"").count(),
-        12,
+        16,
         "{report}"
     );
 }
@@ -176,6 +176,14 @@ fn flex_trade_code_provenance_keeps_type_values_unclassified() {
         report.contains("\"hours\":[{\"class\":\"other\",\"hour\":9,\"fills\":2},{\"class\":\"other\",\"hour\":10,\"fills\":1},{\"class\":\"other\",\"hour\":11,\"fills\":1},{\"class\":\"other\",\"hour\":12,\"fills\":1},{\"class\":\"other\",\"hour\":13,\"fills\":1}]"),
         "{report}"
     );
+    assert!(
+        report.contains("\"symbols\":[{\"symbol\":\"ZZZ\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-100,\"exit_qty\":-10,\"exit_proceeds\":110}],\"unclassified_fills\":4"),
+        "{report}"
+    );
+    assert!(
+        report.contains("fills not classified for symbols[] (no open/close token): 4"),
+        "{report}"
+    );
     assert!(report.contains("\"code\":\"O\""), "{report}");
     assert!(report.contains("\"code\":\"C\""), "{report}");
     assert!(report.contains("\"code\":\"ExchTrade\""), "{report}");
@@ -195,6 +203,63 @@ fn flex_placeholder_indicator_is_not_a_close_token() {
         report.contains("\"realized_pnl\":{\"close_rows\":0,\"total\":0,\"identity_ok\":0,\"identity_bad\":0,\"open_rows_with_pnl\":1}"),
         "{report}"
     );
+    assert!(
+        report.contains("\"symbols\":[],\"unclassified_fills\":2"),
+        "{report}"
+    );
+}
+
+#[test]
+fn symbol_rows_split_entry_exit_and_skip_transfers_markers() {
+    let report = report_csvs(&[&fixture("trades_m1.csv")], 13);
+    assert!(
+        report.contains("{\"symbol\":\"SPY\",\"side\":\"long\",\"entry_qty\":150,\"entry_proceeds\":-15000,\"exit_qty\":-200,\"exit_proceeds\":20350}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"symbol\":\"AAPL\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-1000,\"exit_qty\":0,\"exit_proceeds\":null}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"symbol\":\"SPY 18SEP26 650 C\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-2000,\"exit_qty\":-10,\"exit_proceeds\":0}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"symbol\":\"ZZZ\",\"side\":\"short\",\"entry_qty\":-25,\"entry_proceeds\":2500,\"exit_qty\":25,\"exit_proceeds\":-2475}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"symbols\":[{\"symbol\":\"AAPL\""),
+        "{report}"
+    );
+    assert!(!report.contains("\"symbol\":\"MSFT\",\"side\""), "{report}");
+    assert!(!report.contains("\"symbol\":\"XYZ\",\"side\""), "{report}");
+    assert!(report.contains("\"unclassified_fills\":2"), "{report}");
+    assert!(
+        report.contains("fills not classified for symbols[] (no open/close token): 2"),
+        "{report}"
+    );
+}
+
+#[test]
+fn proceeds_sum_only_printed_values_and_zero_quantity_adds_no_bucket() {
+    let csv =
+        b"Trades,Header,Symbol,Date/Time,Quantity,Proceeds,Comm/Fee,Basis,Realized P/L,Code\n\
+                Trades,Data,ABC,\"2026-10-01, 10:00:00\",10,-100.1,0,100.1,0,O\n\
+                Trades,Data,ABC,\"2026-10-01, 11:00:00\",5,-0.2,0,50,0,O\n\
+                Trades,Data,ABC,\"2026-10-01, 11:30:00\",1,,0,10,0,O\n\
+                Trades,Data,DEF,\"2026-10-01, 12:00:00\",-4,,0,0,0,C\n\
+                Trades,Data,GHI,\"2026-10-01, 13:00:00\",0,-7,0,7,0,O\n";
+    let report = report_csvs(&[csv], 9);
+    assert!(
+        report.contains("{\"symbol\":\"ABC\",\"side\":\"long\",\"entry_qty\":16,\"entry_proceeds\":-100.3,\"exit_qty\":0,\"exit_proceeds\":null}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("{\"symbol\":\"DEF\",\"side\":\"long\",\"entry_qty\":0,\"entry_proceeds\":null,\"exit_qty\":-4,\"exit_proceeds\":null}"),
+        "{report}"
+    );
+    assert!(!report.contains("\"symbol\":\"GHI\",\"side\""), "{report}");
 }
 
 #[test]
@@ -214,6 +279,14 @@ fn spanning_files_stamp_records_first() {
         report.contains("{\"account\":\"BBB0000003\",\"symbol\":\"XYZ\",\"quantity\":-10"),
         "{report}"
     );
+    assert!(
+        report.contains("\"symbols\":[{\"account\":\"AAA0000002\",\"symbol\":\"XYZ\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-1000,\"exit_qty\":0,\"exit_proceeds\":null},{\"account\":\"BBB0000003\",\"symbol\":\"XYZ\",\"side\":\"long\",\"entry_qty\":0,\"entry_proceeds\":null,\"exit_qty\":-10,\"exit_proceeds\":1100}]"),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"symbols\":[{\"account\":\"AAA0000002\",\"symbol\":\"XYZ\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-1000,\"exit_qty\":0,\"exit_proceeds\":null}],\"unclassified_fills\":0,\"records\":[{\"account\":\"AAA0000002\""),
+        "{report}"
+    );
 }
 
 #[test]
@@ -228,6 +301,16 @@ fn fixtures_match_vector() {
     let rest = report.strip_prefix(prefix).expect("report shape");
     let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
     assert_eq!(&rest[..end], want.trim_end());
+}
+
+#[test]
+fn empty_session_emits_empty_symbols_and_zero_unclassified() {
+    let s = Session::open(&["trades"]).expect("target exists");
+    let report = s.report_text();
+    assert!(
+        report.contains("\"symbols\":[],\"unclassified_fills\":0"),
+        "{report}"
+    );
 }
 
 #[test]

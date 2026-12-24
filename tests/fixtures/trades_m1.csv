@@ -10,6 +10,10 @@ Trades,Data,SPY,"2026-09-02, 14:00:00",-150,15300,-25,-15000,275,C
 Trades,Data,SPY,"2026-09-03, 14:00:00",-50,5050,-10,-5000,40,C
 Trades,Data,AAPL,"2026-09-04, 09:45:00",10,-1000,-2,1000,12,O
 Trades,Data,MSFT,"2026-09-05, 12:00:00",200,-20000,0,20000,0,IA
+Trades,Data,ZZZ,"2026-09-02, 11:00:00",-25,2500,0,-2475,0,O
+Trades,Data,ZZZ,"2026-09-03, 11:00:00",25,-2475,0,2475,0,C
+Trades,Data,XYZ,"2026-09-04, 11:00:00",5,-50,0,50,0,
+Trades,Data,XYZ,"2026-09-04, 12:00:00",1,-10,0,10,0,C;O
 Trades,Header,Symbol,Date/Time,Quantity,Notional Value,Comm/Fee,Basis,Realized P/L,Code
 Trades,Data,ES,"2026-09-06, 18:30:00",1,-50000,0,50000,0,O
 Trades,Data,ES,"2026-09-07, 09:35:00",-1,50500,0,-50000,500,C

@@ -107,6 +107,10 @@ the same `meta.files[*]` entry (accounts, `from`/`to`, currency), the
 `meta.accounts` union, and the decision whether records stamp an
 `account` key.
 
+Entry/exit quantities per symbol are fill-derived and live on
+`trades.symbols[]` (`Trades` only); the portfolio-analysis `Trade
+Summary` remains a different rolled shape and is not merged into it.
+
 Postings dates and the attributed account are per-encoding too. Detail
 targets read ONE posting-date precedence (`Date` → `Date/Time` →
 `Pay Date`) and ONE account chain (row `Account` cell → the unit's

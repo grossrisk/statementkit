@@ -5,6 +5,10 @@ release note here.
 
 ## Unreleased
 
+- `trades`: additive `symbols[]` entry/exit buckets per symbol/side
+  (also in each `accounts[]` block) and `unclassified_fills`; proceeds
+  sum only printed values, markers exit, transfers are excluded, and
+  blank/combined codes stay unclassified rather than guessed.
 - `trades` / `roll-yield` code predicates split codes into trimmed
   tokens and carry code provenance: CSV `Code` and non-empty Flex
   `Open/Close Indicator` (verbatim, including combined tokens) classify,

@@ -200,7 +200,7 @@ and its Flex XML twin produce field-identical fragments).
 | `symbol-pnl` | Realized & Unrealized Performance Summary, Dividends, Change in Dividend Accruals, Borrow Fee Details, Open Positions; PA: Trade Summary, Performance by Symbol | `records[]{account?,symbol,realized,delta_unrealized,dividends,borrow_fee,all_in,frequency,period_from,period_to,is_open?}`, PA rows `{account?,symbol,description?,instrument?,sector?,currency?,dividends?,realized?,unrealized_pnl?,trading{bought,sold},performance{avg_weight,return,contribution},frequency,period_from,period_to,is_open?}, notes` |
 | `tail-risk` | Change in NAV / stated returns | `frequency, points, from, to, skew, excess_kurtosis, tail_ratio, levels[]{alpha,var_hist_ratio,cvar_hist_ratio,var_norm_ratio,var_cf_ratio,var_amount,cvar_amount}` |
 | `ticker-map` | all ticker-bearing sections | `sections, vocabulary_symbols, notes` |
-| `trades` | Trades | `blocks, fills, transfers, marker_close_rows, closes_matched, closes_censored, hold_seconds, hours[]{class,hour,fills}, realized_pnl, records[]{account?,symbol,quantity,proceeds,comm,basis,realized,code?,frequency,period_from,period_to}, notes` |
+| `trades` | Trades | `blocks, fills, transfers, marker_close_rows, closes_matched, closes_censored, hold_seconds, hours[]{class,hour,fills}, realized_pnl, symbols[]{account?,symbol,side,entry_qty,entry_proceeds,exit_qty,exit_proceeds}, unclassified_fills, records[]{account?,symbol,quantity,proceeds,comm,basis,realized,code?,frequency,period_from,period_to}, notes` (top-level and each `accounts[]` block) |
 | `twr` | Change in NAV, Cash Report, Time Period Benchmark Comparison | `period, period_from, period_to, frequency, opening_nav, closing_nav, twr_stated, fallback, source, frag: chain, notes` |
 | `wash-sales` | Wash Sales, Trades | `symbols_flagged, loss_symbols, symbols[]{symbol,loss,flagged,share}, totals, notes` |
 | `weights` | Open Positions | `snapshots[]{date,nav,classes,symbols,plain_rows,option_units,futures_overlay,closure,notes}, dated_snapshots, notes` |
@@ -1769,9 +1769,11 @@ Example output:
 
 ### trades
 
-Execution structure from the repeating Trades blocks (read via column aliases so no asset-category variant is dropped): fills deduplicated across overlapping files, FIFO-matched into trades for hold-duration percentiles and hour histograms, with Realized P/L summed over close rows only. A close with no open lot is left-censored: hold unknown, P&L still counted. Fill stamps keep the file's printed zone (undeclared; IB convention US Eastern) and are never re-stamped; the session split is option vs other only: futures-vs-stocks would need instrument metadata the Trades section does not carry.
+Execution structure from the repeating Trades blocks (read via column aliases so no asset-category variant is dropped): fills deduplicated across overlapping files, FIFO-matched into trades for hold-duration percentiles and hour histograms, with Realized P/L summed over close rows only. A close with no open lot is left-censored: hold unknown, P&L still counted. Fill stamps keep the file's printed zone (undeclared; IB convention US Eastern) and are never re-stamped; the session split is option vs other only: futures-vs-stocks would need instrument metadata the Trades section does not carry. Flex projects `Trade Price` (`@tradePrice` → `Trade Price`) while CSV activity does not; the price stays unused by this target.
 
-`records[]` re-emits every deduped fill the matcher saw, in match order, one dated row each: the shipped per-row cells (`symbol, quantity, proceeds, comm, basis, realized`, empty cells null) with `frequency:"daily"` and `period_from`/`period_to` both set to the fill's printed `Date/Time` — a settle date is not printed by this section, so one is never fabricated. A non-empty `Code` rides through; Flex uses a non-empty `Open/Close Indicator` verbatim (trimmed, including combined tokens), else `Transaction Type` verbatim. Code predicates split on `;` and compare whole tokens (`C`/`A` close, `O` open, `Ep`/`Ex` markers, exact `A;C`, `IA`/`IM` transfers) and apply only to `Code`/indicator sources; `Transaction Type` fallback is never classified. Flex `cost` projects as `Basis` (the sign is not flipped — `-cost` matches 0/213 rows; the close identity fires on Flex rows too). `account` is prepended only when the session spans accounts. Rows with an unparsable stamp or quantity never reach `records[]` (counted as `unparsed`). When the session spans accounts, `accounts[]` appends before `notes`: one block per account with fills, `account` first followed by the same aggregate keys (`blocks`, `fills`, `transfers`, `marker_close_rows`, `closes_matched`, `closes_censored`, `hold_seconds`, `hours`, `realized_pnl`) and that account's own `records[]`; records are duplicated inside the blocks and blocks carry no `notes`. FIFO lots match per (account, symbol), never across accounts.
+`symbols[]` aggregates the deduplicated fills per `(symbol, side)` (top-level key also separates accounts when the session spans). Direction uses signed quantity: entry `> 0` is long, entry `< 0` short; exit `< 0` is long, exit `> 0` short; a fill lands on one side only, never netted. Each row is `{"symbol","side","entry_qty","entry_proceeds","exit_qty","exit_proceeds"}`; quantities are exact `Dec` sums and absent quantity buckets print `0`. Proceeds sum only the printed fills in exact `Dec`: mixed present/absent fills sum the printed values, and a bucket where none printed is `null`. Close tokens or marker codes are exits; transfer tokens are excluded from `symbols[]` like the transfers count, not counted unclassified. Blank/absent codes, `Type`-sourced codes, tokenless codes, and combined open+close codes (e.g. `C;O`) are unclassified: counted in `unclassified_fills`, never split or guessed; zero-quantity fills add no bucket. Rows sort by `(symbol, side[, account])` with long before short, are stamped through the same account-first rule as `records[]`, and appear both at top level and inside each `accounts[]` block, each with that block's own `unclassified_fills`. Top-level `notes` adds `fills not classified for symbols[] (no open/close token): N` only when the session total is > 0; blocks carry no `notes`. No average price is emitted (`Dec` has no general division; only quantity and proceeds).
+
+`records[]` re-emits every deduped fill the matcher saw, in match order, one dated row each: the shipped per-row cells (`symbol, quantity, proceeds, comm, basis, realized`, empty cells null) with `frequency:"daily"` and `period_from`/`period_to` both set to the fill's printed `Date/Time` — a settle date is not printed by this section, so one is never fabricated. A non-empty `Code` rides through; Flex uses a non-empty `Open/Close Indicator` verbatim (trimmed, including combined tokens), else `Transaction Type` verbatim. Code predicates split on `;` and compare whole tokens (`C`/`A` close, `O` open, `Ep`/`Ex` markers, exact `A;C`, `IA`/`IM` transfers) and apply only to `Code`/indicator sources; `Transaction Type` fallback is never classified. Flex `cost` projects as `Basis` (the sign is not flipped — `-cost` matches 0/213 rows; the close identity fires on Flex rows too). `account` is prepended only when the session spans accounts. Rows with an unparsable stamp or quantity never reach `records[]` (counted as `unparsed`). When the session spans accounts, `accounts[]` appends before `notes`: one block per account with fills, `account` first followed by the same aggregate keys (`blocks`, `fills`, `transfers`, `marker_close_rows`, `closes_matched`, `closes_censored`, `hold_seconds`, `hours`, `realized_pnl`, `symbols`, `unclassified_fills`) and that account's own `records[]`; records are duplicated inside the blocks and blocks carry no `notes`. FIFO lots match per (account, symbol), never across accounts.
 
 **Statements:** Monthly; Fixture trades_m1.csv (September monthly); dedups rows across overlapping files and reads daily and annual block variants (annuals drop the Account column).
 
@@ -1780,7 +1782,7 @@ Example output:
 ```json
 {
   "blocks": 4,
-  "fills": 12,
+  "fills": 16,
   "marker_close_rows": 1,
   "closes_matched": 4,
   "closes_censored": 1,
@@ -1792,12 +1794,13 @@ Example output:
     "same_day_share": 0.5
   },
   "realized_pnl": {
-    "close_rows": 4,
+    "close_rows": 6,
     "total": -1185,
-    "identity_ok": 4,
+    "identity_ok": 6,
     "identity_bad": 0,
     "open_rows_with_pnl": 1
-  }
+  },
+  "unclassified_fills": 2
 }
 ```
 

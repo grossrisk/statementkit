@@ -34,9 +34,22 @@
 //!
 //! When the session spans accounts, `accounts[]` appends before `notes`
 //! with one complete block per account that has fills: `account` first,
-//! the same aggregate keys, and that account's own `records[]` (records
-//! are duplicated inside blocks, per-account blocks carry no `notes`).
-//! FIFO lots match per (account, symbol), never across accounts.
+//! the same aggregate keys (including `symbols` and `unclassified_fills`),
+//! and that account's own `records[]` (records are duplicated inside
+//! blocks, per-account blocks carry no `notes`). FIFO lots match per
+//! (account, symbol), never across accounts.
+//!
+//! `symbols[]` aggregates deduplicated fills per `(symbol, side)`:
+//! entry fills with qty > 0 are long and qty < 0 short; exits with qty < 0
+//! are long and qty > 0 short; a fill lands on one side only, no netting.
+//! Proceeds sum the printed values in exact `Dec` (null only when none
+//! printed); absent quantity buckets print 0. Close/marker codes are exits,
+//! transfer tokens are excluded, and blank/Type/no-token/combined
+//! open+close codes are counted in `unclassified_fills` and never guessed.
+//! Rows sort by symbol then side (long before short), then account when the
+//! session spans; each `accounts[]` block repeats its own rows. Top-level
+//! `notes` gains one unclassified-count line only when the session total is
+//! positive.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -45,7 +58,9 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::fields::{CodeSrc, derived_code, is_close, is_marker, is_transfer, opt_num, pair};
+use super::fields::{
+    CodeSrc, derived_code, is_close, is_marker, is_open, is_transfer, opt_num, pair,
+};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Fill {
@@ -295,6 +310,113 @@ fn fill_records(fills: &[&Fill]) -> Vec<(Option<String>, Value)> {
         .collect()
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FillClass {
+    Transfer,
+    Entry,
+    Exit,
+    Unclassified,
+}
+
+fn classify_code(code: &str, src: CodeSrc) -> FillClass {
+    if src == CodeSrc::Type || code.trim().is_empty() {
+        return FillClass::Unclassified;
+    }
+    if is_transfer(code) {
+        return FillClass::Transfer;
+    }
+    let close = is_close(code);
+    let open = is_open(code);
+    if close && open {
+        return FillClass::Unclassified;
+    }
+    if close || is_marker(code) {
+        return FillClass::Exit;
+    }
+    if open {
+        return FillClass::Entry;
+    }
+    FillClass::Unclassified
+}
+
+#[derive(Default)]
+struct Bucket {
+    acct: Option<String>,
+    entry_qty: Dec,
+    entry_proceeds: Option<Dec>,
+    exit_qty: Dec,
+    exit_proceeds: Option<Dec>,
+}
+
+fn add_proceeds(slot: &mut Option<Dec>, p: Option<Dec>) {
+    if let Some(p) = p {
+        *slot = Some(slot.unwrap_or(Dec::ZERO) + p);
+    }
+}
+
+fn symbol_rows(fills: &[&Fill], sort_account: bool) -> (Vec<(Option<String>, Value)>, usize) {
+    let mut buckets: BTreeMap<(String, u8, Option<String>), Bucket> = BTreeMap::new();
+    let mut unclassified = 0usize;
+    for f in fills.iter().copied() {
+        let class = classify_code(&f.code, f.code_src);
+        match class {
+            FillClass::Transfer => continue,
+            FillClass::Unclassified => {
+                unclassified += 1;
+                continue;
+            }
+            _ => {}
+        }
+        if f.qty == Dec::ZERO {
+            continue;
+        }
+        let is_entry = class == FillClass::Entry;
+        let (rank, is_entry) = if is_entry {
+            if f.qty > Dec::ZERO {
+                (0u8, true)
+            } else {
+                (1u8, true)
+            }
+        } else if f.qty < Dec::ZERO {
+            (0u8, false)
+        } else {
+            (1u8, false)
+        };
+        let key = (
+            f.symbol.clone(),
+            rank,
+            if sort_account { f.acct.clone() } else { None },
+        );
+        let b = buckets.entry(key).or_default();
+        if b.acct.is_none() {
+            b.acct = f.acct.clone();
+        }
+        if is_entry {
+            b.entry_qty = b.entry_qty + f.qty;
+            add_proceeds(&mut b.entry_proceeds, f.proceeds);
+        } else {
+            b.exit_qty = b.exit_qty + f.qty;
+            add_proceeds(&mut b.exit_proceeds, f.proceeds);
+        }
+    }
+    let rows: Vec<(Option<String>, Value)> = buckets
+        .into_iter()
+        .map(|((symbol, rank, _), b)| {
+            let side = if rank == 0 { "long" } else { "short" };
+            let obj = Value::Obj(vec![
+                pair("symbol", Value::Str(symbol)),
+                pair("side", Value::Str(side.to_string())),
+                pair("entry_qty", Value::num(&b.entry_qty)),
+                pair("entry_proceeds", opt_num(b.entry_proceeds)),
+                pair("exit_qty", Value::num(&b.exit_qty)),
+                pair("exit_proceeds", opt_num(b.exit_proceeds)),
+            ]);
+            (b.acct, obj)
+        })
+        .collect();
+    (rows, unclassified)
+}
+
 /// `2026-09-02, 10:00:00` -> (epoch seconds, ISO date).
 fn stamp_to_ts(stamp: &str) -> Option<(i64, String)> {
     let (date, time) = stamp.split_once(", ")?;
@@ -401,6 +523,7 @@ impl Target for Trades {
         let mut fills: Vec<&Fill> = self.fills.iter().collect();
         fills.sort_by_key(|f| f.ts);
         let agg = aggregate(&fills);
+        let (syms, unclassified) = symbol_rows(&fills, self.stamp.spans());
         let mut notes = vec![
             Value::Str(
                 "holds are FIFO-matched approximations; Realized P/L is IB's own per-row number"
@@ -442,6 +565,12 @@ impl Target for Trades {
                 self.unparsed
             )));
         }
+        if unclassified > 0 {
+            notes.push(Value::Str(format!(
+                "fills not classified for symbols[] (no open/close token): {}",
+                unclassified
+            )));
+        }
         notes.push(Value::Str("records[] lists every matched-order fill the section printed, one per row, dated by its printed Date/Time — settle dates are not printed by this section; account is prepended only when the session spans".to_string()));
         let mut out = vec![
             ("blocks".to_string(), Value::Num(self.blocks.to_string())),
@@ -468,6 +597,11 @@ impl Target for Trades {
             ("hold_seconds".to_string(), agg.hold_seconds()),
             ("hours".to_string(), agg.hours()),
             ("realized_pnl".to_string(), agg.realized_pnl()),
+            ("symbols".to_string(), Value::Arr(self.stamp.records(&syms))),
+            (
+                "unclassified_fills".to_string(),
+                Value::Num(unclassified.to_string()),
+            ),
             (
                 "records".to_string(),
                 Value::Arr(self.stamp.records(&fill_records(&fills))),
@@ -483,6 +617,7 @@ impl Target for Trades {
                 .filter(|(_, fs)| !fs.is_empty())
                 .map(|(acct, fs)| {
                     let a = aggregate(&fs);
+                    let (syms, unclassified) = symbol_rows(&fs, false);
                     let blocks = self.blocks_by_acct.get(&acct).copied().unwrap_or(0);
                     Value::Obj(vec![
                         ("account".to_string(), acct.map_or(Value::Null, Value::Str)),
@@ -504,6 +639,11 @@ impl Target for Trades {
                         ("hold_seconds".to_string(), a.hold_seconds()),
                         ("hours".to_string(), a.hours()),
                         ("realized_pnl".to_string(), a.realized_pnl()),
+                        ("symbols".to_string(), Value::Arr(self.stamp.records(&syms))),
+                        (
+                            "unclassified_fills".to_string(),
+                            Value::Num(unclassified.to_string()),
+                        ),
                         (
                             "records".to_string(),
                             Value::Arr(self.stamp.records(&fill_records(&fs))),

@@ -58,6 +58,19 @@ fn spanning_session_emits_per_account_blocks_before_notes() {
         got.contains("\"hold_seconds\":{\"p25\":3600,\"p50\":3600,\"p75\":14400,\"p90\":14400,\"same_day_share\":1}"),
         "{got}"
     );
+    // symbols and unclassified_fills ride in both top-level and account blocks
+    assert!(
+        got.contains("\"symbols\":[{\"account\":\"AAA0000001\",\"symbol\":\"AAA\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-100,\"exit_qty\":-10,\"exit_proceeds\":110}"),
+        "{got}"
+    );
+    assert!(
+        got.contains("\"symbols\":[{\"account\":\"AAA0000001\",\"symbol\":\"AAA\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-100,\"exit_qty\":-10,\"exit_proceeds\":110},{\"account\":\"AAA0000001\",\"symbol\":\"BBB\",\"side\":\"long\",\"entry_qty\":0,\"entry_proceeds\":null,\"exit_qty\":-1,\"exit_proceeds\":5}],\"unclassified_fills\":0,\"records\":[{\"account\":\"AAA0000001\""),
+        "{got}"
+    );
+    assert!(
+        got.contains("\"symbols\":[{\"account\":\"AAA0000002\",\"symbol\":\"ZZZ\",\"side\":\"long\",\"entry_qty\":5,\"entry_proceeds\":-100,\"exit_qty\":-5,\"exit_proceeds\":105}],\"unclassified_fills\":0,\"records\":[{\"account\":\"AAA0000002\",\"symbol\":\"ZZZ\",\"quantity\":5"),
+        "{got}"
+    );
 }
 
 #[test]
@@ -77,7 +90,7 @@ fn single_account_output_stays_byte_identical() {
     assert!(!xml_frag.contains("\"accounts\":"), "{xml}");
     assert_eq!(
         xml_frag,
-        "{\"blocks\":1,\"fills\":2,\"transfers\":0,\"marker_close_rows\":0,\"closes_matched\":1,\"closes_censored\":0,\"hold_seconds\":{\"p25\":172800,\"p50\":172800,\"p75\":172800,\"p90\":172800,\"same_day_share\":0},\"hours\":[{\"class\":\"other\",\"hour\":9,\"fills\":2}],\"realized_pnl\":{\"close_rows\":0,\"total\":0,\"identity_ok\":0,\"identity_bad\":0,\"open_rows_with_pnl\":0},\"records\":[{\"symbol\":\"ZZZ\",\"quantity\":10,\"proceeds\":-100,\"comm\":-1,\"basis\":null,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"},{\"symbol\":\"ZZZ\",\"quantity\":-10,\"proceeds\":110,\"comm\":-1,\"basis\":null,\"realized\":9,\"code\":\"C\",\"frequency\":\"daily\",\"period_from\":\"2024-01-05\",\"period_to\":\"2024-01-05\"}],\"notes\":[\"holds are FIFO-matched approximations; Realized P/L is IB's own per-row number\",\"censored closes keep their Realized P/L; their hold is unknown, not zero\",\"records[] lists every matched-order fill the section printed, one per row, dated by its printed Date/Time — settle dates are not printed by this section; account is prepended only when the session spans\"]}"
+        "{\"blocks\":1,\"fills\":2,\"transfers\":0,\"marker_close_rows\":0,\"closes_matched\":1,\"closes_censored\":0,\"hold_seconds\":{\"p25\":172800,\"p50\":172800,\"p75\":172800,\"p90\":172800,\"same_day_share\":0},\"hours\":[{\"class\":\"other\",\"hour\":9,\"fills\":2}],\"realized_pnl\":{\"close_rows\":0,\"total\":0,\"identity_ok\":0,\"identity_bad\":0,\"open_rows_with_pnl\":0},\"symbols\":[{\"symbol\":\"ZZZ\",\"side\":\"long\",\"entry_qty\":10,\"entry_proceeds\":-100,\"exit_qty\":-10,\"exit_proceeds\":110}],\"unclassified_fills\":0,\"records\":[{\"symbol\":\"ZZZ\",\"quantity\":10,\"proceeds\":-100,\"comm\":-1,\"basis\":null,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"},{\"symbol\":\"ZZZ\",\"quantity\":-10,\"proceeds\":110,\"comm\":-1,\"basis\":null,\"realized\":9,\"code\":\"C\",\"frequency\":\"daily\",\"period_from\":\"2024-01-05\",\"period_to\":\"2024-01-05\"}],\"notes\":[\"holds are FIFO-matched approximations; Realized P/L is IB's own per-row number\",\"censored closes keep their Realized P/L; their hold is unknown, not zero\",\"records[] lists every matched-order fill the section printed, one per row, dated by its printed Date/Time — settle dates are not printed by this section; account is prepended only when the session spans\"]}"
     );
 }
 
