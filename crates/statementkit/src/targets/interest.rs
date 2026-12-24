@@ -174,8 +174,7 @@ impl Target for Interest {
                 if row.cell("Currency") != Some(ACCRUAL_BLOCK) {
                     return;
                 }
-                let (Some(field), Some(raw)) = (row.cell("Field Name"), row.cell("Field Value"))
-                else {
+                let (Some(field), Some(raw)) = (row.cell("Field"), row.cell("Value")) else {
                     return;
                 };
                 if let Ok(v) = Dec::parse(raw) {

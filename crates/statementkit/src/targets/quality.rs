@@ -106,7 +106,7 @@ impl Target for Quality {
     fn on_row(&mut self, row: &RowRef) {
         match row.title {
             "Change in Combined NAV" => {
-                if let (Some(k), Some(v)) = (row.cell("Key"), dec(row.cell("Value"))) {
+                if let (Some(k), Some(v)) = (row.cell("Field"), dec(row.cell("Value"))) {
                     self.nav_keys.insert(k.to_string(), v);
                 }
             }

@@ -141,7 +141,7 @@ impl Target for FxExposure {
                 }
             }
             "Change in Combined NAV" => {
-                let Some(k) = row.cell("Key") else { return };
+                let Some(k) = row.cell("Field") else { return };
                 match k {
                     "Ending Value" => self.cur.nav = dec(row.cell("Value")),
                     "Other FX Translations" => {

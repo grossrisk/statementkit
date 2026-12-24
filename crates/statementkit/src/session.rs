@@ -356,6 +356,21 @@ fn pamap(title: &str, fields: &[String]) -> (String, Vec<String>) {
     (t.to_string(), f)
 }
 
+/// Header spellings a section accepts from the CSV templates; each maps to
+/// the canonical field name targets read. `Key` is scoped to NAV EAV rows.
+fn canonical_fields(title: &str, fields: &mut [String]) {
+    for f in fields.iter_mut() {
+        match f.as_str() {
+            "Field Name" => *f = "Field".to_string(),
+            "Field Value" => *f = "Value".to_string(),
+            "Key" if matches!(title, "Change in NAV" | "Change in Combined NAV") => {
+                *f = "Field".to_string()
+            }
+            _ => {}
+        }
+    }
+}
+
 /// A row's selection key: the `Symbol` column when present and
 /// non-empty, else the `TICKER(…)` description prefix in the
 /// sections that carry a ticker only in `Description`. Nothing
@@ -796,11 +811,12 @@ impl Session {
             if self.format == Some("ibkr-stmt-csv") && rec[0] == "Introduction" {
                 self.format = Some("ibkr-portfolio-csv");
             }
-            let (title, fields) = if self.format == Some("ibkr-portfolio-csv") {
+            let (title, mut fields) = if self.format == Some("ibkr-portfolio-csv") {
                 pamap(&rec[0], &rec[2..])
             } else {
                 (rec[0].clone(), rec[2..].to_vec())
             };
+            canonical_fields(&title, &mut fields);
             self.file.sections.push(SectionSummary {
                 title: title.clone(),
                 fields: fields.clone(),
@@ -862,10 +878,11 @@ impl Session {
                     }
                     None => {
                         // Rows arrive before any header: the first row names fields.
-                        let n = (rec.len() - 2).min(2);
+                        let mut fields = rec[2..rec.len().min(4)].to_vec();
+                        canonical_fields(want, &mut fields);
                         self.file.sections.push(SectionSummary {
                             title: want.to_string(),
-                            fields: rec[2..2 + n].to_vec(),
+                            fields,
                             rows: 0,
                         });
                         self.cur = Some(self.file.sections.len() - 1);
@@ -1014,6 +1031,27 @@ impl Session {
 mod tests {
     use super::UnitMeta;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn canonical_fields_maps_template_header_variants() {
+        let mut fields: Vec<String> = ["Section", "Key", "Value"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        super::canonical_fields("Change in Combined NAV", &mut fields);
+        assert_eq!(fields, ["Section", "Field", "Value"]);
+
+        let mut fields: Vec<String> = ["Currency", "Field Name", "Field Value"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        super::canonical_fields("Interest Accruals", &mut fields);
+        assert_eq!(fields, ["Currency", "Field", "Value"]);
+
+        let mut fields: Vec<String> = ["Key", "Value"].iter().map(|s| s.to_string()).collect();
+        super::canonical_fields("Other", &mut fields);
+        assert_eq!(fields, ["Key", "Value"]);
+    }
 
     #[test]
     fn meta_currency_only_when_known() {

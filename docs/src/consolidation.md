@@ -74,6 +74,10 @@ report supplies the value; the full output catalogue is in
 - **The session retag** presents `Change in NAV` rows under the
   `Change in Combined NAV` header the CSV family prints, so both
   statement encodings expose one section to the targets.
+- **CSV header normalization** accepts the template spellings: the EAV
+  columns `Field Name` / `Field Value` become `Field` / `Value`, and a
+  `Key` column on `Change in NAV` becomes `Field`, so every target reads
+  one EAV column name whatever template printed the file.
 - **Targets are format-blind**: each reads the canonical section and
   field names once and emits the same output key whichever report
   supplied the fact. Which encoding fed a unit stays visible only in
