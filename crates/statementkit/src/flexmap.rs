@@ -1320,12 +1320,13 @@ pub fn funds_row(attrs: &[(String, String)]) -> FundsRow {
 /// columns project too: the CSV twin prints `Interest Accruals` /
 /// `Dividend Accruals` rows in table 1 (measured on `alloc_m1.csv`),
 /// they complete `Total` against the class columns, and the weights
-/// closure sums any `Accrual`-labeled row. Long/Short splits and the
-/// `*Component` / cash-annotation columns stay internal — measured on
-/// the real corpus they never complete `Total` when alone. Each row
-/// carries the element's own `accountId` as the `Account` cell — the
-/// column the consolidated CSV family prints and `alloc` reads — so a
-/// consolidated pull attributes per account.
+/// closure sums any `Accrual`-labeled row. Long/Short splits project to
+/// `Current Long` / `Current Short` when the element carries the
+/// `<attr>Long` / `<attr>Short` attributes; `*Component` / cash-
+/// annotation columns stay internal. Each row carries the element's own
+/// `accountId` as the `Account` cell — the column the consolidated CSV
+/// family prints and `alloc` reads — so a consolidated pull attributes
+/// per account.
 const NAV_CLASSES: [(&str, &str); 11] = [
     ("stock", "Stock"),
     ("funds", "Fund"),
@@ -1357,6 +1358,12 @@ fn unfold_nav_classes(attrs: &[(String, String)]) -> Vec<Vec<(String, String)>> 
                 ("Asset Class".to_string(), label.to_string()),
                 ("Current Total".to_string(), v.clone()),
             ];
+            for (suffix, name) in [("Long", "Current Long"), ("Short", "Current Short")] {
+                let key = format!("{attr}{suffix}");
+                if let Some((_, lv)) = attrs.iter().find(|(k, _)| k == &key) {
+                    row.push((name.to_string(), lv.clone()));
+                }
+            }
             if let Some(d) = &date {
                 row.push(("Report Date".to_string(), d.clone()));
             }
@@ -1652,12 +1659,13 @@ mod tests {
             ("total".to_string(), "12.5".to_string()),
         ];
         let rows = reshape("Net Asset Value", &attrs);
-        assert_eq!(rows.len(), 3, "stock+cash+total, Long split internal");
+        assert_eq!(rows.len(), 3, "stock+cash+total, Long split projected");
         assert_eq!(
             rows[0],
             vec![
                 ("Asset Class".to_string(), "Stock".to_string()),
                 ("Current Total".to_string(), "10".to_string()),
+                ("Current Long".to_string(), "10".to_string()),
                 ("Report Date".to_string(), "2024-01-03".to_string()),
                 ("Account".to_string(), "U1".to_string()),
             ]

@@ -52,6 +52,15 @@ fn optional_long_short_columns_report_null() {
 }
 
 #[test]
+fn flex_nav_class_long_short_columns_project() {
+    let report = report_csvs(&[&fixture("flex_full.xml")], 7);
+    assert!(
+        report.contains("\"class\":\"Cash\",\"long\":1,\"short\":1,\"total\":1"),
+        "{report}"
+    );
+}
+
+#[test]
 fn futures_notional_excluded_from_currency_shares() {
     let report = report_csvs(&[&fixture("weight_d1.csv")], 8);
     // USD rows without the -420000 futures leg: 210000
