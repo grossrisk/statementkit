@@ -1404,13 +1404,22 @@ fn unfold_eav(
     rows
 }
 
+fn nav_component_name(attr: &str) -> String {
+    match attr {
+        "fxTranslation" => "Other FX Translations",
+        "assetTransfers" => "Position Transfers",
+        _ => return field_name(attr),
+    }
+    .to_string()
+}
+
 fn unfold_nav(attrs: &[(String, String)]) -> Vec<Vec<(String, String)>> {
     attrs
         .iter()
         .filter(|(k, _)| !META_ATTRS.contains(&k.as_str()) && k != "currency")
         .map(|(k, v)| {
             vec![
-                ("Field".to_string(), field_name(k)),
+                ("Field".to_string(), nav_component_name(k)),
                 ("Value".to_string(), value_form(k, v)),
             ]
         })
@@ -1670,15 +1679,19 @@ mod tests {
     }
 
     #[test]
-    fn nav_unfold_skips_meta() {
+    fn nav_unfold_skips_meta_and_aliases_components() {
         let attrs = vec![
             ("accountId".to_string(), "U1".to_string()),
             ("interest".to_string(), "-12.34".to_string()),
+            ("fxTranslation".to_string(), "3.00".to_string()),
             ("mtm".to_string(), "1234.56".to_string()),
+            ("assetTransfers".to_string(), "5.00".to_string()),
         ];
         let rows = reshape("Change in NAV", &attrs);
-        assert_eq!(rows.len(), 2);
+        assert_eq!(rows.len(), 4);
         assert_eq!(rows[0][0].1, "Interest");
-        assert_eq!(rows[1][0].1, "Mark-to-Market");
+        assert_eq!(rows[1][0].1, "Other FX Translations");
+        assert_eq!(rows[2][0].1, "Mark-to-Market");
+        assert_eq!(rows[3][0].1, "Position Transfers");
     }
 }
