@@ -122,7 +122,8 @@ impl Target for Interest {
     fn on_row(&mut self, row: &RowRef) {
         match row.title {
             "Base Currency Exchange Rate" => {
-                let (Some(ccy), Some(raw)) = (row.cell("Currency"), row.cell("Rate")) else {
+                let (Some(ccy), Some(raw)) = (row.cell("Currency"), row.cell("Exchange Rate"))
+                else {
                     return;
                 };
                 if let Ok(r) = Dec::parse(raw) {

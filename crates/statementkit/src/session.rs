@@ -366,6 +366,7 @@ fn canonical_fields(title: &str, fields: &mut [String]) {
             "Key" if matches!(title, "Change in NAV" | "Change in Combined NAV") => {
                 *f = "Field".to_string()
             }
+            "Rate" if title == "Base Currency Exchange Rate" => *f = "Exchange Rate".to_string(),
             _ => {}
         }
     }
@@ -1051,6 +1052,10 @@ mod tests {
         let mut fields: Vec<String> = ["Key", "Value"].iter().map(|s| s.to_string()).collect();
         super::canonical_fields("Other", &mut fields);
         assert_eq!(fields, ["Key", "Value"]);
+
+        let mut fields: Vec<String> = ["Currency", "Rate"].iter().map(|s| s.to_string()).collect();
+        super::canonical_fields("Base Currency Exchange Rate", &mut fields);
+        assert_eq!(fields, ["Currency", "Exchange Rate"]);
     }
 
     #[test]
