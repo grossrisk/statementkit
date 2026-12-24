@@ -3,7 +3,12 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.10 — 2026-12-24
+
+Additive: `trades.symbols[]` entry/exit buckets and `unclassified_fills`
+(top-level and per-account blocks), token-aware code provenance, and
+expanded consolidation readers. Existing output keys are retained; no
+shape removals.
 
 - `trades`: additive `symbols[]` entry/exit buckets per symbol/side
   (also in each `accounts[]` block) and `unclassified_fills`; proceeds
