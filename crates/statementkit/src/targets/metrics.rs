@@ -139,6 +139,29 @@ pub(crate) fn ending_cash_row(row: &RowRef) -> bool {
         }
 }
 
+/// Currency of a per-currency ending-cash row; summary marker rows are not
+/// per-currency rows and return None. Accepts the `Currency Summary` label
+/// column and the `Category` template's `Currency Summary` row.
+pub(crate) fn cash_currency<'a>(row: &RowRef<'a>) -> Option<&'a str> {
+    if cash_block_marker(row) {
+        return None;
+    }
+    let ccy = row.cell("Currency")?.trim();
+    if ccy.is_empty()
+        || ccy.eq_ignore_ascii_case("Base Currency Summary")
+        || ccy.eq_ignore_ascii_case("BASE_SUMMARY")
+    {
+        return None;
+    }
+    if let Some(label) = row.cell("Currency Summary") {
+        return (label.trim() == "Ending Cash").then_some(ccy);
+    }
+    match row.cell("Category").map(str::trim) {
+        Some("Currency Summary") | Some("Ending Cash") => Some(ccy),
+        _ => None,
+    }
+}
+
 /// IB's summary/footer rows inside detail sections: the frozen marker
 /// vocabulary, EXACT equality (a description containing "Total" must
 /// survive) in the row's label cell — first column, else `Currency`,

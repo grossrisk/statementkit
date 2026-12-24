@@ -70,6 +70,24 @@ fn fixtures_match_vector() {
 }
 
 #[test]
+fn category_cash_block_feeds_base_cash() {
+    let bytes = b"Statement,Data,Currency,USD\n\
+                  Statement,Data,Period,\"March 31, 2026 - March 31, 2026\"\n\
+                  Net Asset Value,Header,Asset Class,Current Total\n\
+                  Net Asset Value,Data,Total,1400\n\
+                  Open Positions,Header,Symbol,Quantity,Close Price,Cost Price,Mult,Value,Cost Basis,Unrealized P/L,Asset Category,Currency,DataDiscriminator\n\
+                  Open Positions,Data,AAA,10,100.00,90.00,1,1000,-900,100,Stock,USD,Summary\n\
+                  Cash Report,Header,Category,Currency,Total,Securities,Futures,Paxos\n\
+                  Cash Report,Data,Base Currency Summary,USD,400,400,0,0\n";
+    let report = report_csvs(&[bytes], 11);
+    assert!(report.contains("\"cash_total\":400"), "{report}");
+    assert!(
+        report.contains("\"check_pos_plus_cash_minus_nav\":0"),
+        "{report}"
+    );
+}
+
+#[test]
 fn chunk_invariance() {
     let items = [fixture("lev_m1.csv"), fixture("weight_d1.csv")];
     let refs: Vec<&[u8]> = items.iter().map(|v| v.as_slice()).collect();

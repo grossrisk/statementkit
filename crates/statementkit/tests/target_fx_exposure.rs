@@ -78,6 +78,22 @@ fn fixtures_match_vector() {
 }
 
 #[test]
+fn currency_summary_label_cash_row_counts() {
+    let bytes = b"Statement,Data,Currency,USD\n\
+                  Statement,Data,Period,\"March 31, 2026 - March 31, 2026\"\n\
+                  Change in Combined NAV,Header,Section,Key,Value,Basis,Currency\n\
+                  Change in Combined NAV,Data,Net Asset Value,Ending Value,1000000,,USD\n\
+                  Base Currency Exchange Rate,Header,Currency,Exchange Rate\n\
+                  Base Currency Exchange Rate,Data,EUR,1.1\n\
+                  Cash Report,Header,Currency Summary,Currency,Base Currency,Total,Securities,Futures,Paxos\n\
+                  Cash Report,Data,Ending Cash,EUR,USD,-625.00,-625.00,0.00,0.00\n";
+    let report = report_csvs(&[bytes], 7);
+    assert!(report.contains("\"currency\":\"EUR\""), "{report}");
+    assert!(report.contains("\"snapshots\":1"), "{report}");
+    assert!(!report.contains("rows excluded"), "{report}");
+}
+
+#[test]
 fn chunk_invariance() {
     let one = fixture("fx_exposure_m1.csv");
     let whole = report_csvs(&[&one], usize::MAX);

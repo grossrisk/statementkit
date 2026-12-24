@@ -24,6 +24,7 @@ use crate::dec::Dec;
 use crate::json;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
+use crate::targets::metrics::cash_currency;
 
 #[derive(Default)]
 struct Snapshot {
@@ -118,15 +119,15 @@ impl Target for FxExposure {
                 }
             }
             "Cash Report" => {
-                if row.cell("Category").unwrap_or("") != "Currency Summary" {
-                    return;
-                }
-                let (Some(c), Some(v)) = (row.cell("Currency"), dec(row.cell("Total"))) else {
+                let Some(c) = cash_currency(row) else {
                     return;
                 };
                 if c == self.base_ccy {
                     return;
                 }
+                let Some(v) = dec(row.cell("Total")) else {
+                    return;
+                };
                 match self.rates.get(c) {
                     Some(r) => {
                         let e = self.cur.net.entry(c.to_string()).or_insert(Dec::ZERO);

@@ -21,6 +21,7 @@ use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
+use crate::targets::metrics::{cash_block_marker, ending_cash_row};
 
 #[derive(Default)]
 struct FileState {
@@ -30,6 +31,7 @@ struct FileState {
     seq: usize,
     rows: Vec<(Dec, String, Option<Dec>)>, // value, currency, row rate
     cash: Option<Dec>,
+    cash_all: Option<Dec>,
     fx_usd: Dec,
     has_cash_block: bool,
     has_fx_block: bool,
@@ -91,8 +93,19 @@ impl Target for Leverage {
             }
             "Cash Report" => {
                 self.cur.has_cash_block = true;
-                let summary = row.cell("Currency Summary").unwrap_or("");
-                if (summary.contains("Total Cash") || summary == "Ending Cash")
+                if cash_block_marker(row) {
+                    if ending_cash_row(row) {
+                        if let Some(v) = dec(row.cell("Total")) {
+                            self.cur.cash_all = Some(v);
+                        }
+                    }
+                    return;
+                }
+                let label = row
+                    .cell("Currency Summary")
+                    .or_else(|| row.cell("Category"))
+                    .unwrap_or("");
+                if (label.contains("Total Cash") || label == "Ending Cash")
                     && row.cell("Currency").unwrap_or(&self.cur.base) == self.cur.base
                 {
                     self.cur.cash = dec(row.cell("Total"));
@@ -165,7 +178,7 @@ impl Target for Leverage {
                 }
             }
             unrateable += unrate;
-            let cash = f.cash.unwrap_or(Dec::ZERO) + f.fx_usd;
+            let cash = f.cash.or(f.cash_all).unwrap_or(Dec::ZERO) + f.fx_usd;
             let gross = abs + cash;
             let net = sum + cash;
             let check = match f.nav {

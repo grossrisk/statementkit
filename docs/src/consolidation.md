@@ -84,6 +84,11 @@ report supplies the value; the full output catalogue is in
   supplied the fact. Which encoding fed a unit stays visible only in
   `meta.files[*].format`. The routing rules and the parity contract are
   in [Statement routing](routing.md).
+- **Cash Report labels** go through the shared block helpers: a marker
+  (`Base Currency Summary`, `BASE_SUMMARY`, or a `Currency Summary`
+  label of `Ending Cash`) opens the base block, `Ending Cash` names a
+  per-currency row, and `Category = Currency Summary` on the other CSV
+  template names the same row.
 
 ## Fields carried by all three reports
 
