@@ -172,15 +172,26 @@ impl Target for Interest {
                 }
             }
             "Interest Accruals" => {
-                if row.cell("Currency") != Some(ACCRUAL_BLOCK) {
+                let ccy = row.cell("Currency").unwrap_or("");
+                let base_block =
+                    ccy == ACCRUAL_BLOCK || (!self.file_base.is_empty() && ccy == self.file_base);
+                if !base_block {
                     return;
                 }
-                let (Some(field), Some(raw)) = (row.cell("Field"), row.cell("Value")) else {
+                if let (Some(field), Some(raw)) = (row.cell("Field"), row.cell("Value")) {
+                    if let Ok(v) = Dec::parse(raw) {
+                        let e = self.accrual.entry(field.to_string()).or_insert(Dec::ZERO);
+                        *e = *e + v;
+                    }
                     return;
-                };
-                if let Ok(v) = Dec::parse(raw) {
-                    let e = self.accrual.entry(field.to_string()).or_insert(Dec::ZERO);
-                    *e = *e + v;
+                }
+                for field in ["Interest Accrued", "Ending Accrual Balance"] {
+                    if let Some(raw) = row.cell(field) {
+                        if let Ok(v) = Dec::parse(raw) {
+                            let e = self.accrual.entry(field.to_string()).or_insert(Dec::ZERO);
+                            *e = *e + v;
+                        }
+                    }
                 }
             }
             "Change in Combined NAV" => {

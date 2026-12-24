@@ -24,7 +24,7 @@ use crate::dates;
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
-use crate::targets::metrics::{SectionTally, UnitAccount, footer_row};
+use crate::targets::metrics::{SectionTally, UnitAccount, accrual_cell, footer_row};
 
 #[derive(Default)]
 struct Book {
@@ -148,10 +148,10 @@ impl Target for Income {
             }
             "Interest Accruals" => {
                 let a = &mut self.accruals;
-                if let Some(v) = dec(row.cell("Accrued Interest Paid")) {
+                if let Some(v) = dec(accrual_cell(row, "Accrued Interest Paid")) {
                     a.int_paid = a.int_paid + v;
                 }
-                if let Some(v) = dec(row.cell("Accrued Interest Received")) {
+                if let Some(v) = dec(accrual_cell(row, "Accrued Interest Received")) {
                     a.int_received = a.int_received + v;
                 }
                 return;

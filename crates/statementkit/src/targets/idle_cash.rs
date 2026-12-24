@@ -28,13 +28,14 @@ use crate::dec::Dec;
 use crate::json;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
-use crate::targets::metrics::ending_cash_row;
+use crate::targets::metrics::{accrual_cell, ending_cash_row};
 
 #[derive(Default)]
 struct FileRec {
     month: String,
     start_days: Option<i64>,
     end_days: Option<i64>,
+    base: String,
     cash: Option<Dec>,
     securities: Dec,
     futures: Dec,
@@ -83,12 +84,16 @@ impl Target for IdleCash {
     }
 
     fn on_meta(&mut self, key: &str, value: &str) {
-        if key == "Period" {
-            if let Some((s, e, _)) = dates::stated_period(value) {
-                self.cur.start_days = s.and_then(|s| dates::iso_to_days(&s));
-                self.cur.end_days = e.as_ref().and_then(|e| dates::iso_to_days(e));
-                self.cur.month = e.as_deref().and_then(dates::month_key).unwrap_or_default();
+        match key {
+            "Currency" => self.cur.base = value.trim().to_string(),
+            "Period" => {
+                if let Some((s, e, _)) = dates::stated_period(value) {
+                    self.cur.start_days = s.and_then(|s| dates::iso_to_days(&s));
+                    self.cur.end_days = e.as_ref().and_then(|e| dates::iso_to_days(e));
+                    self.cur.month = e.as_deref().and_then(dates::month_key).unwrap_or_default();
+                }
             }
+            _ => {}
         }
     }
 
@@ -133,7 +138,15 @@ impl Target for IdleCash {
                 }
             }
             "Interest Accruals" => {
-                if let Some(v) = dec(row.cell("Interest Accrued")) {
+                let ccy = row.cell("Currency").unwrap_or("");
+                let base_block = ccy.is_empty()
+                    || ccy == "Base Currency Summary"
+                    || self.cur.base.is_empty()
+                    || ccy == self.cur.base;
+                if !base_block {
+                    return;
+                }
+                if let Some(v) = dec(accrual_cell(row, "Interest Accrued")) {
                     self.cur.accrued = self.cur.accrued + v;
                     self.cur.has_accrued = true;
                 }

@@ -105,6 +105,20 @@ fn latest_segments_reported() {
 }
 
 #[test]
+fn eav_accrual_row_feeds_accrual_view() {
+    let bytes = b"Statement,Data,Currency,USD\n\
+                  Statement,Data,Period,\"March 1, 2026 - March 31, 2026\"\n\
+                  Cash Report,Header,Category,Currency,Total,Securities,Futures,Paxos\n\
+                  Cash Report,Data,Base Currency Summary,USD,1200000,1200000,0,0\n\
+                  Interest Accruals,Header,Currency,Field Name,Field Value\n\
+                  Interest Accruals,Data,Base Currency Summary,Interest Accrued,4000\n\
+                  Interest Accruals,Data,JPY,Interest Accrued,999\n";
+    let report = report_csvs(&[bytes], 6);
+    assert!(report.contains("\"accrued\":4000"), "{report}");
+    assert!(!report.contains("4999"), "{report}");
+}
+
+#[test]
 fn fixtures_match_vector() {
     let report = report_csvs(&[&fixture("idle_cash_m1.csv")], 7);
     let want = std::fs::read_to_string(format!(

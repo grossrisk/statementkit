@@ -89,6 +89,11 @@ report supplies the value; the full output catalogue is in
   label of `Ending Cash`) opens the base block, `Ending Cash` names a
   per-currency row, and `Category = Currency Summary` on the other CSV
   template names the same row.
+- **Interest Accruals fields** read one `accrual_cell` helper: canonical
+  EAV rows (`Currency` + `Field` + `Value`, with the base summary block
+  named by `Base Currency Summary` or the file base currency) and wide
+  column templates (`Interest Accrued`, `Ending Accrual Balance`,
+  `Accrued Interest Paid` / `Received`) resolve to the same field names.
 
 ## Fields carried by all three reports
 

@@ -162,6 +162,16 @@ pub(crate) fn cash_currency<'a>(row: &RowRef<'a>) -> Option<&'a str> {
     }
 }
 
+/// One Interest Accruals field from the canonical EAV row (`Field` names
+/// it, `Value` carries it) or the wide column templates (`field` is the
+/// column header).
+pub(crate) fn accrual_cell<'a>(row: &RowRef<'a>, field: &str) -> Option<&'a str> {
+    if let (Some(name), Some(value)) = (row.cell("Field"), row.cell("Value")) {
+        return (name.trim() == field).then_some(value);
+    }
+    row.cell(field)
+}
+
 /// IB's summary/footer rows inside detail sections: the frozen marker
 /// vocabulary, EXACT equality (a description containing "Total" must
 /// survive) in the row's label cell — first column, else `Currency`,

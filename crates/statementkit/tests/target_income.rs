@@ -85,6 +85,21 @@ fn year_forms_all_parse() {
 }
 
 #[test]
+fn eav_accrual_fields_read_paid_received() {
+    let bytes = b"Statement,Data,Currency,USD\n\
+                  Statement,Data,Period,\"January 1, 2026 - December 31, 2026\"\n\
+                  Interest Accruals,Header,Currency,Field Name,Field Value\n\
+                  Interest Accruals,Data,USD,Accrued Interest Paid,-1\n\
+                  Interest Accruals,Data,USD,Accrued Interest Received,2\n";
+    let report = report_csvs(&[bytes], 5);
+    assert!(report.contains("\"interest_accrued_paid\":-1"), "{report}");
+    assert!(
+        report.contains("\"interest_accrued_received\":2"),
+        "{report}"
+    );
+}
+
+#[test]
 fn fixtures_match_vector() {
     let report = report_csvs(
         &[&fixture("income_m1.csv"), &fixture("fin_footers_m1.csv")],

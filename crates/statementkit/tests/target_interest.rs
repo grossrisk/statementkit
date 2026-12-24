@@ -116,6 +116,27 @@ fn nearest_earlier_rate_is_a_counted_fallback() {
 }
 
 #[test]
+fn flex_accrual_block_maps_from_base_currency() {
+    let report = report_files(&["flex_full.xml"], 7);
+    assert!(report.contains("\"Interest Accrued\":1"), "{report}");
+    assert!(
+        report.contains("\"Starting Accrual Balance\":1"),
+        "{report}"
+    );
+    assert!(report.contains("\"Ending Accrual Balance\":1"), "{report}");
+}
+
+#[test]
+fn wide_accrual_columns_normalize_to_summary() {
+    let report = report_files(&["idle_cash_m1.csv"], 7);
+    assert!(report.contains("\"Interest Accrued\":4000"), "{report}");
+    assert!(
+        report.contains("\"Ending Accrual Balance\":716.9"),
+        "{report}"
+    );
+}
+
+#[test]
 fn fixtures_match_vector() {
     let report = report_files(&BOTH, 7);
     let want = std::fs::read_to_string(format!(
