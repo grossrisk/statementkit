@@ -43,7 +43,10 @@ with Session(["holdings", "return-series"]) as s:   # portfolio-analysis export
 ```
 
 Which fields each report makes available is mapped in
-[Extractors: Fields by report](extractors.md#fields-by-report).
+[Extractors: Fields by report](extractors.md#fields-by-report). The same
+fact printed by more than one report lands at the same output field
+path; [Field consolidation](consolidation.md) maps those paths to their
+sources in each report.
 
 ## Install
 

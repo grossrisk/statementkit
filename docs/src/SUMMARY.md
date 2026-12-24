@@ -19,5 +19,6 @@
 
 - [Architecture](architecture.md)
 - [Statement routing](routing.md)
+- [Field consolidation](consolidation.md)
 - [Test vectors](vectors.md)
 - [API references](references.md)
