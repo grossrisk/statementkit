@@ -1,13 +1,13 @@
 //! `perf-summary`: the file-wide rollup of the Key Statistics section.
 //!
-//! The Key Statistics dollar block is the period Change-in-NAV
-//! summary: components render under the generic component keys
-//! `nav-series` ships, so one reader consumes both families (D11).
-//! Return columns print at the statement's own scale and echo as
-//! `_pct`; their date columns (`YYYYMM`, `YYYYMM - YYYYMM`) normalize
-//! to `YYYY-MM` / `YYYY-MM - YYYY-MM`; daily exports additionally
-//! print `5Day`/`10Day` columns whose ranges normalize to
-//! `YYYY-MM-DD - YYYY-MM-DD`. The file-wide measure word
+//! The Key Statistics dollar block maps to component keys; shared names
+//! match nav-series vocabulary (`MTM` -> Mark-to-Market, `Fees &
+//! Commissions` -> Commissions), while `Other` and the stated
+//! `Change in NAV` total stay PA-only keys. Return columns print at the
+//! statement's own scale and echo as `_pct`; their date columns (`YYYYMM`,
+//! `YYYYMM - YYYYMM`) normalize to `YYYY-MM` / `YYYY-MM - YYYY-MM`; daily
+//! exports additionally print `5Day`/`10Day` columns whose ranges
+//! normalize to `YYYY-MM-DD - YYYY-MM-DD`. The file-wide measure word
 //! (`Introduction.PerformanceMeasure`, a TWR-class word) echoes once
 //! per fragment. Non-numeric money cells render `null` and are
 //! counted in a note — they never enter arithmetic.
@@ -19,7 +19,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-/// Key Statistics column -> generic Change-in-NAV component key.
+/// Key Statistics column -> projected component key.
 const COMPONENTS: [(&str, &str); 7] = [
     ("MTM", "Mark-to-Market"),
     ("Deposits & Withdrawals", "Deposits & Withdrawals"),

@@ -103,6 +103,11 @@ report supplies the value; the full output catalogue is in
   `Exchange Rate` when it prints one for the currency, else the row's
   `FX Rate` (`@fxRateToBase` on Flex); rows with neither are excluded
   and counted.
+- **PA `Key Statistics` components** keep their own vocabulary: the
+  shared names (`Mark-to-Market`, `Commissions`, `Deposits & Withdrawals`,
+  `Dividends`, `Interest`) reuse the nav-series vocabulary, while `Other`
+  and the stated `Change in NAV` total remain PA-only keys — no
+  nav-series component list change and no key removal.
 
 ## Fields carried by all three reports
 

@@ -15,6 +15,22 @@ release note here.
 - `roll-yield`: read Flex `Open/Close Indicator` via the shared
   `derived_code` and `Field` NAV cells; spanning sessions append
   per-account `accounts[]` blocks before `notes`.
+- Flex `ChangeInNAV` `@fxTranslation` and `@assetTransfers` project to
+  `Other FX Translations` and `Position Transfers`, completing the NAV
+  component buckets on Flex.
+- CSV headers normalize `Field Name` / `Field Value`, `Key` on NAV EAV
+  headers, and `Rate` on Base Currency Exchange Rate to the canonical
+  column names; `Interest Accruals` accepts EAV and wide row layouts.
+- `leverage`, `fx-exposure`, and `allocation` share the Cash Report
+  label helpers and fall back to a row's `FX Rate` when the file has no
+  rate table; allocation's rate-less note states that fallback.
+- Flex `Open Positions` projects `levelOfDetail` to `DataDiscriminator`
+  (`Summary` / `Detail` / `Lot`), so summary-only targets drop Detail and
+  Lot rows; Flex `Net Asset Value` class rows project `Current Long` /
+  `Current Short`.
+- Docs: record Flex source gaps (`sector`, posted withholding,
+  paid/received accruals) and keep PA `Key Statistics` component
+  vocabulary mapped to shared nav-series names.
 
 ## 0.7.9 — 2026-12-22
 
