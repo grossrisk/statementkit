@@ -19,9 +19,10 @@
 //! short. Basis gap = Δprice ÷ old price, annualized by the months
 //! of contract separation; also as a share of that file's NAV.
 //!
-//! Flex rows carry no `Code` (derive via the shared `derived_code`:
-//! `Open/Close Indicator` `O`/`C`, else `Transaction Type`) and the
-//! NAV unfold prints `Field`/`Value` beside the CSV `Key`/`Value`.
+//! Flex rows carry no `Code` (derive via the shared `derived_code` with
+//! provenance: non-empty `Open/Close Indicator` verbatim, else
+//! `Transaction Type`, which is never token-classified) and the NAV
+//! unfold prints `Field`/`Value` beside the CSV `Key`/`Value`.
 //! Units are account-stamped: fills, NAV and Open Positions
 //! multipliers belong to their unit. When the session spans accounts,
 //! `accounts[]` appends before `notes`: one block per account with
@@ -30,7 +31,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::fields::{dec, derived_code};
+use super::fields::{CodeSrc, dec, derived_code, is_close, is_open, is_transfer};
 use crate::dates;
 use crate::dec::Dec;
 use crate::json;
@@ -199,12 +200,15 @@ impl Target for RollYield {
                 let (Some(sym), Some(qty)) = (row.cell("Symbol"), dec(row.cell("Quantity"))) else {
                     return;
                 };
-                let code = derived_code(row);
-                if code.contains("IA") || code.contains("IM") {
+                let (code, src) = derived_code(row);
+                if src == CodeSrc::Type || code.trim().is_empty() {
                     return;
                 }
-                let close = code.contains('C') || code.contains('A');
-                let open = !close && code.contains('O');
+                if is_transfer(&code) {
+                    return;
+                }
+                let close = is_close(&code);
+                let open = !close && is_open(&code);
                 if !close && !open {
                     return;
                 }

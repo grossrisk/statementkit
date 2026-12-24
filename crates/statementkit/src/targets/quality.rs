@@ -23,7 +23,7 @@
 
 use std::collections::BTreeMap;
 
-use super::fields::{dec, is_close};
+use super::fields::{dec, is_close, is_transfer};
 use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{RowRef, Target};
@@ -144,7 +144,7 @@ impl Target for Quality {
             }
             "Trades" => {
                 let code = row.cell("Code").unwrap_or("");
-                if code.contains("IA") || code.contains("IM") {
+                if is_transfer(code) {
                     return;
                 }
                 let realized = dec(row.cell("Realized P/L"));

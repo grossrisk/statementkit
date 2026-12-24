@@ -13,8 +13,8 @@
 //! is LEFT-CENSORED: hold unknown (not zero), its `Realized P/L`
 //! still counts. Expiry/assignment marker codes (`Ep`, `Ex`,
 //! `A;C`) are terminal closes: kept in holds, excluded from hour
-//! histograms. `Realized P/L` is summed over rows whose code
-//! contains C or A only: open rows can carry a bookkeeping artifact
+//! histograms. `Realized P/L` is summed over rows whose code tokens
+//! contain C or A only: open rows can carry a bookkeeping artifact
 //! P&L, counted separately, never added. `Comm/Fee` is already
 //! inside `Realized P/L` and is never re-added.
 //!
@@ -25,12 +25,12 @@
 //!
 //! `records[]` re-emits every deduped fill in match order, dated by
 //! its printed `Date/Time` (settle dates are not printed here, never
-//! fabricated); aggregates stay the summary above. Flex rows carry no
-//! `Code`: derive `O`/`C` from `Open/Close Indicator`, else pass the
-//! projected `Transaction Type` through verbatim (same predicates as
-//! CSV). Flex `cost` projects as `Basis` (the sign is not flipped:
-//! `-cost` matches 0/213 rows), so the realized close identity fires
-//! on Flex rows too.
+//! fabricated); aggregates stay the summary above. Code provenance is
+//! carried per fill: CSV `Code` or Flex non-empty `Open/Close Indicator`
+//! (trimmed verbatim) feeds the token-split predicates, while Flex
+//! `Transaction Type` fallback is never classified. Flex `cost` projects
+//! as `Basis` (the sign is not flipped: `-cost` matches 0/213 rows), so
+//! the realized close identity fires on Flex rows too.
 //!
 //! When the session spans accounts, `accounts[]` appends before `notes`
 //! with one complete block per account that has fills: `account` first,
@@ -45,7 +45,7 @@ use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
-use super::fields::{derived_code, is_close, is_marker, is_transfer, opt_num, pair};
+use super::fields::{CodeSrc, derived_code, is_close, is_marker, is_transfer, opt_num, pair};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Fill {
@@ -58,6 +58,7 @@ struct Fill {
     basis: Option<Dec>,
     realized: Option<Dec>,
     code: String,
+    code_src: CodeSrc,
     forex: bool,
     acct: Option<String>,
 }
@@ -181,24 +182,27 @@ fn aggregate(fills: &[&Fill]) -> Agg {
     let mut a = Agg::default();
     let mut open: OpenLots = BTreeMap::new();
     for f in fills.iter().copied() {
-        if is_transfer(&f.code) {
+        let token_code = f.code_src != CodeSrc::Type && !f.code.trim().is_empty();
+        if token_code && is_transfer(&f.code) {
             a.transfers += 1;
             continue;
         }
+        let close = token_code && (is_close(&f.code) || is_marker(&f.code));
+        let marker = token_code && is_marker(&f.code);
         let class = if is_option_symbol(&f.symbol) {
             "option"
         } else {
             "other"
         };
-        if is_close(&f.code) {
-            a.markers += if is_marker(&f.code) { 1 } else { 0 };
+        if close {
+            a.markers += usize::from(marker);
         }
-        if !is_marker(&f.code) {
+        if !marker {
             let hour = (f.ts.div_euclid(3600) % 24 + 24) % 24;
             *a.hours.entry((class, hour)).or_insert(0) += 1;
         }
         if let (Some(p), Some(c), Some(b), Some(r)) = (f.proceeds, f.comm, f.basis, f.realized) {
-            if is_close(&f.code) && !f.forex {
+            if close && !f.forex {
                 a.close_rows += 1;
                 a.realized_total = a.realized_total + r;
                 if p + c + b == r {
@@ -206,7 +210,7 @@ fn aggregate(fills: &[&Fill]) -> Agg {
                 } else {
                     a.identity_bad += 1;
                 }
-            } else if !is_close(&f.code) && r != Dec::ZERO {
+            } else if !close && r != Dec::ZERO {
                 a.open_rows_with_pnl += 1;
                 a.open_pnl_total = a.open_pnl_total + r;
             }
@@ -247,7 +251,7 @@ fn aggregate(fills: &[&Fill]) -> Agg {
                     left = Dec::ZERO;
                 }
             }
-            if is_close(&f.code) {
+            if close {
                 match first {
                     Some((ots, oiso)) => {
                         a.matched += 1;
@@ -374,6 +378,7 @@ impl Target for Trades {
             return;
         }
         let parse_cell = |raw: Option<&str>| raw.and_then(|r| Dec::parse(r).ok());
+        let (code, code_src) = derived_code(row);
         self.fills.push(Fill {
             symbol: symbol.to_string(),
             ts,
@@ -383,7 +388,8 @@ impl Target for Trades {
             comm: parse_cell(cell_any(["Comm/Fee", "Comm in USD"])),
             basis: parse_cell(row.cell("Basis")),
             realized: parse_cell(realized_raw),
-            code: derived_code(row),
+            code,
+            code_src,
             forex,
             acct: None,
         });

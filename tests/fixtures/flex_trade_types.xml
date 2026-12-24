@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX activity export pinning trade-code provenance:
+     indicator tokens classify, while free-form Transaction Type values
+     stay unclassified. All accounts and numbers are fictional. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260302" toDate="20260304"
+  period="CUSTOM" whenGenerated="2026-03-05, 08:00:00">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20260302;093000" quantity="10" tradePrice="10.00"
+  proceeds="-100.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20260304;093000" quantity="-10" tradePrice="11.00"
+  proceeds="110.00" ibCommission="-1.00" fifoPnlRealized="9.00"
+  openCloseIndicator="C" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20260302;100000" quantity="5" tradePrice="10.00"
+  proceeds="-50.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20260302;110000" quantity="5" tradePrice="10.00"
+  proceeds="-50.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  transactionType="Cancel"/>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20260302;120000" quantity="5" tradePrice="10.00"
+  proceeds="-50.00" ibCommission="-1.00" fifoPnlRealized="0.00"
+  openCloseIndicator="C;O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ZZZ" currency="USD"
+  dateTime="20260302;130000" quantity="5" tradePrice="10.00"
+  proceeds="-50.00" ibCommission="-1.00" fifoPnlRealized="0.00"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

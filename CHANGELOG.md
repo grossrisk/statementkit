@@ -5,6 +5,11 @@ release note here.
 
 ## Unreleased
 
+- `trades` / `roll-yield` code predicates split codes into trimmed
+  tokens and carry code provenance: CSV `Code` and non-empty Flex
+  `Open/Close Indicator` (verbatim, including combined tokens) classify,
+  while Flex `Transaction Type` fallback stays unclassified; substring
+  matches such as `ExchTrade`/`Cancel` no longer become markers/closes.
 - `trades`: spanning sessions append an `accounts[]` list (one block per
   account with fills, account first, own records, no notes); FIFO lots
   match per (account, symbol). Single-account output unchanged.

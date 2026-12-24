@@ -161,6 +161,43 @@ fn flex_open_close_indicators_derive_code_and_match_fifo() {
 }
 
 #[test]
+fn flex_trade_code_provenance_keeps_type_values_unclassified() {
+    let report = report_csvs(&[&fixture("flex_trade_types.xml")], 13);
+    // Indicator O/C classify and match FIFO; Transaction Type fallback never does.
+    assert!(report.contains("\"closes_matched\":1"), "{report}");
+    assert!(report.contains("\"closes_censored\":0"), "{report}");
+    assert!(report.contains("\"marker_close_rows\":0"), "{report}");
+    assert!(report.contains("\"transfers\":0"), "{report}");
+    assert!(
+        report.contains("\"realized_pnl\":{\"close_rows\":0,\"total\":0,\"identity_ok\":0,\"identity_bad\":0,\"open_rows_with_pnl\":0}"),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"hours\":[{\"class\":\"other\",\"hour\":9,\"fills\":2},{\"class\":\"other\",\"hour\":10,\"fills\":1},{\"class\":\"other\",\"hour\":11,\"fills\":1},{\"class\":\"other\",\"hour\":12,\"fills\":1},{\"class\":\"other\",\"hour\":13,\"fills\":1}]"),
+        "{report}"
+    );
+    assert!(report.contains("\"code\":\"O\""), "{report}");
+    assert!(report.contains("\"code\":\"C\""), "{report}");
+    assert!(report.contains("\"code\":\"ExchTrade\""), "{report}");
+    assert!(report.contains("\"code\":\"Cancel\""), "{report}");
+    assert!(report.contains("\"code\":\"C;O\""), "{report}");
+    assert_eq!(
+        report.matches("\"frequency\":\"daily\"").count(),
+        6,
+        "{report}"
+    );
+}
+
+#[test]
+fn flex_placeholder_indicator_is_not_a_close_token() {
+    let report = report_csvs(&[&fixture("flex_full.xml")], 13);
+    assert!(
+        report.contains("\"realized_pnl\":{\"close_rows\":0,\"total\":0,\"identity_ok\":0,\"identity_bad\":0,\"open_rows_with_pnl\":1}"),
+        "{report}"
+    );
+}
+
+#[test]
 fn spanning_files_stamp_records_first() {
     let header = "Statement,Header,Account ID,Currency,Period,When Generated\nStatement,Data,Account ID,{A}\nStatement,Data,Currency,USD\nStatement,Data,Period,\"October 1, 2026 - October 31, 2026\"\nStatement,Data,When Generated,\"November 1, 2026, 04:02:11 EST\"\nTrades,Header,Symbol,Date/Time,Quantity,Proceeds,Comm/Fee,Basis,Realized P/L,Code\n";
     let f1 = header.replace("{A}", "AAA0000002").clone()

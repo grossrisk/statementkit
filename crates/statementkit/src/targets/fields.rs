@@ -119,28 +119,50 @@ pub(crate) fn portfolio_ret(row: &RowRef, scope: Option<&str>) -> Option<Dec> {
 }
 
 pub(crate) fn is_marker(code: &str) -> bool {
-    code.contains("Ep") || code.contains("Ex") || code == "A;C"
+    code.trim() == "A;C" || code_tokens(code).any(|t| t == "Ep" || t == "Ex")
 }
 
 pub(crate) fn is_transfer(code: &str) -> bool {
-    code.contains("IA") || code.contains("IM")
+    code_tokens(code).any(|t| t == "IA" || t == "IM")
 }
 
 pub(crate) fn is_close(code: &str) -> bool {
-    code.contains('C') || code.contains('A')
+    code_tokens(code).any(|t| t == "C" || t == "A")
 }
 
-/// Trades code token: `Code` when printed, else Flex `Open/Close
-/// Indicator` (`O`/`C`), else the projected `Transaction Type`
-/// verbatim.
-pub(crate) fn derived_code(row: &RowRef) -> String {
+pub(crate) fn is_open(code: &str) -> bool {
+    code_tokens(code).any(|t| t == "O")
+}
+
+fn code_tokens(code: &str) -> impl Iterator<Item = &str> {
+    code.split(';').map(str::trim).filter(|t| !t.is_empty())
+}
+
+/// Provenance of a trade code token.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub(crate) enum CodeSrc {
+    Code,
+    Indicator,
+    Type,
+}
+
+/// Trades code token plus its provenance: CSV `Code` cell, else Flex
+/// non-empty `Open/Close Indicator` verbatim, else `Transaction Type`.
+pub(crate) fn derived_code(row: &RowRef) -> (String, CodeSrc) {
     if let Some(code) = row.cell("Code") {
-        return code.to_string();
+        return (code.to_string(), CodeSrc::Code);
     }
-    match row.cell("Open/Close Indicator").map(str::trim) {
-        Some("O") => return "O".to_string(),
-        Some("C") => return "C".to_string(),
-        _ => {}
+    if let Some(ind) = row
+        .cell("Open/Close Indicator")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        return (ind.to_string(), CodeSrc::Indicator);
     }
-    row.cell("Transaction Type").unwrap_or("").to_string()
+    let ty = row
+        .cell("Transaction Type")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("");
+    (ty.to_string(), CodeSrc::Type)
 }
