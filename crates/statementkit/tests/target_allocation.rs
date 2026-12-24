@@ -52,6 +52,26 @@ fn optional_long_short_columns_report_null() {
 }
 
 #[test]
+fn row_fx_rate_is_the_fallback_without_a_rate_table() {
+    let bytes = b"Statement,Data,Currency,USD\n\
+                  Statement,Data,Account ID,AAA0000001\n\
+                  Statement,Data,Period,\"March 31, 2026 - March 31, 2026\"\n\
+                  Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Report Date,Account\n\
+                  Net Asset Value,Data,Total,,,,2000,2026-03-31,AAA0000001\n\
+                  Open Positions,Header,Symbol,Quantity,Close Price,Cost Price,Mult,Value,Cost Basis,Unrealized P/L,Asset Category,Currency,DataDiscriminator,FX Rate\n\
+                  Open Positions,Data,AAA,10,100,90,1,1000,-900,100,Stock,EUR,Summary,1.1\n";
+    let report = report_csvs(&[bytes], 7);
+    assert!(
+        report.contains("\"currency\":\"EUR\",\"value_usd\":1100,\"weight\":0.55"),
+        "{report}"
+    );
+    assert!(
+        report.contains("files with positions but no rate table: 1"),
+        "{report}"
+    );
+}
+
+#[test]
 fn flex_nav_class_long_short_columns_project() {
     let report = report_csvs(&[&fixture("flex_full.xml")], 7);
     assert!(

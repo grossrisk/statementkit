@@ -13,9 +13,9 @@
 //! otherwise. The latest snapshot per account is reported ranked.
 //!
 //! Currency allocation converts `Open Positions` `Value` at the same
-//! file's `Base Currency Exchange Rate` — that table ships in the
-//! daily template only, so outside dailies currency shares come only
-//! from base-currency rows and the gap is noted.
+//! file's `Base Currency Exchange Rate`, else the row's `FX Rate` — the
+//! rate table ships in the daily template only; rows without either are
+//! excluded and counted.
 
 use std::collections::BTreeMap;
 
@@ -41,7 +41,7 @@ struct FileState {
     seq: usize,
     // account -> (class -> row, total)
     nav: BTreeMap<String, (BTreeMap<String, ClassRow>, Option<Dec>)>,
-    pos: Vec<(Dec, String, String, bool)>, // value, currency, account, is_futures
+    pos: Vec<(Dec, String, String, bool, Option<Dec>)>, // value, currency, account, is_futures, row rate
     rates: BTreeMap<String, Dec>,
     has_positions: bool,
 }
@@ -110,7 +110,8 @@ impl Target for Allocation {
                 let ccy = row.cell("Currency").unwrap_or(&self.cur.base).to_string();
                 let acct = row.cell("Account").unwrap_or(&self.cur.account).to_string();
                 let futures = row.cell("Asset Category") == Some("Futures");
-                self.cur.pos.push((value, ccy, acct, futures));
+                let fx = dec(row.cell("FX Rate"));
+                self.cur.pos.push((value, ccy, acct, futures, fx));
             }
             "Base Currency Exchange Rate" => {
                 if let (Some(ccy), Some(rate)) =
@@ -179,14 +180,14 @@ impl Target for Allocation {
                 // currency shares from positions of this account in this file
                 let mut by_ccy: BTreeMap<String, Dec> = BTreeMap::new();
                 let mut mut_no_rate = 0usize;
-                for (value, ccy, pacct, futures) in &f.pos {
+                for (value, ccy, pacct, futures, fx) in &f.pos {
                     if pacct != acct || *futures {
                         continue; // futures notional has no NAV slice to sit in
                     }
                     let usd = if *ccy == f.base {
                         Some(*value)
                     } else {
-                        f.rates.get(ccy).map(|r| *value * *r)
+                        f.rates.get(ccy).copied().or(*fx).map(|r| *value * r)
                     };
                     match usd {
                         Some(u) => {
@@ -266,7 +267,7 @@ impl Target for Allocation {
         }
         if rateless_files > 0 {
             notes.push(Value::Str(format!(
-                "files with positions but no rate table: {rateless_files} (currency shares base-currency only there)"
+                "files with positions but no rate table: {rateless_files} (rows convert at their own FX Rate when present)"
             )));
         }
         Value::Obj(vec![

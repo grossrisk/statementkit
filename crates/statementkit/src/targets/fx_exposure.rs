@@ -4,10 +4,10 @@
 //! snapshot's NAV: Forex Balances `Value in USD` (already USD —
 //! converting them again is the classic double-conversion bug) +
 //! non-base `Open Positions.Value` converted at the statement's own
-//! `Base Currency Exchange Rate` + per-currency cash at the same
-//! rate. Shorts are signed: a short non-USD position is a short of
-//! that currency, so the net column shows the offset and the gross
-//! column the size — both ship.
+//! `Base Currency Exchange Rate`, else the row's `FX Rate` + per-currency
+//! cash at the same rate. Shorts are signed: a short non-USD position is
+//! a short of that currency, so the net column shows the offset and the
+//! gross column the size — both ship.
 //!
 //! Rates exist only inside the daily window: positions or cash in a
 //! currency with no rate row in the same file are counted out and
@@ -110,10 +110,11 @@ impl Target for FxExposure {
                 if c == self.base_ccy {
                     return;
                 }
-                match self.rates.get(c) {
+                let row_rate = dec(row.cell("FX Rate"));
+                match self.rates.get(c).copied().or(row_rate) {
                     Some(r) => {
                         let e = self.cur.net.entry(c.to_string()).or_insert(Dec::ZERO);
-                        *e = *e + v * *r;
+                        *e = *e + v * r;
                     }
                     None => self.unconverted += 1,
                 }
@@ -128,10 +129,11 @@ impl Target for FxExposure {
                 let Some(v) = dec(row.cell("Total")) else {
                     return;
                 };
-                match self.rates.get(c) {
+                let row_rate = dec(row.cell("FX Rate"));
+                match self.rates.get(c).copied().or(row_rate) {
                     Some(r) => {
                         let e = self.cur.net.entry(c.to_string()).or_insert(Dec::ZERO);
-                        *e = *e + v * *r;
+                        *e = *e + v * r;
                     }
                     None => self.unconverted += 1,
                 }

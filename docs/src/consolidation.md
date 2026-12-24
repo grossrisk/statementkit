@@ -99,6 +99,10 @@ report supplies the value; the full output catalogue is in
   placeholder level reads as `Summary`), and the summary-only readers
   (`weights`, `allocation`, `leverage`, `fx-exposure`, `symbol-pnl`,
   `basis-recon`) discard non-summary rows.
+- **FX-rate fallback** uses the file's `Base Currency Exchange Rate`
+  `Exchange Rate` when it prints one for the currency, else the row's
+  `FX Rate` (`@fxRateToBase` on Flex); rows with neither are excluded
+  and counted.
 
 ## Fields carried by all three reports
 

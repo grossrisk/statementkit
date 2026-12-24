@@ -78,6 +78,22 @@ fn fixtures_match_vector() {
 }
 
 #[test]
+fn row_fx_rate_is_the_fallback_without_a_rate_table() {
+    let bytes = b"Statement,Data,Currency,USD\n\
+                  Statement,Data,Period,\"March 31, 2026 - March 31, 2026\"\n\
+                  Change in Combined NAV,Header,Section,Key,Value,Basis,Currency\n\
+                  Change in Combined NAV,Data,Net Asset Value,Ending Value,1000000,,USD\n\
+                  Open Positions,Header,Symbol,Quantity,Close Price,Cost Price,Mult,Value,Cost Basis,Unrealized P/L,Asset Category,Currency,DataDiscriminator,FX Rate\n\
+                  Open Positions,Data,AAA,10,100,90,1,1000,-900,100,Stock,EUR,Summary,1.1\n\
+                  Cash Report,Header,Category,Currency,Total,Securities,Futures,Paxos,FX Rate\n\
+                  Cash Report,Data,Currency Summary,EUR,-500,-500,0,0,1.1\n";
+    let report = report_csvs(&[bytes], 7);
+    assert!(report.contains("\"currency\":\"EUR\""), "{report}");
+    assert!(report.contains("\"net_over_nav_avg\":0.00055"), "{report}");
+    assert!(!report.contains("rows excluded"), "{report}");
+}
+
+#[test]
 fn currency_summary_label_cash_row_counts() {
     let bytes = b"Statement,Data,Currency,USD\n\
                   Statement,Data,Period,\"March 31, 2026 - March 31, 2026\"\n\
