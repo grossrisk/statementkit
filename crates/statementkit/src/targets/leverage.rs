@@ -76,6 +76,9 @@ impl Target for Leverage {
     fn on_row(&mut self, row: &RowRef) {
         match row.title {
             "Open Positions" => {
+                if row.cell("DataDiscriminator").unwrap_or("Summary") != "Summary" {
+                    return;
+                }
                 let Some(value) = dec(row.cell("Value")) else {
                     return;
                 };

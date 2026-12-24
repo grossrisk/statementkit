@@ -88,6 +88,13 @@ fn category_cash_block_feeds_base_cash() {
 }
 
 #[test]
+fn flex_detail_row_is_not_a_summary_position() {
+    let report = report_csvs(&[&fixture("flex_positions.xml")], 7);
+    assert!(report.contains("\"position_rows\":2"), "{report}");
+    assert!(report.contains("\"position_sum\":1300"), "{report}");
+}
+
+#[test]
 fn chunk_invariance() {
     let items = [fixture("lev_m1.csv"), fixture("weight_d1.csv")];
     let refs: Vec<&[u8]> = items.iter().map(|v| v.as_slice()).collect();

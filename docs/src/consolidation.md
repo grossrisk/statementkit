@@ -94,6 +94,11 @@ report supplies the value; the full output catalogue is in
   named by `Base Currency Summary` or the file base currency) and wide
   column templates (`Interest Accrued`, `Ending Accrual Balance`,
   `Accrued Interest Paid` / `Received`) resolve to the same field names.
+- **Open Positions summary markers** read `DataDiscriminator`: Flex
+  `levelOfDetail` projects `Detail` / `Lot` / `Summary` (an unknown or
+  placeholder level reads as `Summary`), and the summary-only readers
+  (`weights`, `allocation`, `leverage`, `fx-exposure`, `symbol-pnl`,
+  `basis-recon`) discard non-summary rows.
 
 ## Fields carried by all three reports
 

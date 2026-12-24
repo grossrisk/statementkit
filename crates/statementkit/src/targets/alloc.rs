@@ -100,6 +100,9 @@ impl Target for Allocation {
                 c.total = dec(r.current);
             }
             "Open Positions" => {
+                if row.cell("DataDiscriminator").unwrap_or("Summary") != "Summary" {
+                    return;
+                }
                 let Some(value) = dec(row.cell("Value")) else {
                     return;
                 };

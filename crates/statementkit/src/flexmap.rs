@@ -1182,6 +1182,21 @@ const META_ATTRS: [&str; 9] = [
     "conid",
 ];
 
+/// Primary-row summary marker from `levelOfDetail`. A missing attribute
+/// stays unprojected (CSV activity twins print no marker); an explicit
+/// Detail or Lot value carries through, and Summary or an unknown
+/// placeholder maps to Summary, matching the twin's pass rule.
+fn open_position_discriminator(attrs: &[(String, String)]) -> Option<&'static str> {
+    let raw = attrs.iter().find(|(a, _)| a == "levelOfDetail")?.1.trim();
+    if raw.eq_ignore_ascii_case("Detail") {
+        Some("Detail")
+    } else if raw.eq_ignore_ascii_case("Lot") {
+        Some("Lot")
+    } else {
+        Some("Summary")
+    }
+}
+
 /// Turn one element into output rows of `(canonical field, adapted
 /// value)` pairs. Wide→long sections unfold to one row per item; all
 /// other elements produce one row. `tradeDate` (+`time`) and
@@ -1192,6 +1207,13 @@ pub fn reshape(section: &str, attrs: &[(String, String)]) -> Vec<Vec<(String, St
         "Change in NAV" => unfold_nav(attrs),
         "Cash Report" => unfold_cash(attrs),
         "Net Asset Value" => unfold_nav_classes(attrs),
+        "Open Positions" => {
+            let mut row = row_pairs(attrs);
+            if let Some(level) = open_position_discriminator(attrs) {
+                row.push(("DataDiscriminator".to_string(), level.to_string()));
+            }
+            vec![row]
+        }
         _ => {
             let mut row = row_pairs(attrs);
             for (sec, from, to) in SECTION_ALIASES {
@@ -1693,5 +1715,40 @@ mod tests {
         assert_eq!(rows[1][0].1, "Other FX Translations");
         assert_eq!(rows[2][0].1, "Mark-to-Market");
         assert_eq!(rows[3][0].1, "Position Transfers");
+    }
+
+    #[test]
+    fn open_positions_project_level_discriminator() {
+        let detail = reshape(
+            "Open Positions",
+            &[
+                ("symbol".to_string(), "AAA".to_string()),
+                ("levelOfDetail".to_string(), "Detail".to_string()),
+            ],
+        );
+        assert!(
+            detail[0]
+                .iter()
+                .any(|(k, v)| k == "DataDiscriminator" && v == "Detail")
+        );
+
+        let placeholder = reshape(
+            "Open Positions",
+            &[
+                ("symbol".to_string(), "AAA".to_string()),
+                ("levelOfDetail".to_string(), "AAA".to_string()),
+            ],
+        );
+        assert!(
+            placeholder[0]
+                .iter()
+                .any(|(k, v)| k == "DataDiscriminator" && v == "Summary")
+        );
+
+        let absent = reshape(
+            "Open Positions",
+            &[("symbol".to_string(), "AAA".to_string())],
+        );
+        assert!(!absent[0].iter().any(|(k, _)| k == "DataDiscriminator"));
     }
 }
