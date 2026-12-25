@@ -2,7 +2,6 @@
   "targets": [
     "benchmark-series"
   ],
-  "tickers": [],
   "files": [
     "../fixtures/pa_daily_m1.csv"
   ],

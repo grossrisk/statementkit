@@ -8,7 +8,6 @@
   "symbol-pnl",
   "holdings"
  ],
- "tickers": [],
  "files": [
   "../fixtures/flex_full.xml"
  ],

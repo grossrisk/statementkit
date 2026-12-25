@@ -2,7 +2,6 @@
  "targets": [
   "cash-books"
  ],
- "tickers": [],
  "files": [
   "../fixtures/cash_books_m1.csv",
   "../fixtures/cash_books_m2.csv",

@@ -4,7 +4,6 @@
   "financing-legs",
   "income"
  ],
- "tickers": [],
  "files": [
   "../fixtures/pa_nocol_m1.csv",
   "../fixtures/pa_entity_m1.csv"
