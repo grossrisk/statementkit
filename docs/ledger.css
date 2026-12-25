@@ -236,7 +236,7 @@ main table { border:1px solid var(--table-border-color); }
 main table th, main table td { border:1px solid var(--table-border-color); }
 main table th { background:var(--table-header-bg); color:var(--sk-ink); font-weight:600; }
 
-/* provenance tags on field lists (extractors.md) */
+/* provenance tags on target field lists */
 html.light {
   --sk-p-ink:#0f5f5a; --sk-p-bg:#e9f3f1; --sk-p-line:#c7e0dc;
   --sk-d-ink:#7a5a1e; --sk-d-bg:#f7f0e3; --sk-d-line:#e6d8bd;
@@ -257,9 +257,10 @@ sup.sk-t {
   color:var(--sk-k-ink); background:var(--sk-k-bg); border-color:var(--sk-k-line);
 }
 sup.sk-t .sk-fam {
-  font-family:var(--text-font); font-weight:600; letter-spacing:0;
-  margin-left:4px; opacity:.86;
+  font-family:var(--mono-font); font-weight:700; letter-spacing:.03em;
+  margin-left:4px; opacity:.86; word-spacing:.12em;
 }
+sup.sk-t .sk-fam:first-child { margin-left:0; }
 sup.sk-t .sk-fam + .sk-fam { margin-left:0; }
 sup.sk-t .sk-fam + .sk-fam::before { content:", "; opacity:.55; font-weight:400; }
 sup.sk-t i { font-style:normal; font-weight:500; opacity:.72; letter-spacing:.02em; }

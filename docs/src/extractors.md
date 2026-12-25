@@ -14,7 +14,9 @@ with Session(["income", "trades"]) as s: ...
 
 ## Target reference
 
-Target pages list each target's fragment fields with provenance flags: `P` parsed from a report (report family and source section follow the letter), `D` derived by statementkit, `K` caller knob or shipped default.
+Target pages list each target's fragment fields with provenance flags: `P` parsed from a report (source-family code `PA`, `AS` or `X` and source section follow the letter), `D` derived by statementkit, `K` caller knob or shipped default.
+
+{{#include extractors/_flags-legend.html}}
 
 - [Portfolio Analyst](extractors/portfolio-analyst.md) — targets that read Portfolio Analyst CSV files.
 - [Income and financing](extractors/income-and-financing.md) — income, dividends, interest, borrow fees, stock loan and economics.
