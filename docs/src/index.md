@@ -8,8 +8,8 @@ All parsing and derivation logic lives in the Rust core and nowhere else.
 A binding that re-implements logic, or behaves differently from another
 binding, is a bug; every binding runs the same shared test vectors.
 
-**One field path across reports.** A fact printed by an activity-statement
-CSV, a portfolio-analysis CSV or a Flex XML export lands at the same
+**One field path across reports.** A fact printed by an Activity Statement
+CSV, a Portfolio Analyst CSV or a Flex XML export lands at the same
 output field path whichever report carried it: input section and field
 names are projected onto one canonical vocabulary, and output names never
 change with the feed. The upper application reads one ground truth
@@ -17,8 +17,8 @@ instead of looking the same piece of information up in several
 report-specific shapes. See [Field consolidation](consolidation.md) for
 the paths and their source fields.
 
-- Supported inputs: **Interactive Brokers activity-statement CSV** exports,
-  **Flex XML** exports, and **portfolio-analysis export CSVs**
+- Supported inputs: **Interactive Brokers Activity Statement CSV** exports,
+  **Flex XML** exports, and **Portfolio Analyst CSV files**
   (performance and risk reports). The parsing entry point is the same for
   all three (one streaming session, one `feed`), and each file's format is
   detected from its first bytes (`meta.files[*].format`).
@@ -48,7 +48,7 @@ tests/fixtures/          synthetic mock statement CSVs and Flex XML
 - [Quick start](quickstart.md) installs the library in every language
   and points at your first session.
 - Start with [Architecture](architecture.md) to see where logic lives.
-- [Extractors](extractors.md) covers the 43 pluggable targets: what each
+- [Extractor overview](extractors.md) covers the 43 pluggable targets: what each
   one is for, which report and sections it reads, the fields it makes
   available, and an example output.
 - [Field consolidation](consolidation.md) maps each consolidated output

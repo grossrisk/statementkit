@@ -13,8 +13,8 @@ Parse brokerage statement content into actionable knowledge and numbers.
 </div>
 
 Feed it statement bytes, get a structured report. Supported inputs are
-Interactive Brokers **activity-statement CSV** exports, **Flex XML**
-exports, and **portfolio-analysis export CSVs** (performance and risk
+Interactive Brokers **Activity Statement CSV** exports, **Flex XML**
+exports, and **Portfolio Analyst CSV files** (performance and risk
 reports); all three enter the same streaming session and each file's
 format is detected from its first bytes. One pure Rust core does all
 parsing behind a stable C ABI — every language binding is a thin shell
@@ -50,7 +50,7 @@ with Session(["income", "trades"]) as s:
     print(s.report())   # compact JSON, numeric literals unquoted
 ```
 
-Portfolio-analysis export CSVs (holdings, return/growth series, risk
+Portfolio Analyst CSV files (holdings, return/growth series, risk
 measures, attribution) go through the same session:
 
 ```python
@@ -63,11 +63,11 @@ with Session(["holdings", "return-series", "risk-measures"]) as s:
 The same session exists in C, Rust, Node, Go and Java — see the
 [language guides](https://grossrisk.github.io/statementkit/languages/rust.html).
 43 named extractor targets — from `income` and `trades` on statements to
-`holdings` and `risk-measures` on analysis exports, plus measure
+`holdings` and `risk-measures` on Portfolio Analyst CSV files, plus measure
 targets parameterized by caller-declared knobs
-(`"risk-ratios?rf=0.03"`) — are catalogued with real example output and
-a fields-by-report map in the
-[extractor reference](https://grossrisk.github.io/statementkit/extractors.html).
+(`"risk-ratios?rf=0.03"`) — are catalogued with field lists, example
+output, and a statement-family index in the
+[extractor overview](https://grossrisk.github.io/statementkit/extractors.html).
 
 ## Guarantees
 

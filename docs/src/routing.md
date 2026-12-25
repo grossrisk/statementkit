@@ -1,8 +1,7 @@
 # Statement routing
 
-Three report encodings describe the same account: the activity
-statement (CSV), the portfolio-analysis export (CSV), and the Flex XML
-statement. Much of what each prints is the same underlying fact, the
+Three report encodings describe the same account: the Activity Statement
+CSV, the Portfolio Analyst CSV, and Flex XML. Much of what each prints is the same underlying fact, the
 same trades, the same dividends, the same end-of-period NAV, printed
 under different section titles, column names, shapes and frequencies.
 Routing is how the library merges that duplication before any extractor
@@ -19,8 +18,8 @@ because a different report was fed.
 
 | encoding | `meta.files[*].format` | granularity | structure |
 |---|---|---|---|
-| activity statement CSV | `ibkr-stmt-csv` | one period per file | `Statement` meta rows + `Section,Header` / `Section,Data` rows |
-| portfolio-analysis export CSV | `ibkr-portfolio-csv` | one analysis window per file: time series (monthly or daily), as-of snapshots, period rollups | same row protocol plus a `MetaInfo` row type and an `Introduction` section |
+| Activity Statement CSV | `ibkr-stmt-csv` | one period per file | `Statement` meta rows + `Section,Header` / `Section,Data` rows |
+| Portfolio Analyst CSV | `ibkr-portfolio-csv` | one analysis window per file: time series (monthly or daily), as-of snapshots, period rollups | same row protocol plus a `MetaInfo` row type and an `Introduction` section |
 | Flex XML statement | `ibkr-flex-xml` | one `FlexStatement` block = one unit | one element per section, attributes per field |
 
 Detection is content-based: the first content byte of a unit picks the
@@ -37,7 +36,7 @@ Each encoding gets one projection onto a single row protocol
 everything downstream reads one shape.
 
 ```text
- activity statement CSV    portfolio-analysis CSV        Flex XML
+ Activity Statement CSV    Portfolio Analyst CSV         Flex XML
  one period per file       one window per file           one block per unit
           │                        │                           │
           │                        ▼                           ▼
@@ -72,11 +71,11 @@ everything downstream reads one shape.
   order; `tradeDate` + `time` collapse into the single `Date/Time`
   field. Names the vendor adds later fall back to visible Title-Casing
   rather than a silent guess.
-- **`pamap`** (`session.rs`): the three portfolio-analysis sections
-  whose content duplicates an activity-statement section are retitled
+- **`pamap`** (`session.rs`): the three Portfolio Analyst sections
+  whose content duplicates an Activity Statement section are retitled
   at section open, columns renamed with them; every other analysis
   title keeps its raw name.
-- **The session retag**: activity CSVs print `Change in NAV` data rows
+- **The session retag**: Activity Statement CSV files print `Change in NAV` data rows
   under the `Change in Combined NAV` header; the XML path's header
   arrives under the raw tag. One retag makes both paths present one
   section.
@@ -86,7 +85,7 @@ everything downstream reads one shape.
 The same fact, as each report prints it, and the canonical section it
 routes to:
 
-| fact | activity CSV | portfolio-analysis CSV | Flex XML | canonical section |
+| fact | Activity Statement CSV | Portfolio Analyst CSV | Flex XML | canonical section |
 |---|---|---|---|---|
 | trades | `Trades` | `Trade Summary` (rolled to instrument×currency, a *different* shape, not merged) | `Trades`/`Trade` rows; `tradeDate`+`time` → `Date/Time` | `Trades` |
 | cash flows | `Deposits & Withdrawals` | `Deposits And Withdrawals` (`Date`→`Settle Date`) | `StmtFunds` `DEP`/`WITH` | `Deposits & Withdrawals` |
@@ -108,7 +107,7 @@ the same `meta.files[*]` entry (accounts, `from`/`to`, currency), the
 `account` key.
 
 Entry/exit quantities per symbol are fill-derived and live on
-`trades.symbols[]` (`Trades` only); the portfolio-analysis `Trade
+`trades.symbols[]` (`Trades` only); the Portfolio Analyst `Trade
 Summary` remains a different rolled shape and is not merged into it.
 
 Postings dates and the attributed account are per-encoding too. Detail
@@ -121,9 +120,9 @@ their posting date.
 
 | encoding | `Dividends` date | `Interest` date | row `Account` | primary source |
 |---|---|---|---|---|
-| activity CSV | `Date` | `Date` | printed | `Statement`/`Account Information` account |
-| intraday activity CSV | `Date/Time` | `Date/Time` | printed | same |
-| portfolio CSV | `Pay Date` (projected `PayDate`) | `Date` (`Interest Details`) | not printed | `Introduction.Account` (entity name → `unknown`) |
+| Activity Statement CSV | `Date` | `Date` | printed | `Statement`/`Account Information` account |
+| Activity Statement CSV (intraday) | `Date/Time` | `Date/Time` | printed | same |
+| Portfolio Analyst CSV | `Pay Date` (projected `PayDate`) | `Date` (`Interest Details`) | not printed | `Introduction.Account` (entity name → `unknown`) |
 | Flex XML | `Pay Date` / `Ex Date` | `Date` (`@date`) | `@accountId` where printed | statement `Account ID` meta |
 
 Activity `Borrow Fee Details` rows date under `Value Date` (ISO),
@@ -136,17 +135,17 @@ sections show the pattern most clearly: three encodings converge on
 one canonical section, and the target reads it once:
 
 ```text
- activity CSV          portfolio-analysis CSV        Flex XML
- "Interest"            "Interest Details"            StmtFunds DINT/CINT
- per-currency rows     rows already base-currency    amount SIGN classifies
-                       converted; no Currency        paid vs received, never
-                       column                        the code label
-         │                      │                            │
-         │                      ▼                            ▼
-         │               retitled at section         projected into twin
-         │               open (pamap)                rows (funds_row)
-         ▼                      ▼                            ▼
-         └──────────────▶ Interest (canonical) ◀─────────────┘
+ Activity Statement CSV   Portfolio Analyst CSV   Flex XML
+ "Interest"               "Interest Details"      StmtFunds DINT/CINT
+ per-currency rows        rows already            amount SIGN classifies
+                          base-currency; no       paid vs received, never
+                          Currency column         the code label
+          │                        │                       │
+          │                        ▼                       ▼
+          │                 retitled at section   projected into twin
+          │                 open (pamap)          rows (funds_row)
+          ▼                        ▼                       ▼
+          └──────────────▶ Interest (canonical) ◀──────────┘
                                    │
                                    ▼
             interest: received_usd, paid_usd, net
@@ -155,7 +154,7 @@ one canonical section, and the target reads it once:
 
 `Dividends` and `Deposits & Withdrawals` follow the identical shape.
 Per-currency-to-base conversion is the one deliberate difference: the
-activity and Flex paths print non-base rows the targets hold out of
+The Activity Statement CSV path and the Flex XML path print non-base rows the targets hold out of
 base-currency sums, while the analysis path's projected rows arrive
 already converted.
 
@@ -164,19 +163,21 @@ shapes, because the reports carry the same fact at different
 granularity:
 
 ```text
- activity CSV / Flex XML                portfolio-analysis CSV
- one-period snapshots                   full printed history,
- Change in Combined NAV EAV rows        monthly OR daily: the `NAV`
- (Field|Value: Starting Value,          column of the `Allocation
- Ending Value, one row per              by …` sections; same-day
- component)                             D&W rows become flows
-          │                                      │
-          ▼                                      ▼
-    block record                            point record
-    period, opening_nav,                    period_from, period_to,
-    closing_nav, period_pnl,                frequency, closing_nav,
-    components.*, identity_exact            flows_net, identity_exact
-          └─────────────────┬──────────────────────┘
+ Activity Statement CSV      Flex XML                     Portfolio Analyst CSV
+ one-period snapshots        one-period snapshots         full printed history,
+ Change in Combined NAV      ChangeInNAV EAV rows         monthly OR daily: the
+ EAV rows (Field|Value:      (Field|Value: Starting       `NAV` column of the
+ Starting Value, Ending      Value, Ending Value,         `Allocation by …`
+ Value, one row per          one row per component)       sections; same-day
+ component)                                               D&W rows become flows
+          │                          │                              │
+          └──────────────┬───────────┘                              │
+                         ▼                                          ▼
+                   block record                             point record
+    period, opening_nav,                            period_from, period_to,
+    closing_nav, period_pnl,                        frequency, closing_nav,
+    components.*, identity_exact                    flows_net, identity_exact
+          └─────────────────┬──────────────────────────────────────┘
                             ▼
             nav-series: ONE `records` array carrying
             block and point records side by side
@@ -187,12 +188,12 @@ same output key.
 
 | output field | fed from |
 |---|---|
-| `nav-series.records[].closing_nav` | the EAV `Ending Value` row (activity/Flex) or the `NAV` column (analysis) |
+| `nav-series.records[].closing_nav` | the EAV `Ending Value` row (Activity Statement CSV or Flex XML) or the `NAV` column (analysis) |
 | `nav-series.records[].flows_net` | same-day `Deposits & Withdrawals` rows, under either the projected analysis title or the Flex `DEP`/`WITH` projection |
 | `twr.records[].twr_stated` / `fallback` | table 2's column, the Flex `@twr` attribute, or the analysis benchmark rows (percent rescaled), with the NAV chain as fallback |
 | `interest.received_usd` / `paid_usd` | `Interest` rows from any of the three encodings; the amount sign decides the side |
 | `xirr.flows[]` | the flows section from any family |
-| `weights.snapshots[].nav` / `classes` | the `Net Asset Value` class stack: an undated stack (activity CSV, or a Flex pull with one report date) yields one snapshot at the period end; a Flex daily pull's dated stacks yield one snapshot per `Report Date` in the same array, with the position stack and closure riding the latest |
+| `weights.snapshots[].nav` / `classes` | the `Net Asset Value` class stack: an undated stack (Activity Statement CSV, or a Flex pull with one report date) yields one snapshot at the period end; a Flex daily pull's dated stacks yield one snapshot per `Report Date` in the same array, with the position stack and closure riding the latest |
 | `leverage.snapshots[].cash_total` | the CSV twin's `Total Cash` label row or the Flex projection's `Ending Cash` row label |
 | `meta.files[].from` / `to` | `Period From`/`To` rows, `Analysis Period`/`As Of`, or `@fromDate`/`@toDate` |
 
@@ -221,13 +222,17 @@ on purpose:
   prints a note naming the gap; residuals are counted in notes, never
   adjusted into the payload.
 
-## The parity contract
+## The parity boundary
 
-A CSV export and its Flex XML twin of the same statement project to
-identical section titles, field names and row counts, and their
-fragments are field-identical. That claim is tested, pinned by the
-shared vectors (`flex_stream.json`, `flex_full.json`) that all four
-binding suites run. The isolation contract is its reverse: feeding one
-family never changes the other family's fragments. The per-target
-sections of [Extractors](extractors.md) name the exact sections and
+A Flex XML element and its Activity Statement CSV twin project to the same
+section title, field names and row count for the shared twin sections;
+that section-level parity is tested (`flex_parity.rs`) and pinned by the
+shared vectors (`flex_stream.json`, `flex_full.json`). It is not fragment
+parity: Flex XML projects extra sections and CSV templates carry sections
+Flex XML lacks, so target fragments differ (for example `holdings` reads
+Flex's `Open Position Summary`; Flex has no posted `Withholding Tax` or
+SYEP detail tables; `ticker-map` section sets differ). Target pages note
+the family caveats. The isolation contract still holds: feeding one family
+leaves the other family's fragments in their empty shape. The per-target
+sections of [Extractor overview](extractors.md) name the sections and
 output keys each route delivers.

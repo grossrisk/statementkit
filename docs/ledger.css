@@ -236,6 +236,56 @@ main table { border:1px solid var(--table-border-color); }
 main table th, main table td { border:1px solid var(--table-border-color); }
 main table th { background:var(--table-header-bg); color:var(--sk-ink); font-weight:600; }
 
+/* provenance tags on field lists (extractors.md) */
+html.light {
+  --sk-p-ink:#0f5f5a; --sk-p-bg:#e9f3f1; --sk-p-line:#c7e0dc;
+  --sk-d-ink:#7a5a1e; --sk-d-bg:#f7f0e3; --sk-d-line:#e6d8bd;
+  --sk-k-ink:#52525b; --sk-k-bg:#f3f3f0; --sk-k-line:#dcdcd6;
+}
+html.coal {
+  --sk-p-ink:#7fd1c8; --sk-p-bg:rgba(64,180,170,.13); --sk-p-line:rgba(64,180,170,.38);
+  --sk-d-ink:#e0b76a; --sk-d-bg:rgba(214,160,72,.13); --sk-d-line:rgba(214,160,72,.38);
+  --sk-k-ink:#b4b7bd; --sk-k-bg:rgba(255,255,255,.04); --sk-k-line:#3a3d42;
+}
+sup.sk-t {
+  display:inline-flex; align-items:center;
+  vertical-align:baseline; position:relative; top:-.4em;
+  margin:0 1px 0 3px; padding:.16em .4em .12em;
+  border:1px solid var(--sk-k-line); border-radius:4px;
+  font-family:var(--mono-font); font-size:.6em; font-weight:700;
+  line-height:1; letter-spacing:.04em; white-space:nowrap;
+  color:var(--sk-k-ink); background:var(--sk-k-bg); border-color:var(--sk-k-line);
+}
+sup.sk-t .sk-fam {
+  font-family:var(--text-font); font-weight:600; letter-spacing:0;
+  margin-left:4px; opacity:.86;
+}
+sup.sk-t .sk-fam + .sk-fam { margin-left:0; }
+sup.sk-t .sk-fam + .sk-fam::before { content:", "; opacity:.55; font-weight:400; }
+sup.sk-t i { font-style:normal; font-weight:500; opacity:.72; letter-spacing:.02em; }
+sup.sk-t i::before { content:"·"; margin:0 3px; opacity:.55; }
+sup.sk-t.sk-p { color:var(--sk-p-ink); background:var(--sk-p-bg); border-color:var(--sk-p-line); }
+sup.sk-t.sk-d { color:var(--sk-d-ink); background:var(--sk-d-bg); border-color:var(--sk-d-line); }
+.sk-legend {
+  display:flex; flex-wrap:wrap; gap:6px 18px; margin:10px 0; padding:9px 12px;
+  border:1px solid var(--table-border-color); border-radius:8px;
+  background:var(--sk-tint); color:var(--sk-muted); font-size:12.5px; line-height:1.45;
+}
+.sk-legend > span { display:inline-flex; align-items:flex-start; gap:6px; flex:1 1 260px; }
+.sk-legend sup.sk-t { top:0; flex:none; font-size:.82em; padding:.2em .5em .16em; }
+.sk-legend code { font-size:.95em; }
+.sk-flags {
+  margin:6px 0 14px; padding:8px 11px;
+  border-left:2px solid var(--sk-hair);
+  color:var(--sk-muted); font-size:12.5px; line-height:2.05;
+}
+.sk-flags sup.sk-t { font-size:.8em; }
+.sk-flags sup.sk-t .sk-fam { opacity:1; font-weight:700; }
+.sk-flags sup.sk-t i { opacity:.82; }
+.sk-flags-label {
+  font-weight:600; color:var(--sk-ink); margin-right:8px; letter-spacing:.02em;
+}
+
 .sk-notice { color:var(--sk-muted); font-size:.82em; }
 
 /* ---------- sidebar (toc iframe) ---------- */
@@ -296,15 +346,18 @@ main table th { background:var(--table-header-bg); color:var(--sk-ink); font-wei
 }
 .sidebar-scrollbox .on-this-page > ol > li.header-item { margin-top:.65em; }
 .sidebar-scrollbox .on-this-page > ol.section > li.header-item { margin-block:.65em; }
-.sidebar .sidebar-scrollbox .on-this-page ol ol { padding-left:12px; margin-block:0; }
+.sidebar .sidebar-scrollbox .on-this-page ol ol {
+  padding-left:10px; margin-left:6px; border-left:1px solid var(--sk-p-line);
+  margin-block:0;
+}
 .sidebar-scrollbox .on-this-page > ol > li.header-item:has(ol) > span > a {
   font-size:13.5px; font-weight:600; letter-spacing:0; text-transform:none;
-  color:var(--sk-muted); line-height:1.4; padding-bottom:.7em;
+  color:var(--sk-p-ink); line-height:1.4; padding-bottom:.7em;
 }
 .sidebar-scrollbox .on-this-page > ol > li.header-item > span > a:hover { color:var(--sidebar-active); }
 .sidebar-scrollbox .on-this-page ol > li.header-item ol > li.header-item > span > a {
   font-size:13.5px; font-weight:400; text-transform:none; letter-spacing:0;
-  color:var(--sidebar-fg); opacity:.92;
+  color:var(--sk-p-ink); opacity:.76;
   line-height:1.35; padding:1px 0;
 }
 .sidebar-scrollbox .on-this-page ol > li.header-item ol > li.header-item > span > a:hover {
@@ -313,7 +366,7 @@ main table th { background:var(--table-header-bg); color:var(--sk-ink); font-wei
 /* childless h2 sections are entries, not labels */
 .sidebar-scrollbox .on-this-page > ol > li.header-item:not(:has(ol)) > span > a {
   font-size:13.5px; font-weight:400; text-transform:none; letter-spacing:0;
-  color:var(--sidebar-fg); opacity:.92;
+  color:var(--sk-p-ink); opacity:.76;
 }
 .sidebar-scrollbox .on-this-page a.active {
   color:var(--sidebar-active); font-weight:600; opacity:1;
@@ -325,4 +378,7 @@ main table th { background:var(--table-header-bg); color:var(--sk-ink); font-wei
 @media (max-width: 600px) {
   .sk-mark { left:54px; }
   .sk-tabs { gap:18px; }
+  .sk-flags sup.sk-t {
+    white-space:normal; flex-wrap:wrap; max-width:100%; height:auto; line-height:1.3;
+  }
 }

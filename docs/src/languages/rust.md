@@ -20,8 +20,7 @@ assert_eq!(d.to_text(), "12.25");
 ## Streaming session
 
 One streaming session reads every supported input: Interactive
-Brokers activity-statement CSV and Flex XML exports and the
-portfolio-analysis export CSV. `feed` takes
+Brokers Activity Statement CSV, Flex XML, and Portfolio Analyst CSV exports. `feed` takes
 file bytes and each file's format is detected from its first bytes,
 so the reader is the same for all of them; only the bytes differ.
 
@@ -75,7 +74,7 @@ let value = s.report(); // one pass, three fragments
 
 The report carries one fragment per target. Excerpts below; `...`
 marks elided tails, account numbers are relabeled per the
-[Extractors](../extractors.md) convention, which also gives field
+[Extractor overview](../extractors.md) convention, which also gives field
 meanings.
 
 **income**: posted income per account-year, accruals beside it,
@@ -125,9 +124,9 @@ and realized P/L over close rows only:
 }
 ```
 
-## Portfolio-analysis CSV
+## Portfolio Analyst CSV
 
-The same calls parse the portfolio-analysis export: feed its bytes and
+The same calls parse the Portfolio Analyst CSV: feed its bytes and
 the fragments are keyed by target name, with the detection surfaced as
 `meta.files[*].format = "ibkr-portfolio-csv"`. One file covers a whole
 analysis window, so these targets are as-of snapshots, stamped series

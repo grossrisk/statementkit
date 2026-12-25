@@ -3,8 +3,8 @@
 **statementkit** parses brokerage statement content into actionable
 knowledge and numbers. It is a library for upper applications: you feed
 it statement bytes, it returns a structured report. Supported inputs are
-**Interactive Brokers activity-statement CSV**, **Flex XML**, and
-**portfolio-analysis export CSV** (performance and risk reports);
+**Interactive Brokers Activity Statement CSV**, **Flex XML**, and
+**Portfolio Analyst CSV** (performance and risk reports);
 the parsing entry point is the same for any of them: the session detects
 each file's format from its first bytes. No network I/O, no
 credentials, no telemetry; checkable in a network namespace. Every
@@ -23,7 +23,7 @@ selected target plus a `meta` block describing what was fed: per unit
 its format (`ibkr-stmt-csv`, `ibkr-flex-xml`, or `ibkr-portfolio-csv`),
 accounts and period,
 and per file its byte and row counters. See [Architecture](architecture.md) and
-[Extractors](extractors.md).
+[Extractor overview](extractors.md).
 
 A first session in ten seconds (Python; every language has the same
 shape):
@@ -36,17 +36,17 @@ with Session(["income", "trades"]) as s:        # statement CSV or Flex XML
     s.end_file()
     print(s.report())     # {"files":1,"targets":{"income":{...},"trades":{...}},...}
 
-with Session(["holdings", "return-series"]) as s:   # portfolio-analysis export
+with Session(["holdings", "return-series"]) as s:   # Portfolio Analyst CSV
     s.feed(open("analysis.csv", "rb").read())
     s.end_file()
     print(s.report())     # positions + monthly returns; meta stamps the format
 ```
 
-Which fields each report makes available is mapped in
-[Extractors: Fields by report](extractors.md#fields-by-report). The same
-fact printed by more than one report lands at the same output field
-path; [Field consolidation](consolidation.md) maps those paths to their
-sources in each report.
+The [Extractor overview](extractors.md#quick-index) quick index maps each
+target to the statement families it reads; every target page lists its
+fragment fields with provenance flags. The same fact printed by more than
+one report lands at the same output field path; [Field consolidation](consolidation.md)
+maps those paths to their sources in each report.
 
 ## Install
 

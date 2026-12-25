@@ -13,7 +13,14 @@
 
 # Information extractors
 
-- [Extractors](extractors.md)
+- [Extractor overview](extractors.md)
+- [Extractor reference](extractors/extractor-reference.md)
+- [Portfolio Analyst](extractors/portfolio-analyst.md)
+- [Income and financing](extractors/income-and-financing.md)
+- [Positions and allocation](extractors/positions-and-allocation.md)
+- [Performance and returns](extractors/performance-and-returns.md)
+- [Trading structure](extractors/trading-structure.md)
+- [Family and corpus metadata](extractors/family-and-corpus-metadata.md)
 
 # References
 

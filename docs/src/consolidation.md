@@ -1,7 +1,7 @@
 # Field consolidation
 
-The library reads three report encodings: activity-statement CSV
-(`ibkr-stmt-csv`), portfolio-analysis export CSV (`ibkr-portfolio-csv`),
+The library reads three report encodings: Activity Statement CSV
+(`ibkr-stmt-csv`), Portfolio Analyst CSV (`ibkr-portfolio-csv`),
 and Flex XML (`ibkr-flex-xml`). They are different printings of the same
 account: many facts appear in more than one of them under different
 section titles, column labels, XML attribute names and shapes.
@@ -17,12 +17,12 @@ This page lists the **consolidated fields only**: the output field path
 and the source field each report prints for it. `—` means that report
 prints no source for the field. The output key is the same whichever
 report supplies the value; the full output catalogue is in
-[Extractors](extractors.md).
+[Extractor overview](extractors.md).
 
 ## The consolidation path
 
 ```text
- portfolio-analysis CSV    activity-statement CSV    Flex XML
+ Portfolio Analyst CSV     Activity Statement CSV    Flex XML
  ──────────────────────    ──────────────────────    ────────
  Interest Details.Amount   Interest.Amount           StmtFunds CINT/DINT
    (base currency)           .Currency                 .amount
@@ -59,8 +59,8 @@ report supplies the value; the full output catalogue is in
                 xirr.records[].flows[].amount
 ```
 
-- **`pamap`** (portfolio-analysis CSV) retitles the three sections whose
-  content duplicates an activity-statement section, renaming columns
+- **`pamap`** (Portfolio Analyst CSV) retitles the three sections whose
+  content duplicates an Activity Statement section, renaming columns
   with them: `Deposits And Withdrawals` → `Deposits & Withdrawals`
   (`Date` → `Settle Date`), `Interest Details` → `Interest`, `Dividends`
   with `PayDate` → `Pay Date` and `Ex-Date` → `Ex Date`.
@@ -82,7 +82,7 @@ report supplies the value; the full output catalogue is in
 - **Targets are format-blind**: each reads the canonical section and
   field names once and emits the same output key whichever report
   supplied the fact. Which encoding fed a unit stays visible only in
-  `meta.files[*].format`. The routing rules and the parity contract are
+  `meta.files[*].format`. The routing rules and the parity boundary are
   in [Statement routing](routing.md).
 - **Cash Report labels** go through the shared block helpers: a marker
   (`Base Currency Summary`, `BASE_SUMMARY`, or a `Currency Summary`
@@ -111,7 +111,7 @@ report supplies the value; the full output catalogue is in
 
 ## Fields carried by all three reports
 
-| Output field path | Portfolio-analysis CSV source | Activity-statement CSV source | Flex XML source |
+| Output field path | Portfolio Analyst CSV source | Activity Statement CSV source | Flex XML source |
 |---|---|---|---|
 | `interest.received_usd`, `interest.paid_usd`, `interest.net` | `Interest Details` · `Amount` (sign decides received vs paid; already base currency) | `Interest` · `Amount`, `Currency`; sign decides | `StmtFunds` `DINT`/`CINT` · `amount`, or `Interest` · `amount`; `currency`; sign decides |
 | `interest.buckets[].bucket`, `.currency_group`, `.rows`, `.received_usd`, `.paid_usd` | `Interest Details` · `Description`, `Amount` (group `base`) | `Interest` · `Description`, `Amount`, `Currency` | `Interest` · `description`, `amount`, `currency`; `StmtFunds` `DINT`/`CINT` · `activityDescription`, `amount`, `currency` |
@@ -144,7 +144,7 @@ report that prints no source for that field.
 These paths have a source in two of the three reports. A dash marks the
 report that prints no source.
 
-| Output field path | Portfolio-analysis CSV source | Activity-statement CSV source | Flex XML source |
+| Output field path | Portfolio Analyst CSV source | Activity Statement CSV source | Flex XML source |
 |---|---|---|---|
 | `nav-series.records[].opening_nav` | — (point records carry `closing_nav` only) | `Change in NAV` · `Starting Value` → `Value` | `ChangeInNAV` · `@startingValue` → `Starting Value` / `Value` |
 | `nav-series.records[].components.*` (the shared component keys) | — | `Change in NAV` · `Field` = component name (`Mark-to-Market`, `Interest`, `Dividends`, `Commissions`, `Withholding Tax`, `Change in Interest Accruals`, `Change in Dividend Accruals`, `Other FX Translations`, `Position Transfers`, `Deposits & Withdrawals`) → `Value` | `ChangeInNAV` · `@mtm`, `@interest`, `@dividends`, `@commissions`, `@withholdingTax`, `@changeInInterestAccruals`, `@changeInDividendAccruals`, `@fxTranslation` (→ `Other FX Translations`), `@assetTransfers` (→ `Position Transfers`), `@depositsWithdrawals` |
