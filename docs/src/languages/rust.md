@@ -29,7 +29,7 @@ use statementkit::{Session, target_names};
 
 println!("{:?}", target_names());       // available statement targets
 
-let mut s = Session::open_selected(&["income", "trades"], &["ABC"])?;
+let mut s = Session::open(&["income", "trades"])?;
 
 let data = std::fs::read("statement.csv")?; // the library opens no files
 s.feed(&data);                              // caller-fed bytes
@@ -39,10 +39,8 @@ let text: String = s.report_text();     // compact JSON, unquoted numbers
 let value = s.report();                 // structured Value
 ```
 
-`Session::open(&names)` skips the ticker selection; the selected form
-carries a `filter` fragment in the report. Per-file summaries are
-available via `s.files()`. The crate is pure: no I/O, no FFI types,
-no network.
+Per-file summaries are available via `s.files()`. The crate is pure: no
+I/O, no FFI types, no network.
 
 A Flex XML export (the synthetic fixture in `tests/fixtures/`) feeds
 the same session through the same calls:

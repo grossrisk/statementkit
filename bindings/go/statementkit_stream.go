@@ -21,34 +21,23 @@ type Session struct {
 	p *C.SkSession
 }
 
-// NewSession opens targets with an optional ticker selection. An
-// unknown target name returns an error carrying the ABI message.
-func NewSession(targets, tickers []string) (*Session, error) {
+// NewSession opens targets. An unknown target name returns an error
+// carrying the ABI message.
+func NewSession(targets []string) (*Session, error) {
 	ct := make([]*C.char, len(targets))
 	for i, t := range targets {
 		ct[i] = C.CString(t)
 	}
 	defer freeAll(ct)
-	cx := make([]*C.char, len(tickers))
-	for i, t := range tickers {
-		cx[i] = C.CString(t)
-	}
-	defer freeAll(cx)
 
 	var namesPtr **C.char
 	if len(ct) > 0 {
 		namesPtr = &ct[0]
 	}
-	var tickPtr **C.char
-	if len(cx) > 0 {
-		tickPtr = &cx[0]
-	}
 	var errBuf [512]C.char
 	var p *C.SkSession
-	st := C.sk_session_open(&p, namesPtr, C.size_t(len(ct)),
-		tickPtr, C.size_t(len(cx)), &errBuf[0], C.size_t(len(errBuf)))
+	st := C.sk_session_open(&p, namesPtr, C.size_t(len(ct)), &errBuf[0], C.size_t(len(errBuf)))
 	runtime.KeepAlive(ct)
-	runtime.KeepAlive(cx)
 	if st != C.SK_OK {
 		return nil, fmt.Errorf("statementkit: %s", C.GoString(&errBuf[0]))
 	}

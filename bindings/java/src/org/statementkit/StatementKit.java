@@ -47,7 +47,6 @@ SESSION_OPEN = linker.downcallHandle(
                 lib.find("sk_session_open").orElseThrow(StatementKit::unavailable),
                 FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
                         ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
-                        ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
                         ValueLayout.ADDRESS, ValueLayout.JAVA_LONG));
         SESSION_FEED = linker.downcallHandle(
                 lib.find("sk_session_feed").orElseThrow(StatementKit::unavailable),
@@ -140,14 +139,13 @@ SESSION_OPEN = linker.downcallHandle(
 
         private MemorySegment p;
 
-        public Session(String[] targets, String[] tickers) {
+        public Session(String[] targets) {
             try (Arena arena = Arena.ofConfined()) {
                 MemorySegment names = allocStrings(arena, targets);
-                MemorySegment ticks = allocStrings(arena, tickers);
                 MemorySegment err = arena.allocate(512);
                 MemorySegment out = arena.allocate(ValueLayout.ADDRESS);
                 int st = call(SESSION_OPEN, out, names, (long) targets.length,
-                        ticks, (long) tickers.length, err, 512L);
+                        err, 512L);
                 if (st != SK_OK) {
                     throw new SessionException(st,
                             err.reinterpret(512).getString(0, StandardCharsets.UTF_8));

@@ -13,7 +13,7 @@ const VECTORS = path.resolve(
 
 async function runVector(name) {
   const vec = JSON.parse(await readFile(path.join(VECTORS, name), "utf8"));
-  const s = await openSession(vec.targets, vec.tickers || []);
+  const s = await openSession(vec.targets);
   try {
     for (const f of vec.files) {
       s.feed(new Uint8Array(await readFile(path.resolve(VECTORS, f))));

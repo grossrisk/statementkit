@@ -22,23 +22,18 @@ file bytes and each file's format is detected from its first bytes,
 so the reader is the same for all of them; only the bytes differ.
 
 ```java
-try (var s = new StatementKit.Session(new String[] {"income", "trades"},
-                                      new String[] {"ABC"})) {
+try (var s = new StatementKit.Session(new String[] {"income", "trades"})) {
     s.feed(Files.readAllBytes(Path.of("statement.csv")));
     s.endFile();
     String text = s.report(); // compact JSON; numeric literals unquoted
 }
 ```
 
-The ticker array may be omitted for no selection; the selected form's
-report carries a `filter` fragment.
-
 A Flex XML export (the synthetic fixture in `tests/fixtures/`) feeds
 the same session through the same calls:
 
 ```java
-try (var s = new StatementKit.Session(new String[] {"trades"},
-                                      new String[0])) {
+try (var s = new StatementKit.Session(new String[] {"trades"})) {
     s.feed(Files.readAllBytes(Path.of("tests/fixtures/flex_sample.xml")));
     s.endFile();
     String text = s.report();
@@ -52,8 +47,7 @@ from `tests/fixtures/` (your app feeds its own statement bytes):
 
 ```java
 try (var s = new StatementKit.Session(
-        new String[] { "income", "dividends", "trades" },
-        new String[0])) {  // empty ticker array: no selection
+        new String[] { "income", "dividends", "trades" })) {
     for (String name :
             new String[] { "income_m1", "dividends_m1", "trades_m1" }) {
         s.feed(Files.readAllBytes(Path.of("tests/fixtures/" + name + ".csv")));

@@ -14,12 +14,11 @@ import statementkit
 statementkit.version()   # "0.7.10"
 ```
 
-Streaming session over named targets (ticker selection optional; the
-report then carries a `filter` fragment):
+Streaming session over named targets:
 
 ```python
 from statementkit import Session
-with Session(["income", "trades"], tickers=["ABC"]) as s:
+with Session(["income", "trades"]) as s:
     s.feed(open("statement.csv", "rb").read())
     s.end_file()
     text = s.report()        # compact JSON, numeric literals unquoted

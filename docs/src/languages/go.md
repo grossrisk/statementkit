@@ -17,8 +17,7 @@ so the reader is the same for all of them; only the bytes differ.
 ```go
 data, err := os.ReadFile("statement.csv") // the library opens no files
 if err != nil { panic(err) }
-s, err := statementkit.NewSession([]string{"income", "trades"},
-                                  []string{"ABC"})
+s, err := statementkit.NewSession([]string{"income", "trades"})
 if err != nil { panic(err) } // unknown target: error carries the ABI message
 defer s.Close()
 s.Feed(data)
@@ -26,16 +25,13 @@ s.EndFile()
 text, err := s.Report() // compact JSON; decode with json.Number for exact text
 ```
 
-The ticker selection may be nil; the selected form's report carries a
-`filter` fragment.
-
 A Flex XML export (the synthetic fixture in `tests/fixtures/`) feeds
 the same session through the same calls:
 
 ```go
 data, err := os.ReadFile("tests/fixtures/flex_sample.xml")
 if err != nil { panic(err) }
-s, err := statementkit.NewSession([]string{"trades"}, nil)
+s, err := statementkit.NewSession([]string{"trades"})
 if err != nil { panic(err) }
 defer s.Close()
 s.Feed(data)
@@ -49,7 +45,7 @@ One session over three targets, fed the synthetic monthly fixtures
 from `tests/fixtures/` (your app feeds its own statement bytes):
 
 ```go
-s, err := statementkit.NewSession([]string{"income", "dividends", "trades"}, nil)
+s, err := statementkit.NewSession([]string{"income", "dividends", "trades"})
 if err != nil { panic(err) }
 defer s.Close()
 for _, name := range []string{"income_m1", "dividends_m1", "trades_m1"} {

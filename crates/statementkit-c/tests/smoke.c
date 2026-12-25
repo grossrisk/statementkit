@@ -18,11 +18,10 @@ static const char CSV[] =
 
 static void session_checks(void) {
     const char *names[] = {"trades"};
-    const char *tickers[] = {"ABC"};
     SkSession *s = NULL;
     char err[512];
 
-    SkStatus st = sk_session_open(&s, names, 1, NULL, 0, err, sizeof err);
+    SkStatus st = sk_session_open(&s, names, 1, err, sizeof err);
     if (st != SK_OK || s == NULL) {
         printf("FAIL session open: status=%d err=%s\n", st, err);
         failures++;
@@ -66,29 +65,10 @@ done:
     /* unknown target: NULL session, status + message */
     const char *bad[] = {"nope"};
     err[0] = '\0';
-    st = sk_session_open(&s, bad, 1, NULL, 0, err, sizeof err);
+    st = sk_session_open(&s, bad, 1, err, sizeof err);
     if (st != SK_INVALID || s != NULL || strstr(err, "unknown targets: nope") == NULL) {
         printf("FAIL unknown target: status=%d err=%s\n", st, err);
         failures++;
-    }
-
-    /* selection: report carries the filter fragment */
-    st = sk_session_open(&s, names, 1, tickers, 1, err, sizeof err);
-    if (st != SK_OK) {
-        printf("FAIL selection open: %s\n", err);
-        failures++;
-    } else {
-        sk_session_feed(s, bytes, sizeof(CSV));
-        sk_session_end_file(s);
-        sk_session_report_len(s, &len);
-        char *fb = malloc(len + 1);
-        sk_session_report(s, fb, len + 1);
-        if (strstr(fb, "\"filter\"") == NULL) {
-            puts("FAIL selection filter fragment missing");
-            failures++;
-        }
-        free(fb);
-        sk_session_close(s);
     }
 
     /* null discipline at the boundary */

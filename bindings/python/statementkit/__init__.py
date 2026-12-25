@@ -84,7 +84,6 @@ def version() -> str:
 
 
 _lib.sk_session_open.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_char_p),
-                     ctypes.c_size_t, ctypes.POINTER(ctypes.c_char_p),
                      ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
 _lib.sk_session_feed.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
 _lib.sk_session_end_file.argtypes = [ctypes.c_void_p]
@@ -99,15 +98,13 @@ class Session:
     report() returns the compact JSON text; report_json() parses it with
     decimal.Decimal so numeric literals keep full precision."""
 
-    def __init__(self, targets, tickers=()):
+    def __init__(self, targets):
         names = [t.encode("utf-8") for t in targets]
-        tick = [t.encode("utf-8") for t in tickers]
         arr_n = (ctypes.c_char_p * len(names))(*names) if names else None
-        arr_t = (ctypes.c_char_p * len(tick))(*tick) if tick else None
         err = ctypes.create_string_buffer(512)
         handle = ctypes.c_void_p()
         status = _lib.sk_session_open(ctypes.byref(handle), arr_n, len(names),
-                             arr_t, len(tick), err, 512)
+                             err, 512)
         if status != 0:
             error = _ERRORS.get(status, PanicError)
             raise error(status, err.value.decode("utf-8", "replace") or

@@ -60,11 +60,11 @@ Example output:
 
 <div class="sk-flags"><span class="sk-flags-label">Fields</span> <code>sections</code><sup class="sk-t sk-d" title="derived by statementkit from parsed values">D</sup>, <code>vocabulary_symbols</code><sup class="sk-t sk-d" title="derived by statementkit from parsed values">D</sup>, <code>notes</code><sup class="sk-t sk-d" title="derived by statementkit from parsed values">D</sup></div>
 
-Reports which statement sections a ticker selection can see.
+Reports which statement sections carry a ticker, and which carry none.
 
-- Visibility is read from a `Symbol` column or `TICKER(USCUSIP...)` description prefix, with per-section row and coverage counts.
+- Carriers are a `Symbol` column or `TICKER(USCUSIP...)` description prefix, with per-section row and coverage counts.
 - Reports money sections (financing, withholding, deposits, all NAV/TWR) that carry no ticker at all.
-- Ships the Financial Instrument Information vocabulary size, since a typed selection matching zero entries is indistinguishable from a typo.
+- Ships the Financial Instrument Information vocabulary size as the file's own symbol vocabulary.
 
 **Example vector:** `ticker_m1.csv`; a dailies template carries no Dividends or Borrow Fee Details, so a daily map is trades-only by construction.
 

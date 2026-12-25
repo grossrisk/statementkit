@@ -36,11 +36,10 @@ public final class StatementKitTest {
             try {
                 String text = Files.readString(dir.resolve(name));
                 String[] targets = jsonStrings(text, "targets").toArray(new String[0]);
-                String[] tickers = jsonStrings(text, "tickers").toArray(new String[0]);
                 List<String> files = jsonStrings(text, "files");
                 List<String> expect = jsonStrings(text, "expect");
                 String report;
-                try (StatementKit.Session s = new StatementKit.Session(targets, tickers)) {
+                try (StatementKit.Session s = new StatementKit.Session(targets)) {
                     for (String f : files) {
                         s.feed(Files.readAllBytes(dir.resolve(f)));
                         s.endFile();

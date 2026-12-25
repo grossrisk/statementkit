@@ -74,24 +74,20 @@ unsafe fn write_err(err: *mut c_char, cap: usize, msg: &str) {
     }
 }
 
-/// Open a streaming session over the named targets; with `tickers`
-/// non-empty, the session applies that ticker selection and emits a
-/// `filter` report fragment. On success `*out` holds the session; on
-/// failure the status is returned and, if `err` is non-null, a message
-/// is written into it. An unknown target name, a bad spec
-/// (`name?k=v` grammar), an unknown knob, or an out-of-limit value
-/// is `SK_INVALID`.
+/// Open a streaming session over the named targets. On success `*out`
+/// holds the session; on failure the status is returned and, if `err`
+/// is non-null, a message is written into it. An unknown target name,
+/// a bad spec (`name?k=v` grammar), an unknown knob, or an out-of-limit
+/// value is `SK_INVALID`.
 ///
 /// # Safety
-/// `out` writable; `names`/`tickers` per [`read_str_array`]; `err`
-/// writable for `err_cap` bytes or null.
+/// `out` writable; `names` per [`read_str_array`]; `err` writable for
+/// `err_cap` bytes or null.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sk_session_open(
     out: *mut *mut Session,
     names: *const *const c_char,
     n_names: usize,
-    tickers: *const *const c_char,
-    n_tickers: usize,
     err: *mut c_char,
     err_cap: usize,
 ) -> SkStatus {
@@ -104,11 +100,7 @@ pub unsafe extern "C" fn sk_session_open(
             Ok(names) => names,
             Err(status) => return status,
         };
-        let tickers = match unsafe { read_str_array(tickers, n_tickers) } {
-            Ok(tickers) => tickers,
-            Err(status) => return status,
-        };
-        match Session::open_selected(&names, &tickers) {
+        match Session::open(&names) {
             Ok(session) => {
                 unsafe { *out = Box::into_raw(Box::new(session)) };
                 SkStatus::Ok
@@ -254,10 +246,7 @@ mod tests {
     }
 
     // appended into the tests module of crates/statementkit-c/src/lib.rs
-    fn session_open(
-        names: &[*const c_char],
-        tickers: &[*const c_char],
-    ) -> (*mut statementkit::Session, SkStatus, String) {
+    fn session_open(names: &[*const c_char]) -> (*mut statementkit::Session, SkStatus, String) {
         let mut err = [0i8; 512];
         let mut out: *mut statementkit::Session = std::ptr::null_mut();
         let status = unsafe {
@@ -265,8 +254,6 @@ mod tests {
                 &mut out,
                 names.as_ptr(),
                 names.len(),
-                tickers.as_ptr(),
-                tickers.len(),
                 err.as_mut_ptr().cast(),
                 err.len(),
             )
@@ -297,8 +284,7 @@ mod tests {
     #[test]
     fn session_stream_round_trip() {
         let (_keep, names) = cargs(&["trades"]);
-        let none: Vec<*const c_char> = Vec::new();
-        let (s, status, _) = session_open(&names, &none);
+        let (s, status, _) = session_open(&names);
         assert_eq!(status, SkStatus::Ok);
         assert!(!s.is_null());
         unsafe {
@@ -326,6 +312,7 @@ mod tests {
                 .to_string();
             assert!(text.contains("\"trades\""), "{text}");
             assert!(text.contains("\"files\""), "{text}");
+            assert!(!text.contains("\"filter\""), "{text}");
             assert_eq!(sk_session_close(s), SkStatus::Ok);
             assert_eq!(sk_session_close(std::ptr::null_mut()), SkStatus::Ok);
         }
@@ -334,8 +321,7 @@ mod tests {
     #[test]
     fn session_open_errors_and_nulls() {
         let (_keep, names) = cargs(&["nope"]);
-        let none: Vec<*const c_char> = Vec::new();
-        let (s, status, msg) = session_open(&names, &none);
+        let (s, status, msg) = session_open(&names);
         assert_eq!(status, SkStatus::Invalid);
         assert!(s.is_null());
         assert!(msg.contains("unknown targets: nope"), "{msg}");
@@ -348,23 +334,13 @@ mod tests {
                     std::ptr::null_mut(),
                     nulls.as_ptr(),
                     0,
-                    nulls.as_ptr(),
-                    0,
                     std::ptr::null_mut(),
                     0
                 ),
                 SkStatus::NullInput
             );
             assert_eq!(
-                sk_session_open(
-                    &mut out,
-                    std::ptr::null(),
-                    2,
-                    nulls.as_ptr(),
-                    0,
-                    std::ptr::null_mut(),
-                    0
-                ),
+                sk_session_open(&mut out, std::ptr::null(), 2, std::ptr::null_mut(), 0),
                 SkStatus::NullInput
             );
             assert_eq!(
@@ -379,31 +355,6 @@ mod tests {
                 sk_session_report_len(std::ptr::null(), std::ptr::null_mut()),
                 SkStatus::NullInput
             );
-        }
-    }
-
-    #[test]
-    fn session_selection_emits_filter() {
-        let (_k1, names) = cargs(&["trades"]);
-        let (_k2, tickers) = cargs(&["ABC"]);
-        let (s, status, _) = session_open(&names, &tickers);
-        assert_eq!(status, SkStatus::Ok);
-        unsafe {
-            assert_eq!(sk_session_feed(s, CSV.as_ptr(), CSV.len()), SkStatus::Ok);
-            assert_eq!(sk_session_end_file(s), SkStatus::Ok);
-            let mut len = 0usize;
-            assert_eq!(sk_session_report_len(s, &mut len), SkStatus::Ok);
-            let mut buf = vec![0i8; len + 1];
-            assert_eq!(
-                sk_session_report(s, buf.as_mut_ptr().cast(), len + 1),
-                SkStatus::Ok
-            );
-            let text = CStr::from_ptr(buf.as_ptr().cast())
-                .to_str()
-                .unwrap()
-                .to_string();
-            assert!(text.contains("\"filter\""), "{text}");
-            assert_eq!(sk_session_close(s), SkStatus::Ok);
         }
     }
 }

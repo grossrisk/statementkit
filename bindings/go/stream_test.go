@@ -10,7 +10,6 @@ import (
 
 type streamVector struct {
 	Targets []string `json:"targets"`
-	Tickers []string `json:"tickers"`
 	Files   []string `json:"files"`
 	Expect  []string `json:"expect"`
 }
@@ -26,7 +25,7 @@ func runStreamVector(t *testing.T, name string) {
 	if err := json.Unmarshal(raw, &v); err != nil {
 		t.Fatal(err)
 	}
-	s, err := NewSession(v.Targets, v.Tickers)
+	s, err := NewSession(v.Targets)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +72,7 @@ func TestStreamVectors(t *testing.T) {
 }
 
 func TestUnknownTargetMessage(t *testing.T) {
-	_, err := NewSession([]string{"nope"}, nil)
+	_, err := NewSession([]string{"nope"})
 	if err == nil || !strings.Contains(err.Error(), "unknown targets: nope") {
 		t.Fatalf("want ABI message, got %v", err)
 	}

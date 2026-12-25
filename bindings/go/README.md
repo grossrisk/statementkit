@@ -8,12 +8,12 @@ relative flags, so a plain `go test ./...` works right after
 statementkit.Version() // "0.7.10"
 ```
 
-Streaming session over named targets (ticker selection optional):
+Streaming session over named targets:
 
 ```go
 data, err := os.ReadFile("statement.csv") // the library opens no files
 if err != nil { panic(err) }
-s, err := statementkit.NewSession([]string{"income", "trades"}, []string{"ABC"})
+s, err := statementkit.NewSession([]string{"income", "trades"})
 if err != nil { panic(err) } // unknown target: error carries the ABI message
 defer s.Close()
 s.Feed(data)

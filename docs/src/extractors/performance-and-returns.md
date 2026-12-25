@@ -463,7 +463,7 @@ One report carries the union of all three views:
 - The dollar ledger sums Account-tagged USD rows per leg per file period: Trades Realized P/L + Comm/Fee, Dividends, Interest, Borrow Fee. Non-USD rows are counted and dropped.
 - Declared-K levels (notional, time-average family NAV, vol-target) are cumulated percent of a constant K, never compounded; the ratio set is base-free.
 - Ticker roots take the account's place using USD rows booked by the file's Period; no subset NAV exists, so subset levels divide only by a declared K.
-- A root that printed no row was never traded or is misspelled — check `ticker-map`.
+- A root that printed no row was never traded in the file; `ticker-map` carries the file's symbol vocabulary.
 
 **Knobs:** `vol_target` (0 < v ≤ 1, default 0.15) replaces the risk budget of the vol-target base; the root `vol_target` records the value used.
 **Example vector:** `cap_m1`–`cap_m3` monthlies, `ledger_m1`–`ledger_m3` dailies, `sel_m1`/`sel_m2` monthlies.
@@ -534,7 +534,7 @@ Example output:
 
 <div class="sk-flags"><span class="sk-flags-label">Fields</span> <code>calendar</code><sup class="sk-t sk-d" title="derived by statementkit from parsed values">D</sup>, <code>marks</code><sup class="sk-t sk-d" title="derived by statementkit from parsed values">D</sup>, <code>non_usd_rows</code><sup class="sk-t sk-d" title="derived by statementkit from parsed values">D</sup></div>
 
-The selection day by day and what is still open.
+The chosen roots day by day and what is still open.
 
 - Trades-only calendar series: `realized + commissions` of the roots per booking day, rolled to ISO weeks, K-invariant stats on the daily series.
 - Marks snapshot: `Value` on the last day the roots appear in `Open Positions`, converted at that file's rate and weighed against its NAV.

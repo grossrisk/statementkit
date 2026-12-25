@@ -3,8 +3,7 @@
 ## Session and report shape
 
 - `target_names()` lists the registry.
-- A report carries one fragment per selected target, keyed by name; the session example is in [Extractor overview](../extractors.md).
-- With a ticker selection the report also carries a `filter` fragment; money with no ticker to select by is visible in `ticker-map`.
+- A report carries `files`, `targets`, and `meta`: one fragment per selected target under `targets`, keyed by name; the session example is in [Extractor overview](../extractors.md).
 - Per-field provenance flags and fragment fields live on each target page; [Field conventions](#field-conventions) and [Merge keys](#merge-keys) follow below.
 
 ## Target parameters
@@ -15,16 +14,6 @@ A target spec is `name` or `name?k=v&k=v`.
 - Each target declares its accepted knob keys. An unknown key, a malformed value, an out-of-limit value, or an empty query fails `Session::open` naming the spec and the accepted keys.
 - Two specs sharing a base name are rejected.
 - A fragment carries its knob value (`"rf": 0.03`) only when the knob was given; without knobs the output is the default.
-
-## Ticker selection
-
-A ticker selection matches the contract **root**, not the product.
-
-- Letters shared by a stock root and a futures root select both.
-- Money with no root to select by (financing, funding transfers, every NAV/TWR number) carries no ticker and passes through to every target as the ticker-less residual.
-- `ticker-map` reports which sections are selectable at all.
-- The `filter` fragment carries the accounting: `selected_roots`, `every_other_root`, `ticker_less` and `grand_total` close exactly as a partition; `non_usd_rows_held_out` counts dropped rows; `unmatched_selection` names every selected root that matched no row.
-- This is a typo guard: a misspelled root and an untraded root otherwise print the same zeros.
 
 ## Record account
 

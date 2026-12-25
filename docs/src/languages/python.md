@@ -22,15 +22,12 @@ so the reader is the same for all of them; only the bytes differ.
 ```python
 from statementkit import Session
 
-with Session(["income", "trades"], tickers=["ABC"]) as s:
+with Session(["income", "trades"]) as s:
     s.feed(open("statement.csv", "rb").read())
     s.end_file()
     text = s.report()        # compact JSON, numeric literals unquoted
     data = s.report_json()   # floats as Decimal; ints stay int
 ```
-
-Ticker selection is optional; without it the report carries no `filter`
-fragment.
 
 A Flex XML export (the synthetic fixture in `tests/fixtures/`) feeds
 the same session through the same calls:

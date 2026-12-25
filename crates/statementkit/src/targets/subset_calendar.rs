@@ -1,4 +1,4 @@
-//! `subset-calendar`: the selection day by day, and what is still open.
+//! `subset-calendar`: the chosen roots day by day, and what is still open.
 //!
 //! Two frequencies, neither interchangeable:
 //!
@@ -18,7 +18,7 @@
 //!
 //! Marks are a weight, not a risk statement: short legs are
 //! negative, option legs sit at premium notional, and gross can
-//! exceed NAV. On a sparse selection (few active days) the
+//! exceed NAV. On a sparse root set (few active days) the
 //! Sharpe is small-number arithmetic — read the dollars first.
 
 use std::collections::BTreeMap;

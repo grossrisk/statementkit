@@ -30,14 +30,11 @@ typedef struct SkSession SkSession;
    `name?k=v&k=v` (caller-declared scalar knobs, bare finite
    decimal values; e.g. "risk-ratios?rf=0.03"). An unknown target
    name, a bad spec, an unknown knob key or an out-of-limit value
-   is SK_INVALID. With n_tickers > 0, the ticker selection applies;
-   session applies that ticker selection and its report carries a
-   "filter" fragment. On SK_OK *out is a live session; otherwise *out
+   is SK_INVALID. On SK_OK *out is a live session; otherwise *out
    is NULL and, if err != NULL, the message is written into err (NUL,
-   truncated to fit). An unknown target name is SK_INVALID. */
+   truncated to fit). */
 SkStatus sk_session_open(SkSession **out,
                 const char *const *names, size_t n_names,
-                const char *const *tickers, size_t n_tickers,
                 char *err, size_t err_cap);
 
 /* Feed a byte chunk of the current file; incomplete trailing lines

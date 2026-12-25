@@ -128,3 +128,10 @@ fn meta_is_chunk_invariant() {
     slow.end_file();
     assert_eq!(slow.report_text(), report(&["act_m1.csv"], &[]));
 }
+
+#[test]
+fn report_has_no_filter_fragment() {
+    let got = report(&["income_m1.csv"], &["trades"]);
+    assert!(got.starts_with("{\"files\":1,\"targets\":"), "{got}");
+    assert!(!got.contains("\"filter\""), "{got}");
+}

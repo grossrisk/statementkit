@@ -1,5 +1,5 @@
-//! `ticker-map`: which sections a ticker selection can see, and
-//! which money has no ticker to be selected by.
+//! `ticker-map`: which sections carry a ticker and where, and which
+//! money has no ticker at all.
 //!
 //! Five sections carry a `Symbol` column (counts include rows
 //! whose symbol cell is empty). Two money sections carry the
@@ -8,12 +8,10 @@
 //! in `Option Cash Settlements` and `Corporate Actions` — at
 //! less than full coverage. Financing, withholding, deposits &
 //! withdrawals, transfers, and every NAV/TWR number carry no
-//! ticker at all: no selection can price them.
+//! ticker at all.
 //!
 //! `Financial Instrument Information` is the file's own symbol
-//! vocabulary: a typed selection that matches zero vocabulary
-//! entries is indistinguishable from a typo, so the size of the
-//! vocabulary ships with the map.
+//! vocabulary: the map ships its size beside the carrier counts.
 //!
 //! Template asymmetry is by construction: a dailies file carries
 //! no `Dividends` or `Borrow Fee Details` section, so a

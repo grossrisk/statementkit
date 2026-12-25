@@ -12,12 +12,12 @@ await ready();
 await version();   // "0.7.10"
 ```
 
-Streaming session over named targets (ticker selection optional):
+Streaming session over named targets:
 
 ```js
 import { readFile } from "node:fs/promises";
 import { openSession } from "statementkit";
-const s = await openSession(["income", "trades"], ["ABC"]);
+const s = await openSession(["income", "trades"]);
 s.feed(new Uint8Array(await readFile("statement.csv")));
 s.endFile();
 const text = s.report(); // compact JSON; parse with a lossless reader

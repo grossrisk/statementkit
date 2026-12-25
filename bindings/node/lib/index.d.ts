@@ -20,7 +20,7 @@ export declare function version(): Promise<string>;
  * float64 and loses exactness past ~15-16 significant digits.
  */
 export declare class Session {
-  constructor(targets?: string[], tickers?: string[]);
+  constructor(targets?: string[]);
   feed(bytes: Uint8Array): void;
   endFile(): void;
   report(): string;
@@ -30,5 +30,4 @@ export declare class Session {
 /** Instantiate a session after the wasm module is loaded. */
 export declare function openSession(
   targets: string[],
-  tickers?: string[],
 ): Promise<Session>;

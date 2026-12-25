@@ -4,13 +4,13 @@ The library ships **43 pluggable targets**. A session opens over a selection of 
 
 ```python
 from statementkit import Session
-with Session(["income", "trades"], tickers=["ABC"]) as s: ...
-# report: {"files": N, "filter": {...}, "targets": {"income": {...}, "trades": {...}}, "meta": {...}}
+with Session(["income", "trades"]) as s: ...
+# report: {"files": N, "targets": {"income": {...}, "trades": {...}}, "meta": {...}}
 ```
 
 ## Reference pages
 
-- [Extractor reference](extractors/extractor-reference.md) — session shape, target parameters, ticker selection, record accounts, input families, field conventions, merge keys, example convention and report meta.
+- [Extractor reference](extractors/extractor-reference.md) — session shape, target parameters, record accounts, input families, field conventions, merge keys, example convention and report meta.
 
 ## Target reference
 

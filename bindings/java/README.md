@@ -8,11 +8,10 @@ and extracts the right one at class-load. No JNI, no codegen.
 String lib = StatementKit.version();
 ```
 
-Streaming session over named targets (ticker selection optional):
+Streaming session over named targets:
 
 ```java
-try (var s = new StatementKit.Session(new String[] {"income", "trades"},
-                                      new String[] {"ABC"})) {
+try (var s = new StatementKit.Session(new String[] {"income", "trades"})) {
     s.feed(Files.readAllBytes(Path.of("statement.csv")));
     s.endFile();
     String text = s.report(); // compact JSON; numeric literals unquoted

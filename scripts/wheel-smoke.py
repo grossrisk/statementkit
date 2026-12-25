@@ -32,7 +32,7 @@ class WheelSmoke(unittest.TestCase):
         manifest = json.loads((VECTORS / "manifest.json").read_text(encoding="utf-8"))
         for name in manifest["session"]:
             vec = json.loads((VECTORS / name).read_text(encoding="utf-8"))
-            with statementkit.Session(vec["targets"], vec.get("tickers") or []) as s:
+            with statementkit.Session(vec["targets"]) as s:
                 for f in vec["files"]:
                     s.feed((VECTORS / f).resolve().read_bytes())
                     s.end_file()

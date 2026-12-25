@@ -12,7 +12,7 @@ tests/fixtures/    synthetic mock statement CSVs and Flex XML (per target shape)
 ```
 
 `tests/vectors/` holds `dec.tsv` for the decimal parser, `stream.json`
-and `stream_filter.json` for the session lifecycle, `report_meta.json`
+for the session lifecycle, `report_meta.json`
 for the pull `meta` block, `record_account.json` for the per-record
 `account` stamp of a spanning session, `flex_stream.json` for
 **Flex XML** ingest, `portfolio_stream.json` for the

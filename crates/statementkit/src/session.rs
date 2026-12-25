@@ -12,13 +12,11 @@
 
 use crate::csv::Csv;
 use crate::dates;
-use crate::dec::Dec;
 use crate::json::Value;
 use crate::target::{self, RowRef, Target};
 use crate::targets::metrics::bare_id;
-use crate::tickers::{root_up, ticker_prefix};
 use crate::xml::{Out, Xml};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt;
 
 /// Active feeder for the current file unit. Format is decided once per
@@ -250,86 +248,6 @@ impl UnitMeta {
     }
 }
 
-/// Active ticker selection: rows keyed to a selected root are
-/// dispatched, rows keyed to any other root are dropped, rows
-/// with no key pass through as a named ticker-less residual.
-/// Per section the dollars follow the same three-way partition,
-/// exact by construction.
-#[derive(Debug, Default)]
-struct SecStat {
-    matched: usize,
-    unattributed: usize,
-    dropped: usize,
-    matched_usd: Dec,
-    unattributed_usd: Dec,
-    dropped_usd: Dec,
-    non_usd: usize,
-}
-
-#[derive(Debug, Default)]
-struct Selection {
-    roots: BTreeSet<String>,
-    /// Selected roots that have not matched a row yet.
-    unmatched: BTreeSet<String>,
-    stats: BTreeMap<String, SecStat>,
-    /// Current file's base currency, from its `Statement` meta.
-    base_ccy: String,
-}
-
-/// Money columns per section, for the partition dollars.
-fn money_cols(title: &str) -> &'static [&'static str] {
-    match title {
-        "Trades" => &["Realized P/L", "Comm/Fee"],
-        "Dividends"
-        | "Interest"
-        | "Withholding Tax"
-        | "Deposits & Withdrawals"
-        | "Option Cash Settlements"
-        | "Corporate Actions" => &["Amount"],
-        "Borrow Fee Details" => &["Borrow Fee"],
-        "Change in Dividend Accruals" => &["Accrual Amount"],
-        _ => &[],
-    }
-}
-
-/// The row's money in base-currency units, or `None` when the
-/// section carries none; `Some(None)` marks a non-base row.
-fn row_money(
-    title: &str,
-    fields: &[String],
-    cells: &[String],
-    base_ccy: &str,
-) -> Option<Option<Dec>> {
-    let cols = money_cols(title);
-    if cols.is_empty() {
-        return None;
-    }
-    let ccy = fields
-        .iter()
-        .position(|f| f == "Currency")
-        .and_then(|i| cells.get(i))
-        .map(String::as_str)
-        .unwrap_or("USD");
-    if !base_ccy.is_empty() && ccy != base_ccy {
-        return Some(None);
-    }
-    let mut any = false;
-    let mut sum = Dec::ZERO;
-    for col in cols {
-        if let Some(raw) = fields
-            .iter()
-            .position(|f| f == col)
-            .and_then(|i| cells.get(i))
-        {
-            if let Ok(v) = Dec::parse(raw) {
-                sum = sum + v;
-                any = true;
-            }
-        }
-    }
-    if any { Some(Some(sum)) } else { None }
-}
-
 /// Portfolio-analysis projection: at section open on a portfolio
 /// export, the three sections whose content matches an activity
 /// statement target are renamed to the title that target reads.
@@ -369,109 +287,6 @@ fn canonical_fields(title: &str, fields: &mut [String]) {
             "Rate" if title == "Base Currency Exchange Rate" => *f = "Exchange Rate".to_string(),
             _ => {}
         }
-    }
-}
-
-/// A row's selection key: the `Symbol` column when present and
-/// non-empty, else the `TICKER(…)` description prefix in the
-/// sections that carry a ticker only in `Description`. Nothing
-/// else is attributed.
-fn row_root(title: &str, fields: &[String], cells: &[String]) -> Option<String> {
-    let cell = |name: &str| -> Option<&str> {
-        fields
-            .iter()
-            .position(|f| f == name)
-            .and_then(|i| cells.get(i))
-            .map(String::as_str)
-    };
-    if let Some(sym) = cell("Symbol") {
-        let sym = sym.trim();
-        if !sym.is_empty() {
-            return Some(root_up(sym));
-        }
-    }
-    if matches!(
-        title,
-        "Dividends" | "Option Cash Settlements" | "Corporate Actions"
-    ) {
-        if let Some(t) = cell("Description").and_then(ticker_prefix) {
-            return Some(root_up(&t));
-        }
-    }
-    None
-}
-
-impl Selection {
-    fn fragment(&self) -> Value {
-        let keys: Vec<&String> = self.stats.keys().collect();
-        let mut sel = Dec::ZERO;
-        let mut other = Dec::ZERO;
-        let mut keyless = Dec::ZERO;
-        let mut non_usd = 0usize;
-        for s in self.stats.values() {
-            sel = sel + s.matched_usd;
-            other = other + s.dropped_usd;
-            keyless = keyless + s.unattributed_usd;
-            non_usd += s.non_usd;
-        }
-        let grand = (sel + other) + keyless;
-        let stats: Vec<Value> = self
-            .stats
-            .values()
-            .map(|s| {
-                Value::Obj(vec![
-                    ("matched".to_string(), Value::Num(s.matched.to_string())),
-                    (
-                        "unattributed".to_string(),
-                        Value::Num(s.unattributed.to_string()),
-                    ),
-                    ("dropped".to_string(), Value::Num(s.dropped.to_string())),
-                    ("matched_usd".to_string(), Value::num(&s.matched_usd)),
-                    (
-                        "unattributed_usd".to_string(),
-                        Value::num(&s.unattributed_usd),
-                    ),
-                    ("dropped_usd".to_string(), Value::num(&s.dropped_usd)),
-                    (
-                        "non_usd_rows".to_string(),
-                        Value::Num(s.non_usd.to_string()),
-                    ),
-                ])
-            })
-            .collect();
-        Value::Obj(vec![
-            (
-                "selected".to_string(),
-                Value::Arr(self.roots.iter().cloned().map(Value::Str).collect()),
-            ),
-            (
-                "unmatched_selection".to_string(),
-                Value::Arr(self.unmatched.iter().cloned().map(Value::Str).collect()),
-            ),
-            (
-                "partition".to_string(),
-                Value::Obj(vec![
-                    ("selected_roots".to_string(), Value::num(&sel)),
-                    ("every_other_root".to_string(), Value::num(&other)),
-                    ("ticker_less".to_string(), Value::num(&keyless)),
-                    ("grand_total".to_string(), Value::num(&grand)),
-                    (
-                        "non_usd_rows_held_out".to_string(),
-                        Value::Num(non_usd.to_string()),
-                    ),
-                ]),
-            ),
-            (
-                "sections".to_string(),
-                Value::Obj(keys.into_iter().cloned().zip(stats).collect()),
-            ),
-            (
-                "notes".to_string(),
-                Value::Arr(vec![
-                    Value::Str("Option Cash Settlements is assignment/exercise cash, not P&L: the P&L of those closings already sits in the root columns".to_string()),
-                ]),
-            ),
-        ])
     }
 }
 
@@ -524,7 +339,6 @@ pub struct Session {
     cur: Option<usize>,
     files: Vec<FileSummary>,
     targets: Vec<Box<dyn Target>>,
-    sel: Option<Selection>,
 }
 
 impl Session {
@@ -568,26 +382,6 @@ impl Session {
         };
         for t in s.targets.iter_mut() {
             t.on_file_begin();
-        }
-        Ok(s)
-    }
-
-    /// Session with a ticker selection: each typed ticker is
-    /// root-upped, and only rows keyed to a selected root (plus
-    /// every keyless row) reach the targets. The session's own
-    /// `filter` report fragment lists the selection, the roots
-    /// that matched nothing, and per-section row dispositions.
-    /// An empty selection behaves like [`Session::open`].
-    pub fn open_selected(names: &[&str], tickers: &[&str]) -> Result<Self, SessionError> {
-        let mut s = Self::open(names)?;
-        if !tickers.is_empty() {
-            let roots: BTreeSet<String> = tickers.iter().map(|t| root_up(t)).collect();
-            s.sel = Some(Selection {
-                unmatched: roots.clone(),
-                roots,
-                stats: BTreeMap::new(),
-                base_ccy: String::new(),
-            });
         }
         Ok(s)
     }
@@ -682,9 +476,6 @@ impl Session {
     fn commit_unit(&mut self) {
         self.cur = None;
         self.unit.format = self.format;
-        if let Some(sel) = self.sel.as_mut() {
-            sel.base_ccy.clear();
-        }
         let accounts: Vec<String> = self.unit.accounts.iter().cloned().collect();
         let primary = self.unit.primary.clone();
         for t in self.targets.iter_mut() {
@@ -715,9 +506,6 @@ impl Session {
             "files".to_string(),
             Value::Num(self.files.len().to_string()),
         )];
-        if let Some(sel) = &self.sel {
-            out.push(("filter".to_string(), sel.fragment()));
-        }
         out.push(("targets".to_string(), Value::Obj(frags)));
         out.push(("meta".to_string(), self.meta_fragment()));
         Value::Obj(out)
@@ -830,11 +618,6 @@ impl Session {
             return;
         }
         if rec[0] == "Statement" && rec.len() >= 4 {
-            if rec[2] == "Currency" {
-                if let Some(sel) = self.sel.as_mut() {
-                    sel.base_ccy = rec[3].trim().to_string();
-                }
-            }
             match rec[2].as_str() {
                 "Account" | "Account ID" => {
                     self.unit.account(&rec[3]);
@@ -904,7 +687,6 @@ impl Session {
         let Session {
             file,
             targets,
-            sel,
             unit,
             ..
         } = self;
@@ -960,10 +742,7 @@ impl Session {
                 if let Some(c) = row.cell("BaseCurrency") {
                     let c = c.trim().to_string();
                     if !c.is_empty() {
-                        unit.currency = Some(c.clone());
-                        if let Some(sel) = sel.as_mut() {
-                            sel.base_ccy = c;
-                        }
+                        unit.currency = Some(c);
                     }
                 }
             }
@@ -976,50 +755,6 @@ impl Session {
                 && !a.eq_ignore_ascii_case("account")
             {
                 unit.account(a);
-            }
-        }
-        if let Some(sel) = sel.as_mut() {
-            let money = row_money(title, &file.sections[i].fields, &rec[2..], &sel.base_ccy);
-            let root = row_root(title, &file.sections[i].fields, &rec[2..]);
-            let kept = match &root {
-                Some(r) => {
-                    let hit = sel.roots.contains(r);
-                    if hit {
-                        sel.unmatched.remove(r);
-                    }
-                    hit
-                }
-                None => true,
-            };
-            let d = sel.stats.entry(title.to_string()).or_default();
-            let add = match money {
-                Some(Some(v)) => Some(v),
-                Some(None) => {
-                    d.non_usd += 1;
-                    None
-                }
-                None => None,
-            };
-            match (&root, kept) {
-                (Some(_), true) => {
-                    d.matched += 1;
-                    if let Some(v) = add {
-                        d.matched_usd = d.matched_usd + v;
-                    }
-                }
-                (Some(_), false) => {
-                    d.dropped += 1;
-                    if let Some(v) = add {
-                        d.dropped_usd = d.dropped_usd + v;
-                    }
-                    return;
-                }
-                (None, _) => {
-                    d.unattributed += 1;
-                    if let Some(v) = add {
-                        d.unattributed_usd = d.unattributed_usd + v;
-                    }
-                }
             }
         }
         for t in targets.iter_mut() {

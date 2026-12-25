@@ -34,8 +34,7 @@ fclose(f);
 SkSession *s = NULL;
 char err[256];
 const char *names[] = { "income", "trades" };
-const char *tickers[] = { "ABC" };
-if (sk_session_open(&s, names, 2, tickers, 1, err, sizeof err) != SK_OK) {
+if (sk_session_open(&s, names, 2, err, sizeof err) != SK_OK) {
     fprintf(stderr, "%s\n", err);   /* unknown target: SK_INVALID */
     return 1;
 }
@@ -64,15 +63,14 @@ fixture every binding runs against) goes through the same calls:
 ## Selected extractors
 
 One session over three targets, fed the synthetic monthly fixtures
-from `tests/fixtures/` (your app feeds its own statement bytes). With
-`n_tickers = 0` there is no ticker selection:
+from `tests/fixtures/` (your app feeds its own statement bytes):
 
 ```c
 const char *names[] = { "income", "dividends", "trades" };
 const char *files[] = { "income_m1.csv", "dividends_m1.csv", "trades_m1.csv" };
 SkSession *s = NULL;
 char err[256];
-if (sk_session_open(&s, names, 3, NULL, 0, err, sizeof err) != SK_OK) {
+if (sk_session_open(&s, names, 3, err, sizeof err) != SK_OK) {
     fprintf(stderr, "%s\n", err);
     return 1;
 }

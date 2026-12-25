@@ -1,22 +1,22 @@
-//! Ticker selection semantics.
+//! Ticker root attribution for derived targets.
 //!
-//! A typed root selects rows instrument-wise, per product shape:
+//! `root_up` maps a symbol to its contract root, per product shape:
 //!
 //! - stocks: the symbol is its own root (exact match);
 //! - options: legs roll up — the first space-separated token is
-//!   the root, so one typed root takes every strike and expiry;
+//!   the root, so one root takes every strike and expiry;
 //! - futures: the root strips the month code — `MNQH6`, `NGZ25`
 //!   (one- and two-digit years) and the explicit-date shape
 //!   (`FDAX 20260320 M`, which is the option-style shape) all
 //!   reduce to `MNQ`, `NG`, `FDAX`;
-//! - forex: pairs (`EUR.USD`) select exactly; the base alone
-//!   selects nothing.
+//! - forex: pairs (`EUR.USD`) keep the pair; the base alone is
+//!   not a root.
 //!
 //! Roots are a namespace, not a type: a root can be a stock and
 //! a futures root at once (same letters, different products), so
-//! a root selection is a set of roots and keeps every product it
-//! hits. Option roots collide with their underlyings by design:
-//! typing the underlying takes the option legs too.
+//! derivation groups by root and keeps every product it hits.
+//! Option roots collide with their underlyings by design: the
+//! underlying root takes the option legs too.
 //!
 //! A symbol ending in month-letter + digits is treated as a dated
 //! contract; a stock ticker with that literal shape would be
@@ -31,7 +31,7 @@ fn is_month(b: u8) -> bool {
     )
 }
 
-/// The selection root of a symbol, uppercased.
+/// The contract root of a symbol, uppercased.
 pub fn root_up(sym: &str) -> String {
     let s = sym.trim();
     if let Some(i) = s.find(' ') {

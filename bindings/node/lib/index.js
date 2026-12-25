@@ -108,20 +108,17 @@ function freeStrArray(a) {
  *  lossless reader to keep numeric literals exact — JSON.parse coerces
  *  to float64. */
 export class Session {
-  constructor(targets = [], tickers = []) {
+  constructor(targets = []) {
     const t = writeStrArray(targets);
-    const x = writeStrArray(tickers);
     const err = allocWasm(512);
     const out = allocWasm(4);
     let status;
     try {
-      status = instance.exports.sk_session_open(out, t.ptr, targets.length,
-        x.ptr, tickers.length, err, 512);
+      status = instance.exports.sk_session_open(out, t.ptr, targets.length, err, 512);
     } catch (trap) {
       throw new PanicError(4, `wasm trap at the FFI boundary: ${trap.message}`);
     } finally {
       freeStrArray(t);
-      freeStrArray(x);
     }
     const handle = new DataView(memory()).getUint32(out, true);
     instance.exports.sk_wasm_free(out, 4);
@@ -184,7 +181,7 @@ export class Session {
 }
 
 /** Instantiate after the wasm module is loaded. */
-export async function openSession(targets, tickers = []) {
+export async function openSession(targets) {
   await ready();
-  return new Session(targets, tickers);
+  return new Session(targets);
 }

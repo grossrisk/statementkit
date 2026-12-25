@@ -62,11 +62,10 @@ the library opens no files itself.
 sk_session_open ─▶ sk_session_feed* ─▶ sk_session_end_file ─▶ (more files…) ─▶ report ─▶ sk_session_close
 ```
 
-- **Open.** sk_session_open takes target names, and optionally a ticker
-  selection; with tickers, the report carries a `filter` fragment. On
-  success `*out` is a live session; on failure `*out` is NULL and, if
-  `err != NULL`, the message is written into `err` (NUL-terminated,
-  truncated to fit). An unknown target name is `SK_INVALID`. Target names
+- **Open.** sk_session_open takes target names. On success `*out` is a
+  live session; on failure `*out` is NULL and, if `err != NULL`, the
+  message is written into `err` (NUL-terminated, truncated to fit). An
+  unknown target name is `SK_INVALID`. Target names
   may carry scalar knobs (`"risk-ratios?rf=0.03"`); a bad spec, an unknown
   knob, or an out-of-limit value is also `SK_INVALID`.
 - **Feed.** sk_session_feed takes a byte chunk of the current file; an

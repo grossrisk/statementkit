@@ -3,6 +3,18 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- (breaking) Session ticker selection is removed: `Session::open_selected`,
+  the C session-open `tickers`/`n_tickers` parameters, and the `tickers`
+  argument of every binding constructor are gone; sessions open over targets
+  only. Ticker choice is a query-time concern of the calling application.
+- (breaking) Session reports no longer carry a `filter` fragment; the report
+  shape is `files`, `targets`, `meta`, and the shared `stream_filter.json`
+  vector is removed.
+- `ticker-map` and the root-up attribution helpers (`root_up`,
+  `ticker_prefix`) stay; they serve derived targets, not filtering.
+
 ## 0.7.10 — 2026-12-24
 
 Additive: `trades.symbols[]` entry/exit buckets and `unclassified_fills`
