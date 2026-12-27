@@ -3,6 +3,14 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+Additive: `trades.records[]` exposes fill attributes the parser already reads plus derived `role`, `forex` and `fill_key`; existing keys and values are unchanged.
+
+- `trades.records[]` adds `stamp` (ISO datetime), optional `asset_category`, `currency`, `exchange`, `order_type`, `multiplier`, `price`, `close_price`, `trade_id`, `exec_id`, `order_id`, `model`, `underlying` (keys omitted when the statement does not print them), and always-present `role`, `forex`, `fill_key`; `asset_category` folds through `fields::asset_class`, and `price`/`close_price` read `T. Price`/`C. Price` else `Trade Price`/`Close Price`.
+- `role` reuses the `symbols[]` code predicates; `forex` reuses the `Comm in USD`/`MTM in USD` detection; `fill_key` is `account|exec_id` (else `account|trade_id`) on Flex rows with ids and `account|symbol|stamp|qty|price-or-proceeds|code` otherwise, unique within a format, with no cross-format identity.
+- Vectors and docs: `trades_flex_attrs.json` with synthetic `trades_attrs_m1.csv` and `flex_trade_attrs.xml` pin every key, omitted-when-absent coverage, roles, forex flags and key stability; `trades.json`, `flex_trade_basis.json` and the trades docs/merge-key notes updated.
+
 ## 0.7.11 — 2026-12-27
 
 BREAKING: ticker selection is removed from sessions, the C ABI and all bindings; reports carry `files`, `targets`, `meta` only.

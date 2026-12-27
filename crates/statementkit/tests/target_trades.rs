@@ -116,7 +116,7 @@ fn dated_fill_records() {
     let report = report_csvs(&[&fixture("trades_m1.csv")], 7);
     // the first match-order fill, dated by its printed Date/Time
     assert!(
-        report.contains("{\"symbol\":\"SPY\",\"quantity\":100,\"proceeds\":-10000,\"comm\":-10,\"basis\":10000,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-09-02\",\"period_to\":\"2026-09-02\"}"),
+        report.contains("{\"symbol\":\"SPY\",\"quantity\":100,\"proceeds\":-10000,\"comm\":-10,\"basis\":10000,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-09-02\",\"period_to\":\"2026-09-02\",\"stamp\":\"2026-09-02T10:00:00\",\"role\":\"entry\",\"forex\":false,\"fill_key\":\"AAA0000001|SPY|2026-09-02T10:00:00|100|-10000|O\"}"),
         "{report}"
     );
     // one record per deduped printed fill
@@ -133,7 +133,7 @@ fn flex_fill_record() {
     // Flex derives the code token from its projected signals; `cost`
     // projects as `Basis` through the Trades alias.
     assert!(
-        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":1,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\"}"),
+        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":1,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\",\"stamp\":\"2024-01-03T09:30:00\",\"asset_category\":\"AAA\",\"currency\":\"USD\",\"exchange\":\"AAA\",\"order_type\":\"AAA\",\"multiplier\":1,\"price\":1,\"close_price\":1,\"trade_id\":\"AAA\",\"exec_id\":\"AAA\",\"order_id\":\"AAA\",\"model\":\"AAA\",\"underlying\":\"AAA\",\"role\":\"unclassified\",\"forex\":false,\"fill_key\":\"AAA0000001|AAA\"}"),
         "{report}"
     );
 }
@@ -301,6 +301,133 @@ fn fixtures_match_vector() {
     let rest = report.strip_prefix(prefix).expect("report shape");
     let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
     assert_eq!(&rest[..end], want.trim_end());
+}
+
+#[test]
+fn fill_attrs_match_vector() {
+    let csv = fixture("trades_attrs_m1.csv");
+    let xml = fixture("flex_trade_attrs.xml");
+    let report = report_csvs(&[csv.as_slice(), xml.as_slice()], 11);
+    let want = std::fs::read_to_string(format!(
+        "{}/../../tests/vectors/trades_flex_attrs.json",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .expect("vector missing");
+    let prefix = "{\"files\":2,\"targets\":{\"trades\":";
+    let rest = report.strip_prefix(prefix).expect("report shape");
+    let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
+    assert_eq!(&rest[..end], want.trim_end());
+}
+
+#[test]
+fn fill_attrs_project_and_omit_absent_cells() {
+    let csv = fixture("trades_attrs_m1.csv");
+    let xml = fixture("flex_trade_attrs.xml");
+    let report = report_csvs(&[csv.as_slice(), xml.as_slice()], 7);
+
+    // CSV row: folded class, T./C. price aliases, no Flex-only keys.
+    assert!(report.contains("\"asset_category\":\"Stocks\""), "{report}");
+    assert!(report.contains("\"currency\":\"USD\""), "{report}");
+    assert!(report.contains("\"price\":25.5"), "{report}");
+    assert!(report.contains("\"close_price\":26"), "{report}");
+    assert!(
+        report.contains("\"fill_key\":\"AAA0000001|ABC|2026-01-07T10:00:00|10|25.5|O\""),
+        "{report}"
+    );
+    let csv_tail = report
+        .split("\"symbol\":\"ABC\",\"quantity\":10")
+        .nth(1)
+        .expect("CSV record");
+    let csv_rec = &csv_tail[..csv_tail.find('}').expect("CSV record close")];
+    assert!(csv_rec.contains("\"role\":\"entry\""), "{csv_rec}");
+    for absent in [
+        "\"exchange\"",
+        "\"order_type\"",
+        "\"multiplier\"",
+        "\"trade_id\"",
+        "\"exec_id\"",
+        "\"order_id\"",
+        "\"model\"",
+        "\"underlying\"",
+    ] {
+        assert!(
+            !csv_rec.contains(absent),
+            "CSV record has {absent}: {csv_rec}"
+        );
+    }
+
+    // Flex row: full attributes, exec id first in fill_key.
+    for field in [
+        "\"asset_category\":\"Options\"",
+        "\"currency\":\"USD\"",
+        "\"exchange\":\"SMART\"",
+        "\"order_type\":\"LMT\"",
+        "\"multiplier\":100",
+        "\"price\":2.5",
+        "\"close_price\":3.1",
+        "\"trade_id\":\"TRD-1\"",
+        "\"exec_id\":\"EXE-1\"",
+        "\"order_id\":\"ORD-1\"",
+        "\"model\":\"MODEL1\"",
+        "\"underlying\":\"ACME\"",
+        "\"role\":\"entry\"",
+        "\"fill_key\":\"AAA0000001|EXE-1\"",
+    ] {
+        assert!(report.contains(field), "missing {field}: {report}");
+    }
+    // Second row has trade id only; third has no ids, composite key with
+    // omitted optional fields.
+    assert!(
+        report.contains("\"fill_key\":\"AAA0000001|TRD-2\""),
+        "{report}"
+    );
+    let foo_tail = report
+        .split("\"symbol\":\"FOO\",\"quantity\":5")
+        .nth(1)
+        .expect("FOO record");
+    let foo_rec = &foo_tail[..foo_tail.find('}').expect("FOO record close")];
+    assert!(foo_rec.contains("\"fill_key\":\"AAA0000001|FOO|2026-01-05T11:00:00|5|10|O\""));
+    assert!(foo_rec.contains("\"price\":10"));
+    for absent in [
+        "\"exchange\"",
+        "\"order_type\"",
+        "\"multiplier\"",
+        "\"close_price\"",
+        "\"trade_id\"",
+        "\"exec_id\"",
+        "\"order_id\"",
+        "\"model\"",
+        "\"underlying\"",
+    ] {
+        assert!(
+            !foo_rec.contains(absent),
+            "FOO record has {absent}: {foo_rec}"
+        );
+    }
+}
+
+#[test]
+fn fill_rules_cover_roles_forex_and_content_keys() {
+    let data = fixture("trades_m1.csv");
+    let report = report_csvs(&[&data], 7);
+    for role in ["entry", "exit", "marker", "transfer", "unclassified"] {
+        assert!(
+            report.contains(&format!("\"role\":\"{role}\"")),
+            "{role}: {report}"
+        );
+    }
+    assert_eq!(report.matches("\"forex\":true").count(), 2, "{report}");
+    assert_eq!(report.matches("\"forex\":false").count(), 14, "{report}");
+    let keys: Vec<&str> = report
+        .split("\"fill_key\":\"")
+        .skip(1)
+        .map(|s| s.split('"').next().unwrap_or(""))
+        .collect();
+    assert_eq!(keys.len(), 16, "{report}");
+    let unique: std::collections::BTreeSet<&str> = keys.iter().copied().collect();
+    assert_eq!(unique.len(), 16, "fill_key not unique: {keys:?}");
+    let again = report_csvs(&[&data], 13);
+    assert_eq!(report, again, "fill_key stable across runs");
 }
 
 #[test]

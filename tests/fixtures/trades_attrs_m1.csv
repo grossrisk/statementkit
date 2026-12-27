@@ -1,0 +1,8 @@
+Statement,Header,Account ID,Currency,Period,When Generated
+Statement,Data,Account ID,AAA0000001
+Statement,Data,Currency,USD
+Statement,Data,Period,"January 1, 2026 - January 31, 2026"
+Statement,Data,When Generated,"February 1, 2026, 04:02:11 EST"
+Trades,Header,DataDiscriminator,Asset Category,Currency,Account,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,STK,USD,AAA0000001,ABC,"2026-01-07, 10:00:00",10,25.50,26.00,-255.00,-1.00,255.00,0.00,0.00,O
+Trades,Data,Order,STK,USD,AAA0000001,ABC,"2026-01-08, 11:30:00",-10,26.50,26.00,265.00,-1.00,-255.00,9.00,0.00,C

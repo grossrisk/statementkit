@@ -149,7 +149,7 @@ Every record that can differ per account or period carries its merge key **in-re
 | holdings, concentration | `records[]` | `as_of`, + `account` when spanning |
 | perf-attribution | `contributions[]`, `effects[]` | period keys as printed per entry, + `account` when spanning |
 | risk-measures | `records[]` | + `account` when spanning (period named once at fragment level) |
-| trades | `records[]` | `symbol`, `frequency`, `period_from`/`period_to` — not unique (several fills per symbol-day); a re-upload replaces the file's fill set; + `account` when spanning |
+| trades | `records[]` | `symbol`, `frequency`, `period_from`/`period_to` — not unique (several fills per symbol-day); a re-upload replaces the file's fill set; `fill_key` is unique within a format (Flex `account\|exec_id`, else `account\|trade_id`; otherwise `account\|symbol\|stamp\|qty\|price-or-proceeds\|code`) but has no cross-format identity; + `account` when spanning |
 | account-rollup | rows | member account already first key |
 | allocation-series | `records[]` | class records: months merged session-wide, no single-account key |
 

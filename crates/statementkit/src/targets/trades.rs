@@ -25,7 +25,11 @@
 //!
 //! `records[]` re-emits every deduped fill in match order, dated by
 //! its printed `Date/Time` (settle dates are not printed here, never
-//! fabricated); aggregates stay the summary above. Code provenance is
+//! fabricated); aggregates stay the summary above. Records also carry
+//! additive fill attributes (ISO `stamp`; optional class, currency,
+//! exchange, order type, multiplier, prices, ids, model and underlying
+//! omitted when unprinted) plus derived `role`, `forex` and `fill_key`
+//! (unique per format; cross-format identity does not exist). Code provenance is
 //! carried per fill: CSV `Code` or Flex non-empty `Open/Close Indicator`
 //! (trimmed verbatim) feeds the token-split predicates, while Flex
 //! `Transaction Type` fallback is never classified. Flex `cost` projects
@@ -59,7 +63,7 @@ use crate::json::Value;
 use crate::target::{AcctStamp, RowRef, Target};
 
 use super::fields::{
-    CodeSrc, derived_code, is_close, is_marker, is_open, is_transfer, opt_num, pair,
+    CodeSrc, asset_class, derived_code, is_close, is_marker, is_open, is_transfer, opt_num, pair,
 };
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -67,6 +71,19 @@ struct Fill {
     symbol: String,
     ts: i64,
     iso: String,
+    stamp: String,
+    asset_category: Option<String>,
+    currency: Option<String>,
+    exchange: Option<String>,
+    order_type: Option<String>,
+    multiplier: Option<Dec>,
+    price: Option<Dec>,
+    close_price: Option<Dec>,
+    trade_id: Option<String>,
+    exec_id: Option<String>,
+    order_id: Option<String>,
+    model: Option<String>,
+    underlying: Option<String>,
     qty: Dec,
     proceeds: Option<Dec>,
     comm: Option<Dec>,
@@ -74,8 +91,35 @@ struct Fill {
     realized: Option<Dec>,
     code: String,
     code_src: CodeSrc,
+    role: &'static str,
     forex: bool,
     acct: Option<String>,
+    fill_key: String,
+}
+
+impl Fill {
+    fn key(&self) -> String {
+        let acct = self.acct.as_deref().unwrap_or("");
+        if let Some(id) = &self.exec_id {
+            return format!("{acct}|{id}");
+        }
+        if let Some(id) = &self.trade_id {
+            return format!("{acct}|{id}");
+        }
+        let px = self
+            .price
+            .map(|d| d.to_text())
+            .or_else(|| self.proceeds.map(|d| d.to_text()))
+            .unwrap_or_default();
+        format!(
+            "{acct}|{}|{}|{}|{}|{}",
+            self.symbol,
+            self.stamp,
+            self.qty.to_text(),
+            px,
+            self.code
+        )
+    }
 }
 
 pub struct Trades {
@@ -288,6 +332,16 @@ fn aggregate(fills: &[&Fill]) -> Agg {
 }
 
 fn fill_records(fills: &[&Fill]) -> Vec<(Option<String>, Value)> {
+    let add_str = |rec: &mut Vec<(String, Value)>, key: &str, value: &Option<String>| {
+        if let Some(v) = value {
+            rec.push(pair(key, Value::Str(v.clone())));
+        }
+    };
+    let add_num = |rec: &mut Vec<(String, Value)>, key: &str, value: Option<Dec>| {
+        if let Some(v) = value {
+            rec.push(pair(key, Value::num(&v)));
+        }
+    };
     fills
         .iter()
         .map(|f| {
@@ -305,6 +359,22 @@ fn fill_records(fills: &[&Fill]) -> Vec<(Option<String>, Value)> {
             rec.push(pair("frequency", Value::Str("daily".to_string())));
             rec.push(pair("period_from", Value::Str(f.iso.clone())));
             rec.push(pair("period_to", Value::Str(f.iso.clone())));
+            rec.push(pair("stamp", Value::Str(f.stamp.clone())));
+            add_str(&mut rec, "asset_category", &f.asset_category);
+            add_str(&mut rec, "currency", &f.currency);
+            add_str(&mut rec, "exchange", &f.exchange);
+            add_str(&mut rec, "order_type", &f.order_type);
+            add_num(&mut rec, "multiplier", f.multiplier);
+            add_num(&mut rec, "price", f.price);
+            add_num(&mut rec, "close_price", f.close_price);
+            add_str(&mut rec, "trade_id", &f.trade_id);
+            add_str(&mut rec, "exec_id", &f.exec_id);
+            add_str(&mut rec, "order_id", &f.order_id);
+            add_str(&mut rec, "model", &f.model);
+            add_str(&mut rec, "underlying", &f.underlying);
+            rec.push(pair("role", Value::Str(f.role.to_string())));
+            rec.push(pair("forex", Value::Bool(f.forex)));
+            rec.push(pair("fill_key", Value::Str(f.fill_key.clone())));
             (f.acct.clone(), Value::Obj(rec))
         })
         .collect()
@@ -316,6 +386,16 @@ enum FillClass {
     Entry,
     Exit,
     Unclassified,
+}
+
+fn role_of(code: &str, src: CodeSrc) -> &'static str {
+    match classify_code(code, src) {
+        FillClass::Transfer => "transfer",
+        FillClass::Entry => "entry",
+        FillClass::Exit if is_marker(code) => "marker",
+        FillClass::Exit => "exit",
+        FillClass::Unclassified => "unclassified",
+    }
 }
 
 fn classify_code(code: &str, src: CodeSrc) -> FillClass {
@@ -417,17 +497,19 @@ fn symbol_rows(fills: &[&Fill], sort_account: bool) -> (Vec<(Option<String>, Val
     (rows, unclassified)
 }
 
-/// `2026-09-02, 10:00:00` -> (epoch seconds, ISO date).
-fn stamp_to_ts(stamp: &str) -> Option<(i64, String)> {
+/// `2026-09-02, 10:00:00` -> (epoch seconds, ISO date, ISO datetime).
+fn stamp_to_ts(stamp: &str) -> Option<(i64, String, String)> {
     let (date, time) = stamp.split_once(", ")?;
     let days = dates::iso_to_days(date)?;
     let mut parts = [0i64; 3];
     for (i, p) in time.split(':').enumerate().take(3) {
         parts[i] = p.parse().ok()?;
     }
+    let iso_dt = format!("{date}T{:02}:{:02}:{:02}", parts[0], parts[1], parts[2]);
     Some((
         days * 86400 + parts[0] * 3600 + parts[1] * 60 + parts[2],
         date.to_string(),
+        iso_dt,
     ))
 }
 
@@ -467,6 +549,7 @@ impl Target for Trades {
         }
         for f in self.fills[self.stamped..].iter_mut() {
             f.acct = cur.clone();
+            f.fill_key = f.key();
         }
         self.stamped = self.fills.len();
     }
@@ -483,8 +566,18 @@ impl Target for Trades {
             return;
         };
         let cell_any = |names: [&str; 2]| row.cell(names[0]).or_else(|| row.cell(names[1]));
+        let opt_text = |names: &[&str]| -> Option<String> {
+            names.iter().find_map(|n| {
+                row.cell(n)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            })
+        };
+        let numeric =
+            |names: &[&str]| -> Option<Dec> { opt_text(names).and_then(|t| Dec::parse(&t).ok()) };
         let forex = row.cell("Comm in USD").is_some() || row.cell("MTM in USD").is_some();
-        let (Ok(qty), Some((ts, iso))) = (Dec::parse(qty_raw), stamp_to_ts(stamp)) else {
+        let (Ok(qty), Some((ts, iso, iso_dt))) = (Dec::parse(qty_raw), stamp_to_ts(stamp)) else {
             self.unparsed += 1;
             return;
         };
@@ -501,10 +594,24 @@ impl Target for Trades {
         }
         let parse_cell = |raw: Option<&str>| raw.and_then(|r| Dec::parse(r).ok());
         let (code, code_src) = derived_code(row);
+        let role = role_of(&code, code_src);
         self.fills.push(Fill {
             symbol: symbol.to_string(),
             ts,
             iso,
+            stamp: iso_dt,
+            asset_category: opt_text(&["Asset Category"]).map(|v| asset_class(&v)),
+            currency: opt_text(&["Currency"]),
+            exchange: opt_text(&["Exchange"]),
+            order_type: opt_text(&["Order Type"]),
+            multiplier: numeric(&["Mult"]),
+            price: numeric(&["T. Price", "Trade Price"]),
+            close_price: numeric(&["C. Price", "Close Price"]),
+            trade_id: opt_text(&["Trade ID"]),
+            exec_id: opt_text(&["Execution ID"]),
+            order_id: opt_text(&["Order ID"]),
+            model: opt_text(&["Model"]),
+            underlying: opt_text(&["Underlying Symbol"]),
             qty,
             proceeds: parse_cell(cell_any(["Proceeds", "Notional Value"])),
             comm: parse_cell(cell_any(["Comm/Fee", "Comm in USD"])),
@@ -512,8 +619,10 @@ impl Target for Trades {
             realized: parse_cell(realized_raw),
             code,
             code_src,
+            role,
             forex,
             acct: None,
+            fill_key: String::new(),
         });
     }
 

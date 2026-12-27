@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX activity export covering fill attribute projections:
+     asset category, currency, exchange, order type, multiplier, prices,
+     trade/execution/order ids, model and underlying symbol. The third
+     row omits those optional attributes. All accounts and numbers are
+     fictional. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260105" toDate="20260105"
+  period="CUSTOM" whenGenerated="20260106;080000">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="ACME" assetCategory="OPT" currency="USD"
+  exchange="SMART" orderType="LMT" multiplier="100" tradePrice="2.50"
+  closePrice="3.10" tradeID="TRD-1" ibExecID="EXE-1" ibOrderID="ORD-1"
+  model="MODEL1" underlyingSymbol="ACME" dateTime="20260105;093000"
+  quantity="1" proceeds="-250.00" ibCommission="-1.00" cost="250.00"
+  fifoPnlRealized="0.00" openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ACME" assetCategory="OPT" currency="USD"
+  exchange="SMART" orderType="MKT" multiplier="100" tradePrice="3.10"
+  closePrice="3.10" tradeID="TRD-2" ibOrderID="ORD-2"
+  model="MODEL1" underlyingSymbol="ACME" dateTime="20260105;100000"
+  quantity="-1" proceeds="310.00" ibCommission="-1.00" cost="-250.00"
+  fifoPnlRealized="59.00" openCloseIndicator="C" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="FOO" assetCategory="STK" currency="USD"
+  dateTime="20260105;110000" quantity="5" tradePrice="10.00"
+  proceeds="-50.00" ibCommission="-1.00" cost="50.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>
