@@ -9,7 +9,7 @@
 ```js
 import { ready, version } from "statementkit";
 await ready();
-await version();   // "0.7.10"
+await version();   // "0.7.11"
 ```
 
 Streaming session over named targets:

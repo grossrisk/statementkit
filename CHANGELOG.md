@@ -3,7 +3,9 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.7.11 — 2026-12-27
+
+BREAKING: ticker selection is removed from sessions, the C ABI and all bindings; reports carry `files`, `targets`, `meta` only.
 
 - (breaking) Session ticker selection is removed: `Session::open_selected`,
   the C session-open `tickers`/`n_tickers` parameters, and the `tickers`

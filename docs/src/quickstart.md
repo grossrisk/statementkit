@@ -107,6 +107,6 @@ for linux-x86_64, linux-aarch64 and windows-x86_64:
 <dependency>
   <groupId>io.github.grossrisk</groupId>
   <artifactId>statementkit</artifactId>
-  <version>0.7.10</version>
+  <version>0.7.11</version>
 </dependency>
 ```

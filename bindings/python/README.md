@@ -11,7 +11,7 @@ LLC.
 
 ```python
 import statementkit
-statementkit.version()   # "0.7.10"
+statementkit.version()   # "0.7.11"
 ```
 
 Streaming session over named targets:
