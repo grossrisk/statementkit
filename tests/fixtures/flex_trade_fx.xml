@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX activity export covering the printed per-trade FX rate:
+     the first row carries fxRateToBase, the second omits it. All accounts
+     and numbers are fictional. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260105" toDate="20260105"
+  period="CUSTOM" whenGenerated="20260106;080000">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="ACME" assetCategory="STK" currency="USD"
+  dateTime="20260105;093000" quantity="10" tradePrice="10.00"
+  proceeds="-100.00" ibCommission="-1.00" cost="100.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade" fxRateToBase="1.25"/>
+<Trade accountId="AAA0000001" symbol="FOO" assetCategory="STK" currency="USD"
+  dateTime="20260105;100000" quantity="5" tradePrice="20.00"
+  proceeds="-100.00" ibCommission="-1.00" cost="100.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

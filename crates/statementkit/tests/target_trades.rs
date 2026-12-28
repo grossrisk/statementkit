@@ -163,9 +163,29 @@ fn flex_fill_record() {
     // Flex derives the code token from its projected signals; `cost`
     // projects as `Basis` through the Trades alias.
     assert!(
-        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":1,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\",\"stamp\":\"2024-01-03T09:30:00\",\"asset_category\":\"AAA\",\"currency\":\"USD\",\"exchange\":\"AAA\",\"order_type\":\"AAA\",\"multiplier\":1,\"price\":1,\"close_price\":1,\"trade_id\":\"AAA\",\"exec_id\":\"AAA\",\"order_id\":\"AAA\",\"model\":\"AAA\",\"underlying\":\"AAA\",\"role\":\"unclassified\",\"forex\":false,\"fill_key\":\"AAA0000001|AAA\"}"),
+        report.contains("{\"symbol\":\"AAA\",\"quantity\":1,\"proceeds\":1,\"comm\":1,\"basis\":1,\"realized\":1,\"code\":\"AAA\",\"frequency\":\"daily\",\"period_from\":\"2024-01-03\",\"period_to\":\"2024-01-03\",\"stamp\":\"2024-01-03T09:30:00\",\"asset_category\":\"AAA\",\"currency\":\"USD\",\"exchange\":\"AAA\",\"order_type\":\"AAA\",\"multiplier\":1,\"price\":1,\"close_price\":1,\"trade_id\":\"AAA\",\"exec_id\":\"AAA\",\"order_id\":\"AAA\",\"model\":\"AAA\",\"underlying\":\"AAA\",\"fx_rate_to_base\":0.05,\"role\":\"unclassified\",\"forex\":false,\"fill_key\":\"AAA0000001|AAA\"}"),
         "{report}"
     );
+}
+
+#[test]
+fn flex_fx_rate_record_and_omission() {
+    let report = report_csvs(&[&fixture("flex_trade_fx.xml")], 7);
+    assert!(
+        report.contains("{\"symbol\":\"ACME\",\"quantity\":10,\"proceeds\":-100,\"comm\":-1,\"basis\":100,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-01-05\",\"period_to\":\"2026-01-05\",\"stamp\":\"2026-01-05T09:30:00\",\"asset_category\":\"Stocks\",\"currency\":\"USD\",\"price\":10,\"fx_rate_to_base\":1.25,\"role\":\"entry\",\"forex\":false,\"fill_key\":\"AAA0000001|ACME|2026-01-05T09:30:00|10|10|O\"}"),
+        "{report}"
+    );
+    assert_eq!(
+        report.matches("\"fx_rate_to_base\":").count(),
+        1,
+        "{report}"
+    );
+    let foo_tail = report
+        .split("\"symbol\":\"FOO\",\"quantity\":5")
+        .nth(1)
+        .expect("FOO record");
+    let foo_rec = &foo_tail[..foo_tail.find('}').expect("FOO record close")];
+    assert!(!foo_rec.contains("\"fx_rate_to_base\""), "{foo_rec}");
 }
 
 #[test]
@@ -379,6 +399,7 @@ fn fill_attrs_project_and_omit_absent_cells() {
         "\"order_id\"",
         "\"model\"",
         "\"underlying\"",
+        "\"fx_rate_to_base\"",
     ] {
         assert!(
             !csv_rec.contains(absent),
@@ -428,6 +449,7 @@ fn fill_attrs_project_and_omit_absent_cells() {
         "\"order_id\"",
         "\"model\"",
         "\"underlying\"",
+        "\"fx_rate_to_base\"",
     ] {
         assert!(
             !foo_rec.contains(absent),

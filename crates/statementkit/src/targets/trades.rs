@@ -32,7 +32,8 @@
 //! (unique per format; cross-format identity does not exist). `underlying` is
 //! printed on Flex and derived on CSV four-token option symbols from
 //! `root_up`, stripping a trailing `W` to match Flex's printed base; Flex
-//! `symbol` keeps the W contract root. Code provenance is
+//! `symbol` keeps the W contract root. `fx_rate_to_base` is printed on Flex
+//! only (`FX Rate`, omitted when unprinted). Code provenance is
 //! carried per fill: CSV `Code` or Flex non-empty `Open/Close Indicator`
 //! (trimmed verbatim) feeds the token-split predicates, while Flex
 //! `Transaction Type` fallback is never classified. Flex `cost` projects
@@ -82,6 +83,7 @@ struct Fill {
     multiplier: Option<Dec>,
     price: Option<Dec>,
     close_price: Option<Dec>,
+    fx_rate: Option<Dec>,
     trade_id: Option<String>,
     exec_id: Option<String>,
     order_id: Option<String>,
@@ -375,6 +377,7 @@ fn fill_records(fills: &[&Fill]) -> Vec<(Option<String>, Value)> {
             add_str(&mut rec, "order_id", &f.order_id);
             add_str(&mut rec, "model", &f.model);
             add_str(&mut rec, "underlying", &f.underlying);
+            add_num(&mut rec, "fx_rate_to_base", f.fx_rate);
             rec.push(pair("role", Value::Str(f.role.to_string())));
             rec.push(pair("forex", Value::Bool(f.forex)));
             rec.push(pair("fill_key", Value::Str(f.fill_key.clone())));
@@ -610,6 +613,7 @@ impl Target for Trades {
             multiplier: numeric(&["Mult"]),
             price: numeric(&["T. Price", "Trade Price"]),
             close_price: numeric(&["C. Price", "Close Price"]),
+            fx_rate: numeric(&["FX Rate"]),
             trade_id: opt_text(&["Trade ID"]),
             exec_id: opt_text(&["Execution ID"]),
             order_id: opt_text(&["Order ID"]),
