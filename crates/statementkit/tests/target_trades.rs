@@ -125,6 +125,36 @@ fn dated_fill_records() {
         16,
         "{report}"
     );
+    // option-shaped CSV symbols derive underlying; stock/futures/forex omit it
+    assert_eq!(report.matches("\"underlying\":").count(), 2, "{report}");
+    assert_eq!(
+        report.matches("\"underlying\":\"SPY\",\"role\":\"").count(),
+        2,
+        "{report}"
+    );
+}
+
+#[test]
+fn derived_underlying_only_on_option_symbols() {
+    let csv =
+        b"Trades,Header,Symbol,Date/Time,Quantity,Proceeds,Comm/Fee,Basis,Realized P/L,Code\n\
+                Trades,Data,ABCW 18SEP26 650 C,\"2026-10-01, 10:00:00\",1,-100,0,100,0,O\n\
+                Trades,Data,XYZ 18SEP26 650 P,\"2026-10-01, 10:01:00\",1,-100,0,100,0,O\n\
+                Trades,Data,ESZ6,\"2026-10-01, 10:02:00\",1,-5000,0,5000,0,O\n\
+                Trades,Data,FDAX 20260320 M,\"2026-10-01, 10:03:00\",1,-5000,0,5000,0,O\n\
+                Trades,Data,ABC,\"2026-10-01, 10:04:00\",1,-50,0,50,0,O\n\
+                Trades,Data,AAA A,\"2026-10-01, 10:05:00\",1,-50,0,50,0,O\n\
+                Trades,Data,EUR.USD,\"2026-10-01, 10:06:00\",1,-50,0,50,0,O\n";
+    let report = report_csvs(&[csv], 7);
+    assert!(
+        report.contains("\"symbol\":\"ABCW 18SEP26 650 C\",\"quantity\":1,\"proceeds\":-100,\"comm\":0,\"basis\":100,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-01\",\"stamp\":\"2026-10-01T10:00:00\",\"underlying\":\"ABC\",\"role\":\"entry\""),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"symbol\":\"XYZ 18SEP26 650 P\",\"quantity\":1,\"proceeds\":-100,\"comm\":0,\"basis\":100,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-10-01\",\"period_to\":\"2026-10-01\",\"stamp\":\"2026-10-01T10:01:00\",\"underlying\":\"XYZ\",\"role\":\"entry\""),
+        "{report}"
+    );
+    assert_eq!(report.matches("\"underlying\":").count(), 2, "{report}");
 }
 
 #[test]

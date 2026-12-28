@@ -29,7 +29,10 @@
 //! additive fill attributes (ISO `stamp`; optional class, currency,
 //! exchange, order type, multiplier, prices, ids, model and underlying
 //! omitted when unprinted) plus derived `role`, `forex` and `fill_key`
-//! (unique per format; cross-format identity does not exist). Code provenance is
+//! (unique per format; cross-format identity does not exist). `underlying` is
+//! printed on Flex and derived on CSV four-token option symbols from
+//! `root_up`, stripping a trailing `W` to match Flex's printed base; Flex
+//! `symbol` keeps the W contract root. Code provenance is
 //! carried per fill: CSV `Code` or Flex non-empty `Open/Close Indicator`
 //! (trimmed verbatim) feeds the token-split predicates, while Flex
 //! `Transaction Type` fallback is never classified. Flex `cost` projects
@@ -611,7 +614,18 @@ impl Target for Trades {
             exec_id: opt_text(&["Execution ID"]),
             order_id: opt_text(&["Order ID"]),
             model: opt_text(&["Model"]),
-            underlying: opt_text(&["Underlying Symbol"]),
+            underlying: opt_text(&["Underlying Symbol"]).or_else(|| {
+                if !is_option_symbol(symbol) {
+                    return None;
+                }
+                let root = crate::tickers::root_up(symbol);
+                let base = root.strip_suffix('W').unwrap_or(&root);
+                if base != symbol.trim().to_uppercase() {
+                    Some(base.to_owned())
+                } else {
+                    None
+                }
+            }),
             qty,
             proceeds: parse_cell(cell_any(["Proceeds", "Notional Value"])),
             comm: parse_cell(cell_any(["Comm/Fee", "Comm in USD"])),
