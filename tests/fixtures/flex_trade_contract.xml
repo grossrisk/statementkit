@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX activity export covering canonical per-contract keys
+     across stocks, options, futures and forex. All accounts, symbols
+     and numbers are fictional. -->
+<FlexQueryResponse queryName="Activity statement">
+<FlexStatement accountId="AAA0000001" fromDate="20260105" toDate="20260105"
+  period="CUSTOM" whenGenerated="20260106;080000">
+<AccountInformation accountId="AAA0000001" currency="USD"/>
+<Trades>
+<Trade accountId="AAA0000001" symbol="FOO" assetCategory="STK" currency="USD"
+  dateTime="20260105;093000" quantity="5" tradePrice="10.00"
+  proceeds="-50.00" ibCommission="-1.00" cost="50.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="SPY   260918C00650000" assetCategory="OPT" currency="USD"
+  dateTime="20260105;100000" quantity="1" tradePrice="2.50"
+  proceeds="-250.00" ibCommission="-1.00" cost="250.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ESZ6" assetCategory="FUT" currency="USD"
+  dateTime="20260105;110000" quantity="1" tradePrice="100.00"
+  proceeds="-100.00" ibCommission="-1.00" cost="100.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="FDAX 20260320 M" assetCategory="FUT" currency="USD"
+  dateTime="20260105;120000" quantity="1" tradePrice="100.00"
+  proceeds="-100.00" ibCommission="-1.00" cost="100.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="EUR.USD" assetCategory="CASH" currency="USD"
+  dateTime="20260105;130000" quantity="1000" tradePrice="1.10"
+  proceeds="-1100.00" ibCommission="-1.00" cost="1100.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+<Trade accountId="AAA0000001" symbol="ACME" assetCategory="OPT" currency="USD"
+  dateTime="20260105;140000" quantity="1" tradePrice="2.00"
+  proceeds="-200.00" ibCommission="-1.00" cost="200.00" fifoPnlRealized="0.00"
+  openCloseIndicator="O" transactionType="ExchTrade"/>
+</Trades>
+</FlexStatement>
+</FlexQueryResponse>

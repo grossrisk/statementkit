@@ -172,7 +172,7 @@ fn flex_fill_record() {
 fn flex_fx_rate_record_and_omission() {
     let report = report_csvs(&[&fixture("flex_trade_fx.xml")], 7);
     assert!(
-        report.contains("{\"symbol\":\"ACME\",\"quantity\":10,\"proceeds\":-100,\"comm\":-1,\"basis\":100,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-01-05\",\"period_to\":\"2026-01-05\",\"stamp\":\"2026-01-05T09:30:00\",\"asset_category\":\"Stocks\",\"currency\":\"USD\",\"price\":10,\"fx_rate_to_base\":1.25,\"role\":\"entry\",\"forex\":false,\"fill_key\":\"AAA0000001|ACME|2026-01-05T09:30:00|10|10|O\"}"),
+        report.contains("{\"symbol\":\"ACME\",\"quantity\":10,\"proceeds\":-100,\"comm\":-1,\"basis\":100,\"realized\":0,\"code\":\"O\",\"frequency\":\"daily\",\"period_from\":\"2026-01-05\",\"period_to\":\"2026-01-05\",\"stamp\":\"2026-01-05T09:30:00\",\"asset_category\":\"Stocks\",\"currency\":\"USD\",\"price\":10,\"fx_rate_to_base\":1.25,\"role\":\"entry\",\"forex\":false,\"contract\":\"STK|ACME\",\"fill_key\":\"AAA0000001|ACME|2026-01-05T09:30:00|10|10|O\"}"),
         "{report}"
     );
     assert_eq!(
@@ -186,6 +186,50 @@ fn flex_fx_rate_record_and_omission() {
         .expect("FOO record");
     let foo_rec = &foo_tail[..foo_tail.find('}').expect("FOO record close")];
     assert!(!foo_rec.contains("\"fx_rate_to_base\""), "{foo_rec}");
+    assert!(foo_rec.contains("\"contract\":\"STK|FOO\""), "{foo_rec}");
+}
+
+#[test]
+fn contract_key_consolidates_across_formats_and_omits_unparsed() {
+    let xml = fixture("flex_trade_contract.xml");
+    let csv = b"Trades,Header,Asset Category,Symbol,Date/Time,Quantity,T. Price,Proceeds,Comm/Fee,Basis,Realized P/L,Code\n\
+        Trades,Data,STK,FOO,\"2026-01-06, 09:30:00\",5,10,-50,-1,50,0,O\n\
+        Trades,Data,Equity and Index Options,SPY 18SEP26 650 C,\"2026-01-06, 10:00:00\",1,2.5,-250,-1,250,0,O\n\
+        Trades,Data,Options On Futures,SPY 18SEP26 650 C,\"2026-01-06, 10:30:00\",1,2.5,-250,-1,250,0,O\n\
+        Trades,Data,Futures,ESZ6,\"2026-01-06, 11:00:00\",1,100,-100,-1,100,0,O\n\
+        Trades,Data,Futures,ESZ26,\"2026-01-06, 11:30:00\",1,100,-100,-1,100,0,O\n\
+        Trades,Data,Futures,ES DEC 26,\"2026-01-06, 12:00:00\",1,100,-100,-1,100,0,O\n\
+        Trades,Data,Futures,FDAX 20260320 M,\"2026-01-06, 12:30:00\",1,100,-100,-1,100,0,O\n\
+        Trades,Data,Forex,EUR.USD,\"2026-01-06, 13:00:00\",1000,1.1,-1100,-1,1100,0,O\n\
+        Trades,Data,STK,AAA A,\"2026-01-06, 14:00:00\",1,10,-10,-1,10,0,O\n\
+        Trades,Data,Equity and Index Options,ACME,\"2026-01-06, 14:30:00\",1,2,-200,-1,200,0,O\n";
+    let report = report_csvs(&[&xml, csv.as_slice()], 11);
+    for (key, count) in [
+        ("STK|FOO", 2),
+        ("OPT|SPY|20260918|650|C", 2),
+        ("FOP|SPY|20260918|650|C", 1),
+        ("FUT|ES|202612", 4),
+        ("FUT|FDAX|20260320", 2),
+        ("FX|EUR.USD", 2),
+        ("STK|AAA A", 1),
+    ] {
+        assert_eq!(
+            report.matches(&format!("\"contract\":\"{key}\"")).count(),
+            count,
+            "{key}: {report}"
+        );
+    }
+    assert_eq!(report.matches("\"contract\":").count(), 14, "{report}");
+    let records = report.split("\"records\":[").nth(1).expect("records block");
+    for tail in records.split("\"symbol\":\"ACME\"").skip(1) {
+        let head = &tail[..tail.find("\"fill_key\"").expect("fill key")];
+        assert!(!head.contains("\"contract\""), "{head}");
+    }
+    let plain =
+        b"Trades,Header,Symbol,Date/Time,Quantity,Proceeds,Comm/Fee,Basis,Realized P/L,Code\n\
+        Trades,Data,ABC,\"2026-01-07, 10:00:00\",10,-100,-1,100,0,O\n";
+    let no_category = report_csvs(&[plain], 7);
+    assert!(!no_category.contains("\"contract\":"), "{no_category}");
 }
 
 #[test]
@@ -390,6 +434,7 @@ fn fill_attrs_project_and_omit_absent_cells() {
         .expect("CSV record");
     let csv_rec = &csv_tail[..csv_tail.find('}').expect("CSV record close")];
     assert!(csv_rec.contains("\"role\":\"entry\""), "{csv_rec}");
+    assert!(csv_rec.contains("\"contract\":\"STK|ABC\""), "{csv_rec}");
     for absent in [
         "\"exchange\"",
         "\"order_type\"",
@@ -439,6 +484,7 @@ fn fill_attrs_project_and_omit_absent_cells() {
     let foo_rec = &foo_tail[..foo_tail.find('}').expect("FOO record close")];
     assert!(foo_rec.contains("\"fill_key\":\"AAA0000001|FOO|2026-01-05T11:00:00|5|10|O\""));
     assert!(foo_rec.contains("\"price\":10"));
+    assert!(foo_rec.contains("\"contract\":\"STK|FOO\""), "{foo_rec}");
     for absent in [
         "\"exchange\"",
         "\"order_type\"",

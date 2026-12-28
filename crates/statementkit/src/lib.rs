@@ -8,6 +8,7 @@
 //! Brokers LLC.
 
 mod bom;
+mod contracts;
 mod csv;
 pub mod dates;
 pub mod dec;

@@ -29,7 +29,9 @@
 //! additive fill attributes (ISO `stamp`; optional class, currency,
 //! exchange, order type, multiplier, prices, ids, model and underlying
 //! omitted when unprinted) plus derived `role`, `forex` and `fill_key`
-//! (unique per format; cross-format identity does not exist). `underlying` is
+//! (unique per format; cross-format identity does not exist). `contract`
+//! is a canonical per-contract key emitted when the asset category is
+//! recognised and the symbol parses (see `contracts`). `underlying` is
 //! printed on Flex and derived on CSV four-token option symbols from
 //! `root_up`, stripping a trailing `W` to match Flex's printed base; Flex
 //! `symbol` keeps the W contract root. `fx_rate_to_base` is printed on Flex
@@ -380,6 +382,8 @@ fn fill_records(fills: &[&Fill]) -> Vec<(Option<String>, Value)> {
             add_num(&mut rec, "fx_rate_to_base", f.fx_rate);
             rec.push(pair("role", Value::Str(f.role.to_string())));
             rec.push(pair("forex", Value::Bool(f.forex)));
+            let contract = crate::contracts::key(&f.symbol, f.asset_category.as_deref(), &f.iso);
+            add_str(&mut rec, "contract", &contract);
             rec.push(pair("fill_key", Value::Str(f.fill_key.clone())));
             (f.acct.clone(), Value::Obj(rec))
         })
