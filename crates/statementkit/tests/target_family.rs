@@ -20,6 +20,12 @@ fn report_fixtures(names: &[&str], chunk: usize) -> String {
 }
 
 const PA_SET: [&str; 3] = ["pa_meta_m1.csv", "pa_shape_m1b.csv", "pa_roll_m1.csv"];
+const PROFILE_SET: [&str; 4] = [
+    "account_profile_act_m1.csv",
+    "account_profile_pa_m1.csv",
+    "account_profile_flex.xml",
+    "account_profile_row_alias.xml",
+];
 
 #[test]
 fn stated_membership_and_types() {
@@ -125,12 +131,12 @@ fn pa_family_members_and_scope() {
     );
     assert!(
         report.contains(
-            "\"account\":\"Acme Capital Partners LLC\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"U10000001\",\"U10000002\"],\"legs\":2"
+            "\"account\":\"Acme Capital Partners LLC\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"U10000001\",\"U10000002\"],\"alias\":null,\"name\":\"Acme Capital Partners LLC\",\"customer_type\":null,\"base_currency\":\"USD\",\"legs\":2"
         ),
         "{report}"
     );
     assert!(
-        report.contains("\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000002\",\"AAA0000003\"],\"legs\":3,\"files\":2"),
+        report.contains("\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000002\",\"AAA0000003\"],\"alias\":null,\"name\":\"Acme Capital LLC\",\"customer_type\":null,\"base_currency\":\"USD\",\"legs\":3,\"files\":2"),
         "{report}"
     );
     assert!(report.contains("\"combine_reason\":null"), "{report}");
@@ -171,6 +177,57 @@ fn pa_fixtures_match_vector() {
     ))
     .expect("vector missing");
     let prefix = "{\"files\":3,\"targets\":{\"family\":";
+    let rest = report.strip_prefix(prefix).expect("report shape");
+    let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
+    assert_eq!(&rest[..end], want.trim_end());
+}
+
+#[test]
+fn account_profile_shared_fields() {
+    let report = report_fixtures(&PROFILE_SET, 11);
+    assert!(
+        report.contains(
+            "\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":\"Portfolio Margin\",\"master_name\":\"SYNTH GROUP LLC\",\"members\":[\"U10000001\"],\"alias\":\"Acme Operating\",\"name\":\"Acme Holder\",\"customer_type\":\"Individual\",\"base_currency\":\"USD\""
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "\"account\":\"AAA0000002\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000005\"],\"alias\":\"Acme Partners\",\"name\":\"Acme Holder\",\"customer_type\":null,\"base_currency\":\"USD\""
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "\"account\":\"AAA0000003\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":\"Portfolio Margin\",\"master_name\":\"SYNTH GROUP LLC\",\"members\":null,\"alias\":\"Acme Flex Alias\",\"name\":\"Acme Flex Holder\",\"customer_type\":\"Individual\",\"base_currency\":\"USD\""
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "\"account\":\"AAA0000004\",\"marker\":null,\"account_type\":null,\"capabilities\":null,\"master_name\":null,\"members\":null,\"alias\":\"Acme Row\",\"name\":null,\"customer_type\":null,\"base_currency\":null"
+        ),
+        "{report}"
+    );
+}
+
+#[test]
+fn profile_chunk_invariance() {
+    let whole = report_fixtures(&PROFILE_SET, usize::MAX);
+    for size in [1usize, 31, 4096] {
+        assert_eq!(report_fixtures(&PROFILE_SET, size), whole, "chunk {size}");
+    }
+}
+
+#[test]
+fn profile_fixtures_match_vector() {
+    let report = report_fixtures(&PROFILE_SET, 11);
+    let want = std::fs::read_to_string(format!(
+        "{}/../../tests/vectors/family_profile.json",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .expect("vector missing");
+    let prefix = "{\"files\":4,\"targets\":{\"family\":";
     let rest = report.strip_prefix(prefix).expect("report shape");
     let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
     assert_eq!(&rest[..end], want.trim_end());

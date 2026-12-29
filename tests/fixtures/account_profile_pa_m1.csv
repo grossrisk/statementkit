@@ -1,0 +1,5 @@
+Introduction,Header,Name,Account,Alias,BaseCurrency,AccountType,AnalysisPeriod,PerformanceMeasure
+Introduction,Data,Acme Holder,AAA0000002,Acme Partners,USD,Individual,"January 1, 2026 to March 31, 2026 (Monthly)",TWR
+Breakdown of Accounts,Header,Account,Name,Beginning NAV,Ending NAV,Return,Deposits,Withdrawals,Dividends,Interest,Fees
+Breakdown of Accounts,Data,AAA0000002,Acme Two,1000000,1050000,1.25,10000,0,1000,200,-100
+Breakdown of Accounts,Data,AAA0000005,Acme Five,500000,510000,1.0,0,0,500,100,-50

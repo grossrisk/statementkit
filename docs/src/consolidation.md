@@ -144,6 +144,10 @@ report supplies the value; the full output catalogue is in
 | `income.account_years[].dividends` | `Dividends` · `Amount` (`Pay Date`) | `Dividends` · `Amount` (`Date`) | `StmtFunds` `DIV` · `amount` (`date`) |
 | `income.account_years[].credit_interest`, `.debit_interest` | `Interest Details` · `Description`, `Amount` (projected to `Interest`) | `Interest` · `Description`, `Amount` | `Interest` · `description`, `amount`; `StmtFunds` `CINT`/`DINT` · `activityDescription`, `amount` |
 | `risk-series.series[].volatility_annualized`, `.max_drawdown`; `risk-ratios.series[].sharpe_annualized`, `.sortino_annualized`, …; `tail-risk.series[].skew`, `.excess_kurtosis`, `.levels[].var_amount` | `Time Period Benchmark Comparison` · portfolio return column, anchored by `Key Statistics` · `BeginningNAV` (else first positive `Allocation by …` · `NAV`) | `Change in NAV` · `Ending Value` minus `Deposits & Withdrawals` (one point per file) | `ChangeInNAV` · `@endingValue` minus `@depositsWithdrawals` (one point per file) |
+| `family.families[].alias` | `Introduction` · `Alias` (→ `Account Alias`) | `Account Information` · `Account Alias` | `AccountInformation@acctAlias` (→ `Account Alias`); row `@acctAlias` fallback |
+| `family.families[].name` | `Introduction` · `Name` | `Account Information` · `Name` | `AccountInformation@name` (→ `Name`) |
+| `family.families[].account_type` | `Introduction` · `AccountType` (→ `Account Type`) | `Account Information` · `Account Type` | `AccountInformation@accountType` (→ `Account Type`) |
+| `family.families[].base_currency` | `Introduction` · `BaseCurrency` (→ `Base Currency`) | `Account Information` · `Base Currency` | `AccountInformation@currency` (→ `Base Currency`) |
 | `meta.files[].accounts` | `Introduction` · `Account` (report entity) | `Statement` · `Account ID` / `Account`; row `Account`; `Account Information` · `Account` / `Accounts Included` | `FlexStatement@accountId`; row `@accountId` → `Account` |
 | `meta.files[].from`, `.to` | `MetaInfo` `Analysis Period`; `As Of` when no period end | `Statement` · `Period` (range text) or `Period From` / `Period To` | `FlexStatement@fromDate` / `@toDate` |
 
@@ -173,3 +177,6 @@ report that prints no source.
 | `interest.nav_interest_component`, `interest.residual` | — | `Change in NAV` · `Field` = `Interest`, `Change in Interest Accruals` → `Value` | `ChangeInNAV` · `@interest`, `@changeInInterestAccruals` |
 | `income.account_years[].commissions` | — | `Trades` · `Comm/Fee` (Forex `Comm in USD`) | `Trade` · `@ibCommission` (→ `Comm/Fee`) |
 | `family.families[].members` | `Breakdown of Accounts` · `Account` (`Total` and the record's own `account` excluded) | `Account Information` · `Accounts Included` (own account excluded) | — (Flex XML prints no membership list) |
+| `family.families[].capabilities` | — | `Account Information` · `Account Capabilities` | `AccountInformation@accountCapabilities` (→ `Account Capabilities`) |
+| `family.families[].customer_type` | — | `Account Information` · `Customer Type` | `AccountInformation@customerType` (→ `Customer Type`) |
+| `family.families[].master_name` | — | `Account Information` · `Master Name` | `AccountInformation@masterName` (→ `Master Name`) |

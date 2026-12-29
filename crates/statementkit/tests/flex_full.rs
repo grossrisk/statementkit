@@ -161,6 +161,21 @@ fn account_information_projects_eav_rows() {
 }
 
 #[test]
+fn flex_account_information_reaches_family() {
+    let mut s = Session::open(&["family"]).expect("target exists");
+    s.feed(&fixture());
+    s.end_file();
+    let report = s.report_text();
+    assert!(report.contains("\"account\":\"AAA0000001\""), "{report}");
+    assert!(report.contains("\"account_type\":\"AAA\""), "{report}");
+    assert!(report.contains("\"capabilities\":\"AAA\""), "{report}");
+    assert!(report.contains("\"master_name\":\"AAA\""), "{report}");
+    assert!(report.contains("\"alias\":\"AAA\""), "{report}");
+    assert!(report.contains("\"name\":\"AAA\""), "{report}");
+    assert!(report.contains("\"base_currency\":\"USD\""), "{report}");
+}
+
+#[test]
 fn trades_leg_parses_every_fill_stamp() {
     // S1: the fixture carries the observed WebService `YYYYMMDD;HHMMSS`
     // form; no Trade row may fall to the unparsable-stamp note.

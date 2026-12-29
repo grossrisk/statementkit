@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX account profile export. All accounts and values are fictional. -->
+<FlexQueryResponse queryName="Account profile" type="ACTIVITY">
+<FlexStatements count="1">
+<FlexStatement accountId="AAA0000003" fromDate="20260331" toDate="20260331" period="MONTH">
+<AccountInformation accountId="AAA0000003" acctAlias="Acme Flex Alias" name="Acme Flex Holder" accountType="Individual" customerType="Individual" accountCapabilities="Portfolio Margin" masterName="SYNTH GROUP LLC" currency="USD" dateOpened="20240115" dateFunded="20240120" lastTradedDate="20260330" ibEntity="AAA-AA" tradingPermissions="Stocks,Options,Bonds" taxLotMatchingMethod="FIFO" dividendReinvestmentEnabled="No" hasPendingTasks="Yes" syepEnrollmentStatus="Enabled"/>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic FLEX row alias export. All accounts and values are fictional. -->
+<FlexQueryResponse queryName="Row alias" type="ACTIVITY">
+<FlexStatements count="1">
+<FlexStatement accountId="AAA0000004" fromDate="20260115" toDate="20260115" period="DAILY">
+<Trades>
+<Trade accountId="AAA0000004" acctAlias="Acme Row" symbol="ABC" qty="100" tradePrice="50.00" tradeDate="20260115"/>
+</Trades>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>

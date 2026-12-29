@@ -99,13 +99,11 @@ routes to:
 | realized/unrealized P/L | `Realized & Unrealized Performance Summary` | none | `FIFOPerformanceSummary*` (`totalRealizedPnl`→`Realized Total`) | same title |
 | account scope | `Statement` `Account` row | `Introduction` entity row | `FlexStatement/@accountId` + `AccountInformation` | unit meta |
 | family membership | `Account Information` · `Accounts Included` (own account excluded) | `Breakdown of Accounts` · `Account` (`Total` and the record's own account excluded) | — (no member list) | `family.families[].members` |
+| account profile | `Account Information` · `Account Alias`, `Name`, `Customer Type`, `Account Capabilities`, `Master Name`, `Base Currency` | `Introduction` `Alias`, `Name`, `AccountType`, `BaseCurrency` | `AccountInformation@acctAlias` (row fallback), `@name`, `@customerType`, `@accountCapabilities`, `@masterName`, `@currency` | `family.families[]` profile keys |
 | period | `Period From` / `Period To` rows | `MetaInfo` `Analysis Period` / `As Of` | `@fromDate` / `@toDate` (ISO-adapted) | unit meta |
-| base currency | `Statement` `Currency` row | `Introduction BaseCurrency` | `AccountInformation/@currency` | unit meta |
+| base currency | `Account Information` · `Base Currency` | `Introduction` `BaseCurrency` | `AccountInformation/@currency` | `family.families[].base_currency` (`meta.files[].currency` stays PA-only) |
 
-The last three rows are the meta convergence: three sets of names fill
-the same `meta.files[*]` entry (accounts, `from`/`to`, currency), the
-`meta.accounts` union, and the decision whether records stamp an
-`account` key.
+The `account scope` and `period` rows are the meta convergence: account tokens fill the same `meta.files[*]` entry and the `meta.accounts` union, and decide whether records stamp an `account` key. `meta.files[].currency` stays Portfolio Analyst-only; base currency converges on `family.families[].base_currency`.
 
 Entry/exit quantities per symbol are fill-derived and live on
 `trades.symbols[]` (`Trades` only); the Portfolio Analyst `Trade
@@ -198,6 +196,9 @@ same output key.
 | `leverage.snapshots[].cash_total` | the CSV twin's `Total Cash` label row or the Flex projection's `Ending Cash` row label |
 | `meta.files[].from` / `to` | `Period From`/`To` rows, `Analysis Period`/`As Of`, or `@fromDate`/`@toDate` |
 | `family.families[].members` | Activity Statement `Account Information` · `Accounts Included` or Portfolio Analyst `Breakdown of Accounts` · `Account` (`Total` and the record's own account excluded); Flex XML prints no membership list |
+| `family.families[].alias` | Activity Statement `Account Information` · `Account Alias`, Portfolio Analyst `Introduction` · `Alias`, or Flex `AccountInformation@acctAlias` (row `@acctAlias` fallback) |
+| `family.families[].name` | `Name` from Activity Statement `Account Information`, Portfolio Analyst `Introduction`, or Flex `AccountInformation@name` |
+| `family.families[].base_currency` | `Base Currency` from Activity Statement `Account Information`, Portfolio Analyst `Introduction` `BaseCurrency`, or Flex `AccountInformation@currency` |
 
 ## What does not merge
 

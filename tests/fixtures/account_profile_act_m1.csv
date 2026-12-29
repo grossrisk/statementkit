@@ -1,0 +1,17 @@
+Statement,Header,Account ID,Currency,Period,When Generated
+Statement,Data,Account ID,AAA0000001
+Statement,Data,Currency,USD
+Statement,Data,Period,"January 1, 2026 - March 31, 2026"
+Statement,Data,When Generated,"April 2, 2026, 04:02:11 EDT"
+Account Information,Header,Field,Value
+Account Information,Data,Account,AAA0000001
+Account Information,Data,Account Alias,Acme Operating
+Account Information,Data,Name,Acme Holder
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Portfolio Margin
+Account Information,Data,Master Name,SYNTH GROUP LLC
+Account Information,Data,Accounts Included,"AAA0000001, U10000001"
+Account Information,Data,Base Currency,USD
+Trades,Header,Account,Symbol,Date/Time,Quantity,Trade Price,Code
+Trades,Data,AAA0000001,ABC,"2026-01-15, 10:00:00",100,50,O

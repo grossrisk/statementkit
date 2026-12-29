@@ -41,6 +41,10 @@ struct Family {
     capabilities: Option<String>,
     master_name: Option<String>,
     included: Option<Vec<String>>,
+    alias: Option<String>,
+    name: Option<String>,
+    customer_type: Option<String>,
+    base_currency: Option<String>,
     account_marker: Option<String>,
     tagged: BTreeMap<String, BTreeMap<String, usize>>,
     nav_files: usize,
@@ -55,7 +59,11 @@ pub struct FamilyScan {
     info: BTreeMap<String, String>,
     pa_scope: Option<String>,
     pa_type: Option<String>,
+    pa_alias: Option<String>,
+    pa_name: Option<String>,
+    pa_base_currency: Option<String>,
     pa_breakdown: Option<Vec<String>>,
+    row_alias: Option<String>,
     file_pa: bool,
     families: BTreeMap<String, Family>,
     file_has_nav: bool,
@@ -73,7 +81,11 @@ impl FamilyScan {
             info: BTreeMap::new(),
             pa_scope: None,
             pa_type: None,
+            pa_alias: None,
+            pa_name: None,
+            pa_base_currency: None,
             pa_breakdown: None,
+            row_alias: None,
             file_pa: false,
             families: BTreeMap::new(),
             file_has_nav: false,
@@ -114,6 +126,10 @@ fn included_list(raw: &str) -> Vec<String> {
         .collect()
 }
 
+fn trimmed(v: Option<String>) -> Option<String> {
+    v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
 fn merge_included(fam: &mut Family, list: Vec<String>) {
     fam.legs = fam.legs.max(list.len().max(1));
     match &fam.included {
@@ -136,7 +152,11 @@ impl Target for FamilyScan {
         self.info.clear();
         self.pa_scope = None;
         self.pa_type = None;
+        self.pa_alias = None;
+        self.pa_name = None;
+        self.pa_base_currency = None;
         self.pa_breakdown = None;
+        self.row_alias = None;
         self.file_pa = false;
         self.file_has_nav = false;
         self.file_has_combined = false;
@@ -161,6 +181,14 @@ impl Target for FamilyScan {
     }
 
     fn on_row(&mut self, row: &RowRef) {
+        if self.row_alias.is_none() {
+            if let Some(a) = row.cell("Account Alias") {
+                let t = a.trim();
+                if !t.is_empty() {
+                    self.row_alias = Some(t.to_string());
+                }
+            }
+        }
         match row.title {
             "Account Information" => {
                 if let (Some(field), Some(value)) = (row.cell("Field"), row.cell("Value")) {
@@ -179,6 +207,15 @@ impl Target for FamilyScan {
                         if !t.trim().is_empty() {
                             self.pa_type = Some(t.to_string());
                         }
+                    }
+                    if let Some(v) = trimmed(row.cell("Account Alias").map(str::to_string)) {
+                        self.pa_alias = Some(v);
+                    }
+                    if let Some(v) = trimmed(row.cell("Name").map(str::to_string)) {
+                        self.pa_name = Some(v);
+                    }
+                    if let Some(v) = trimmed(row.cell("Base Currency").map(str::to_string)) {
+                        self.pa_base_currency = Some(v);
                     }
                 }
             }
@@ -266,6 +303,26 @@ impl Target for FamilyScan {
         let master = self.info.get("Master Name").cloned();
         let included = self.info.get("Accounts Included").cloned();
         let pa_breakdown = self.pa_breakdown.clone();
+        let alias = trimmed(
+            self.info
+                .get("Account Alias")
+                .cloned()
+                .or_else(|| self.row_alias.clone())
+                .or_else(|| self.pa_alias.clone()),
+        );
+        let name = trimmed(
+            self.info
+                .get("Name")
+                .cloned()
+                .or_else(|| self.pa_name.clone()),
+        );
+        let customer_type = trimmed(self.info.get("Customer Type").cloned());
+        let base_currency = trimmed(
+            self.info
+                .get("Base Currency")
+                .cloned()
+                .or_else(|| self.pa_base_currency.clone()),
+        );
         let has_nav = self.file_has_nav;
         let has_combined = self.file_has_combined;
         let file_pa = self.file_pa;
@@ -295,6 +352,18 @@ impl Target for FamilyScan {
         }
         if let Some(list) = pa_breakdown {
             merge_included(fam, list);
+        }
+        if let Some(v) = alias {
+            fam.alias = Some(v);
+        }
+        if let Some(v) = name {
+            fam.name = Some(v);
+        }
+        if let Some(v) = customer_type {
+            fam.customer_type = Some(v);
+        }
+        if let Some(v) = base_currency {
+            fam.base_currency = Some(v);
         }
         if !file_pa {
             fam.combine_reason = Some(reason.to_string());
@@ -370,6 +439,22 @@ impl Target for FamilyScan {
                     members
                         .map(|m| Value::Arr(m.into_iter().map(Value::Str).collect()))
                         .unwrap_or(Value::Null),
+                ),
+                (
+                    "alias".to_string(),
+                    fam.alias.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "name".to_string(),
+                    fam.name.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "customer_type".to_string(),
+                    fam.customer_type.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "base_currency".to_string(),
+                    fam.base_currency.clone().map_or(Value::Null, Value::Str),
                 ),
                 ("legs".to_string(), Value::Num(fam.legs.max(1).to_string())),
                 ("files".to_string(), Value::Num(fam.files.to_string())),
