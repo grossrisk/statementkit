@@ -285,6 +285,8 @@ fn canonical_fields(title: &str, fields: &mut [String]) {
                 *f = "Field".to_string()
             }
             "Rate" if title == "Base Currency Exchange Rate" => *f = "Exchange Rate".to_string(),
+            "Alias" if title == "Introduction" => *f = "Account Alias".to_string(),
+            "BaseCurrency" if title == "Introduction" => *f = "Base Currency".to_string(),
             "AccountType" if title == "Introduction" => *f = "Account Type".to_string(),
             _ => {}
         }
@@ -740,7 +742,7 @@ impl Session {
                 }
             }
             if unit.currency.is_none() {
-                if let Some(c) = row.cell("BaseCurrency") {
+                if let Some(c) = row.cell("Base Currency") {
                     let c = c.trim().to_string();
                     if !c.is_empty() {
                         unit.currency = Some(c);
@@ -800,7 +802,13 @@ mod tests {
         super::canonical_fields("Introduction", &mut fields);
         assert_eq!(
             fields,
-            ["Name", "Account", "Alias", "BaseCurrency", "Account Type"]
+            [
+                "Name",
+                "Account",
+                "Account Alias",
+                "Base Currency",
+                "Account Type"
+            ]
         );
     }
 

@@ -111,7 +111,8 @@ report supplies the value; the full output catalogue is in
 - **PA family membership** fills the same `family.families[].members`
   field as Activity Statement `Account Information` · `Accounts Included`:
   the `Introduction` row names the family subject (`Account`, whole
-  printed spelling) and canonicalizes `AccountType` → `Account Type`;
+  printed spelling) and canonicalizes `Alias` → `Account Alias`,
+  `BaseCurrency` → `Base Currency`, `AccountType` → `Account Type`;
   `Breakdown of Accounts` · `Account` rows are the members (`Total` and
   the record's own account excluded). Flex XML has no membership list,
   so `members` is null for Flex units.
