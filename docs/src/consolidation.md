@@ -115,6 +115,10 @@ report supplies the value; the full output catalogue is in
   `Breakdown of Accounts` · `Account` rows are the members (`Total` and
   the record's own account excluded). Flex XML has no membership list,
   so `members` is null for Flex units.
+- **Flex `AccountInformation`** unfolds from one wide row into Activity
+  Statement CSV EAV rows (`Field` / `Value`), one per non-empty
+  attribute, with the section-scoped `Currency` → `Base Currency` alias
+  and IBKR-aligned labels.
 
 ## Fields carried by all three reports
 

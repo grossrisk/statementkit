@@ -119,8 +119,8 @@ const SECTIONS: [(&str, &str); 79] = [
 static FIELDS: [(&str, &str); 637] = [
     ("accountCapabilities", "Account Capabilities"),
     ("accountId", "Account"),
-    ("accountRepName", "Account Representative"),
-    ("accountRepPhone", "Representative Phone"),
+    ("accountRepName", "Registered Rep Name"),
+    ("accountRepPhone", "Registered Rep Phone"),
     ("accountTransfers", "Account Transfers"),
     ("accountTransfersCom", "Account Transfers Com"),
     ("accountTransfersMTD", "Account Transfers MTD"),
@@ -345,10 +345,10 @@ static FIELDS: [(&str, &str); 637] = [
     ("cusip", "CUSIP"),
     ("customerType", "Customer Type"),
     ("date", "Date"),
-    ("dateClosed", "Account Closed"),
-    ("dateFunded", "Account Funded"),
+    ("dateClosed", "Date Closed"),
+    ("dateFunded", "Date Funded"),
     ("dateOfBirth", "Date of Birth"),
-    ("dateOpened", "Account Opened"),
+    ("dateOpened", "Date Opened"),
     ("dateTime", "Date/Time"),
     ("debit", "Debit"),
     ("debitCardActivity", "Debit Card Activity"),
@@ -372,7 +372,10 @@ static FIELDS: [(&str, &str); 637] = [
     ("dividendAccruals", "Dividend Accruals"),
     ("dividendAccrualsLong", "Dividend Accruals Long"),
     ("dividendAccrualsShort", "Dividend Accruals Short"),
-    ("dividendReinvestmentEnabled", "Dividend Reinvestment"),
+    (
+        "dividendReinvestmentEnabled",
+        "Dividend Reinvestment Status",
+    ),
     ("dividendType", "Dividend Type"),
     ("dividends", "Dividends"),
     ("dividendsCom", "Dividends Com"),
@@ -477,11 +480,11 @@ static FIELDS: [(&str, &str); 637] = [
     ("grossAmount", "Gross Amount"),
     ("grossLendFee", "Gross Lending Fee"),
     ("grossRate", "Gross Rate"),
-    ("hasPendingTasks", "Pending Tasks"),
+    ("hasPendingTasks", "Unsigned/Pending Documents Status"),
     ("holdingPeriodDateTime", "Holding Period Date/Time"),
     ("ibCommission", "Comm/Fee"),
     ("ibCommissionCurrency", "Commission Currency"),
-    ("ibEntity", "Legal Entity"),
+    ("ibEntity", "IB Entity"),
     ("ibExecID", "Execution ID"),
     ("ibOrderID", "Order ID"),
     ("ibuklInterest", "IB UKL Interest"),
@@ -571,7 +574,7 @@ static FIELDS: [(&str, &str); 637] = [
     ("markPriorPrice", "Prior Mark Price"),
     ("markQuantity", "Mark Quantity"),
     ("marketFeeRate", "Market Fee Rate"),
-    ("masterName", "Master Account Name"),
+    ("masterName", "Master Name"),
     ("maturity", "Maturity"),
     ("model", "Model"),
     ("mtm", "Mark-to-Market"),
@@ -657,7 +660,7 @@ static FIELDS: [(&str, &str); 637] = [
     ("prevClosePrice", "Previous Close Price"),
     ("prevCloseQuantity", "Previous Close Quantity"),
     ("price", "Price"),
-    ("primaryEmail", "Email"),
+    ("primaryEmail", "Primary Email"),
     ("principalAdjustFactor", "Principal Adjust Factor"),
     ("priorMtmPnl", "Prior Period MTM P/L"),
     ("priorOpenMtm", "Prior Open MTM"),
@@ -826,10 +829,13 @@ static FIELDS: [(&str, &str); 637] = [
     ("streetResidentialAddress", "Residential Street"),
     ("strike", "Strike"),
     ("subCategory", "Asset Sub-Category"),
-    ("syepEnrollmentStatus", "SYEP Enrollment"),
+    ("syepEnrollmentStatus", "SYEP Enrollment Status"),
     ("symbol", "Symbol"),
     ("tax", "Tax"),
-    ("taxLotMatchingMethod", "Tax Lot Method"),
+    (
+        "taxLotMatchingMethod",
+        "LIFO/FIFO Cost Basis Preference Setting",
+    ),
     ("taxReceivables", "Tax Receivables"),
     ("taxReceivablesCom", "Tax Receivables Com"),
     ("taxReceivablesMTD", "Tax Receivables MTD"),
@@ -1203,6 +1209,7 @@ fn open_position_discriminator(attrs: &[(String, String)]) -> Option<&'static st
 /// `dateTime` collapse into the single `Date/Time` field.
 pub fn reshape(section: &str, attrs: &[(String, String)]) -> Vec<Vec<(String, String)>> {
     match section {
+        "Account Information" => unfold_account_information(attrs),
         "Interest Accruals" => unfold_eav(attrs, "Currency", &IA_ITEMS),
         "Change in NAV" => unfold_nav(attrs),
         "Cash Report" => unfold_cash(attrs),
@@ -1236,10 +1243,11 @@ pub fn reshape(section: &str, attrs: &[(String, String)]) -> Vec<Vec<(String, St
 /// `Basis`: on the dev flex pull `proceeds + ibCommission + cost ==
 /// fifoPnlRealized` holds on 208/213 rows (the 5 exceptions are close
 /// rows the target's `identity_bad` note reports).
-const SECTION_ALIASES: [(&str, &str, &str); 3] = [
+const SECTION_ALIASES: [(&str, &str, &str); 4] = [
     ("Forex Balances", "Value", "Value in USD"),
     ("Forex Balances", "Cost Basis", "Cost Basis in USD"),
     ("Trades", "Basis Change", "Basis"),
+    ("Account Information", "Currency", "Base Currency"),
 ];
 
 /// What one `StatementOfFundsLine` becomes (parity plan S6).
@@ -1408,6 +1416,26 @@ fn row_pairs(attrs: &[(String, String)]) -> Vec<(String, String)> {
         out.insert(0, ("Date/Time".to_string(), d));
     }
     out
+}
+
+fn unfold_account_information(attrs: &[(String, String)]) -> Vec<Vec<(String, String)>> {
+    let mut rows = Vec::new();
+    for (k, v) in attrs {
+        if v.trim().is_empty() {
+            continue;
+        }
+        let mut name = field_name(k);
+        for (sec, from, to) in SECTION_ALIASES {
+            if sec == "Account Information" && name == from {
+                name = to.to_string();
+            }
+        }
+        rows.push(vec![
+            ("Field".to_string(), name),
+            ("Value".to_string(), value_form(k, v)),
+        ]);
+    }
+    rows
 }
 
 fn unfold_eav(
@@ -1723,6 +1751,40 @@ mod tests {
         assert_eq!(rows[1][0].1, "Other FX Translations");
         assert_eq!(rows[2][0].1, "Mark-to-Market");
         assert_eq!(rows[3][0].1, "Position Transfers");
+    }
+
+    #[test]
+    fn account_information_unfolds_eav_rows() {
+        let attrs = vec![
+            ("accountId".to_string(), "AAA0000001".to_string()),
+            ("acctAlias".to_string(), "Acme Operating".to_string()),
+            ("currency".to_string(), "USD".to_string()),
+            ("dateOpened".to_string(), "20240103".to_string()),
+            ("masterName".to_string(), String::new()),
+        ];
+        let rows = reshape("Account Information", &attrs);
+        assert_eq!(
+            rows,
+            vec![
+                vec![
+                    ("Field".to_string(), "Account".to_string()),
+                    ("Value".to_string(), "AAA0000001".to_string()),
+                ],
+                vec![
+                    ("Field".to_string(), "Account Alias".to_string()),
+                    ("Value".to_string(), "Acme Operating".to_string()),
+                ],
+                vec![
+                    ("Field".to_string(), "Base Currency".to_string()),
+                    ("Value".to_string(), "USD".to_string()),
+                ],
+                vec![
+                    ("Field".to_string(), "Date Opened".to_string()),
+                    ("Value".to_string(), "2024-01-03".to_string()),
+                ],
+            ]
+        );
+        assert!(reshape("Account Information", &[]).is_empty());
     }
 
     #[test]

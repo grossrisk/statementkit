@@ -72,6 +72,7 @@ Flex XML exports project elements into CSV twin sections, so no target is Flex-a
 - `Trades` rows carry code provenance: non-empty `Open/Close Indicator` passes through verbatim (including combined tokens), else `Transaction Type` verbatim; token-split predicates apply only to CSV `Code` and indicator tokens; Flex `cost` projects as `Basis` with sign unchanged, so the close identity fires on Flex rows too.
 - `StmtFunds` typed cash lines route by `activityCode`: `DIV` → `Dividends`, `DINT`/`CINT` → `Interest` (paid vs received by amount sign), `DEP`/`WITH` → `Deposits & Withdrawals`; `BUY`/`SELL` Trade-MTM lines (duplicate of `Trades`) and `ADJ`/`OFEE`/`PIL` lines (no Activity Statement CSV twin) are not ingested; unknown future codes pass through as wide `Statement of Funds` rows.
 - Each unit fires `Currency`, `Period`, and (plain single id only) `Account ID` statement meta.
+- `AccountInformation` expands to the Activity Statement CSV EAV twin: one `Account Information` row per non-empty attribute with `Field` / `Value` columns (dates ISO; `currency` aliased to `Base Currency`); empty attribute values are skipped and an empty template element emits no rows. Attribute labels follow IBKR's wording (`Date Opened`, `Date Funded`, `Date Closed`, `IB Entity`, `Master Name`, `Dividend Reinvestment Status`, `Unsigned/Pending Documents Status`, `SYEP Enrollment Status`, `LIFO/FIFO Cost Basis Preference Setting`, `Primary Email`, `Registered Rep Name`, `Registered Rep Phone`).
 
 ## Field conventions
 

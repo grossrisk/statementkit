@@ -148,6 +148,19 @@ fn full_fixture_is_chunk_invariant() {
 }
 
 #[test]
+fn account_information_projects_eav_rows() {
+    let data = fixture();
+    let files = files_of(&data, 4096);
+    let sec = files[0]
+        .sections
+        .iter()
+        .find(|s| s.title == "Account Information")
+        .expect("Account Information section");
+    assert_eq!(sec.fields, ["Field", "Value"]);
+    assert_eq!(sec.rows, 37);
+}
+
+#[test]
 fn trades_leg_parses_every_fill_stamp() {
     // S1: the fixture carries the observed WebService `YYYYMMDD;HHMMSS`
     // form; no Trade row may fall to the unparsable-stamp note.
