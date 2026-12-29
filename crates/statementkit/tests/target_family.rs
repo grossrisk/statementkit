@@ -131,12 +131,12 @@ fn pa_family_members_and_scope() {
     );
     assert!(
         report.contains(
-            "\"account\":\"Acme Capital Partners LLC\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"U10000001\",\"U10000002\"],\"alias\":null,\"name\":\"Acme Capital Partners LLC\",\"customer_type\":null,\"base_currency\":\"USD\",\"legs\":2"
+            "\"account\":\"Acme Capital Partners LLC\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"U10000001\",\"U10000002\"],\"alias\":null,\"name\":\"Acme Capital Partners LLC\",\"customer_type\":null,\"base_currency\":\"USD\",\"date_opened\":null,\"date_funded\":null,\"last_traded_date\":null,\"ib_entity\":null,\"trading_permissions\":null,\"tax_lot_matching_method\":null,\"dividend_reinvestment\":null,\"syep_enrollment\":null,\"pending_tasks\":null,\"legs\":2"
         ),
         "{report}"
     );
     assert!(
-        report.contains("\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000002\",\"AAA0000003\"],\"alias\":null,\"name\":\"Acme Capital LLC\",\"customer_type\":null,\"base_currency\":\"USD\",\"legs\":3,\"files\":2"),
+        report.contains("\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000002\",\"AAA0000003\"],\"alias\":null,\"name\":\"Acme Capital LLC\",\"customer_type\":null,\"base_currency\":\"USD\",\"date_opened\":null,\"date_funded\":null,\"last_traded_date\":null,\"ib_entity\":null,\"trading_permissions\":null,\"tax_lot_matching_method\":null,\"dividend_reinvestment\":null,\"syep_enrollment\":null,\"pending_tasks\":null,\"legs\":3,\"files\":2"),
         "{report}"
     );
     assert!(report.contains("\"combine_reason\":null"), "{report}");
@@ -183,30 +183,57 @@ fn pa_fixtures_match_vector() {
 }
 
 #[test]
-fn account_profile_shared_fields() {
+fn account_profile_fields() {
     let report = report_fixtures(&PROFILE_SET, 11);
     assert!(
         report.contains(
-            "\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":\"Portfolio Margin\",\"master_name\":\"SYNTH GROUP LLC\",\"members\":[\"U10000001\"],\"alias\":\"Acme Operating\",\"name\":\"Acme Holder\",\"customer_type\":\"Individual\",\"base_currency\":\"USD\""
+            "\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":\"Portfolio Margin\",\"master_name\":\"SYNTH GROUP LLC\",\"members\":[\"U10000001\"],\"alias\":\"Acme Operating\",\"name\":\"Acme Holder\",\"customer_type\":\"Individual\",\"base_currency\":\"USD\",\"date_opened\":null,\"date_funded\":null,\"last_traded_date\":null,\"ib_entity\":null,\"trading_permissions\":null,\"tax_lot_matching_method\":null,\"dividend_reinvestment\":null,\"syep_enrollment\":null,\"pending_tasks\":null,\"legs\":2"
         ),
         "{report}"
     );
     assert!(
         report.contains(
-            "\"account\":\"AAA0000002\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000005\"],\"alias\":\"Acme Partners\",\"name\":\"Acme Holder\",\"customer_type\":null,\"base_currency\":\"USD\""
+            "\"account\":\"AAA0000002\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000005\"],\"alias\":\"Acme Partners\",\"name\":\"Acme Holder\",\"customer_type\":null,\"base_currency\":\"USD\",\"date_opened\":null,\"date_funded\":null,\"last_traded_date\":null,\"ib_entity\":null,\"trading_permissions\":null,\"tax_lot_matching_method\":null,\"dividend_reinvestment\":null,\"syep_enrollment\":null,\"pending_tasks\":null,\"legs\":2"
         ),
         "{report}"
     );
     assert!(
         report.contains(
-            "\"account\":\"AAA0000003\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":\"Portfolio Margin\",\"master_name\":\"SYNTH GROUP LLC\",\"members\":null,\"alias\":\"Acme Flex Alias\",\"name\":\"Acme Flex Holder\",\"customer_type\":\"Individual\",\"base_currency\":\"USD\""
+            "\"account\":\"AAA0000003\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":\"Portfolio Margin\",\"master_name\":\"SYNTH GROUP LLC\",\"members\":null,\"alias\":\"Acme Flex Alias\",\"name\":\"Acme Flex Holder\",\"customer_type\":\"Individual\",\"base_currency\":\"USD\",\"date_opened\":\"2024-01-15\",\"date_funded\":\"2024-01-20\",\"last_traded_date\":\"2026-03-30\",\"ib_entity\":\"AAA-AA\",\"trading_permissions\":[\"Stocks\",\"Options\",\"Bonds\"],\"tax_lot_matching_method\":\"FIFO\",\"dividend_reinvestment\":false,\"syep_enrollment\":true,\"pending_tasks\":true,\"legs\":1"
         ),
         "{report}"
     );
     assert!(
         report.contains(
-            "\"account\":\"AAA0000004\",\"marker\":null,\"account_type\":null,\"capabilities\":null,\"master_name\":null,\"members\":null,\"alias\":\"Acme Row\",\"name\":null,\"customer_type\":null,\"base_currency\":null"
+            "\"account\":\"AAA0000004\",\"marker\":null,\"account_type\":null,\"capabilities\":null,\"master_name\":null,\"members\":null,\"alias\":\"Acme Row\",\"name\":null,\"customer_type\":null,\"base_currency\":null,\"date_opened\":null,\"date_funded\":null,\"last_traded_date\":null,\"ib_entity\":null,\"trading_permissions\":null,\"tax_lot_matching_method\":null,\"dividend_reinvestment\":null,\"syep_enrollment\":null,\"pending_tasks\":null,\"legs\":1"
         ),
+        "{report}"
+    );
+}
+
+#[test]
+fn unrecognized_flag_token_dropped_and_noted() {
+    let csv = "Statement,Header,Account ID,Currency,Period,When Generated\n\
+               Statement,Data,Account ID,AAA0000001\n\
+               Statement,Data,Currency,USD\n\
+               Statement,Data,Period,\"January 1, 2026 - March 31, 2026\"\n\
+               Account Information,Header,Field,Value\n\
+               Account Information,Data,Account,AAA0000001\n\
+               Account Information,Data,Dividend Reinvestment Status,Y\n\
+               Account Information,Data,SYEP Enrollment Status,1.00\n\
+               Account Information,Data,Unsigned/Pending Documents Status,Maybe\n";
+    let mut s = Session::open(&["family"]).expect("target exists");
+    s.feed(csv.as_bytes());
+    s.end_file();
+    let report = s.report_text();
+    assert!(
+        report.contains("\"dividend_reinvestment\":true"),
+        "{report}"
+    );
+    assert!(report.contains("\"syep_enrollment\":true"), "{report}");
+    assert!(report.contains("\"pending_tasks\":null"), "{report}");
+    assert!(
+        report.contains("account profile flag tokens not recognized and dropped: 1"),
         "{report}"
     );
 }

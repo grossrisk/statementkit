@@ -6,10 +6,15 @@ use statementkit::flexmap;
 use statementkit::xml::{Event, Parser};
 use statementkit::{FileSummary, Session};
 
-fn fixture() -> Vec<u8> {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/flex_full.xml");
+fn read_fixture(name: &str) -> Vec<u8> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures")
+        .join(name);
     std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+fn fixture() -> Vec<u8> {
+    read_fixture("flex_full.xml")
 }
 
 type Opens = Vec<(String, Vec<String>)>;
@@ -158,6 +163,26 @@ fn account_information_projects_eav_rows() {
         .expect("Account Information section");
     assert_eq!(sec.fields, ["Field", "Value"]);
     assert_eq!(sec.rows, 37);
+}
+
+#[test]
+fn account_profile_flex_projects_all_rows() {
+    let data = read_fixture("account_profile_flex.xml");
+    let files = files_of(&data, 7);
+    let sec = files[0]
+        .sections
+        .iter()
+        .find(|s| s.title == "Account Information")
+        .expect("Account Information section");
+    assert_eq!(sec.fields, ["Field", "Value"]);
+    assert_eq!(sec.rows, 17);
+    let (opens, _, bad) = scan(&data);
+    assert_eq!(bad, 0);
+    for (_, attrs) in opens {
+        for attr in attrs {
+            assert!(flexmap::known_field(&attr), "unknown attribute {attr}");
+        }
+    }
 }
 
 #[test]

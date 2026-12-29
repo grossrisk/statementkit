@@ -45,6 +45,15 @@ struct Family {
     name: Option<String>,
     customer_type: Option<String>,
     base_currency: Option<String>,
+    date_opened: Option<String>,
+    date_funded: Option<String>,
+    last_traded_date: Option<String>,
+    ib_entity: Option<String>,
+    trading_permissions: Option<Vec<String>>,
+    tax_lot_matching_method: Option<String>,
+    dividend_reinvestment: Option<bool>,
+    syep_enrollment: Option<bool>,
+    pending_tasks: Option<bool>,
     account_marker: Option<String>,
     tagged: BTreeMap<String, BTreeMap<String, usize>>,
     nav_files: usize,
@@ -65,6 +74,7 @@ pub struct FamilyScan {
     pa_breakdown: Option<Vec<String>>,
     row_alias: Option<String>,
     file_pa: bool,
+    flag_drops: usize,
     families: BTreeMap<String, Family>,
     file_has_nav: bool,
     file_has_combined: bool,
@@ -87,6 +97,7 @@ impl FamilyScan {
             pa_breakdown: None,
             row_alias: None,
             file_pa: false,
+            flag_drops: 0,
             families: BTreeMap::new(),
             file_has_nav: false,
             file_has_combined: false,
@@ -128,6 +139,40 @@ fn included_list(raw: &str) -> Vec<String> {
 
 fn trimmed(v: Option<String>) -> Option<String> {
     v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+fn flag_value(raw: &str) -> (Option<bool>, bool) {
+    let t = raw.trim();
+    if t.is_empty() {
+        return (None, false);
+    }
+    for token in ["yes", "y", "true", "1", "1.00", "enabled"] {
+        if t.eq_ignore_ascii_case(token) {
+            return (Some(true), false);
+        }
+    }
+    for token in ["no", "n", "false", "0", "0.00", "disabled"] {
+        if t.eq_ignore_ascii_case(token) {
+            return (Some(false), false);
+        }
+    }
+    (None, true)
+}
+
+fn parse_flag(field: Option<&String>) -> (Option<bool>, bool) {
+    match field {
+        Some(v) => flag_value(v),
+        None => (None, false),
+    }
+}
+
+fn permissions_list(raw: String) -> Option<Vec<String>> {
+    let list: Vec<String> = raw
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if list.is_empty() { None } else { Some(list) }
 }
 
 fn merge_included(fam: &mut Family, list: Vec<String>) {
@@ -323,6 +368,21 @@ impl Target for FamilyScan {
                 .cloned()
                 .or_else(|| self.pa_base_currency.clone()),
         );
+        let date_opened = trimmed(self.info.get("Date Opened").cloned());
+        let date_funded = trimmed(self.info.get("Date Funded").cloned());
+        let last_traded_date = trimmed(self.info.get("Last Traded Date").cloned());
+        let ib_entity = trimmed(self.info.get("IB Entity").cloned());
+        let trading_permissions =
+            trimmed(self.info.get("Trading Permissions").cloned()).and_then(permissions_list);
+        let tax_lot = trimmed(
+            self.info
+                .get("LIFO/FIFO Cost Basis Preference Setting")
+                .cloned(),
+        );
+        let (dividend_reinvestment, d1) = parse_flag(self.info.get("Dividend Reinvestment Status"));
+        let (syep_enrollment, d2) = parse_flag(self.info.get("SYEP Enrollment Status"));
+        let (pending_tasks, d3) = parse_flag(self.info.get("Unsigned/Pending Documents Status"));
+        self.flag_drops += usize::from(d1) + usize::from(d2) + usize::from(d3);
         let has_nav = self.file_has_nav;
         let has_combined = self.file_has_combined;
         let file_pa = self.file_pa;
@@ -364,6 +424,33 @@ impl Target for FamilyScan {
         }
         if let Some(v) = base_currency {
             fam.base_currency = Some(v);
+        }
+        if let Some(v) = date_opened {
+            fam.date_opened = Some(v);
+        }
+        if let Some(v) = date_funded {
+            fam.date_funded = Some(v);
+        }
+        if let Some(v) = last_traded_date {
+            fam.last_traded_date = Some(v);
+        }
+        if let Some(v) = ib_entity {
+            fam.ib_entity = Some(v);
+        }
+        if let Some(v) = trading_permissions {
+            fam.trading_permissions = Some(v);
+        }
+        if let Some(v) = tax_lot {
+            fam.tax_lot_matching_method = Some(v);
+        }
+        if let Some(v) = dividend_reinvestment {
+            fam.dividend_reinvestment = Some(v);
+        }
+        if let Some(v) = syep_enrollment {
+            fam.syep_enrollment = Some(v);
+        }
+        if let Some(v) = pending_tasks {
+            fam.pending_tasks = Some(v);
         }
         if !file_pa {
             fam.combine_reason = Some(reason.to_string());
@@ -456,6 +543,47 @@ impl Target for FamilyScan {
                     "base_currency".to_string(),
                     fam.base_currency.clone().map_or(Value::Null, Value::Str),
                 ),
+                (
+                    "date_opened".to_string(),
+                    fam.date_opened.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "date_funded".to_string(),
+                    fam.date_funded.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "last_traded_date".to_string(),
+                    fam.last_traded_date.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "ib_entity".to_string(),
+                    fam.ib_entity.clone().map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "trading_permissions".to_string(),
+                    fam.trading_permissions
+                        .as_ref()
+                        .map(|p| Value::Arr(p.iter().cloned().map(Value::Str).collect()))
+                        .unwrap_or(Value::Null),
+                ),
+                (
+                    "tax_lot_matching_method".to_string(),
+                    fam.tax_lot_matching_method
+                        .clone()
+                        .map_or(Value::Null, Value::Str),
+                ),
+                (
+                    "dividend_reinvestment".to_string(),
+                    fam.dividend_reinvestment.map_or(Value::Null, Value::Bool),
+                ),
+                (
+                    "syep_enrollment".to_string(),
+                    fam.syep_enrollment.map_or(Value::Null, Value::Bool),
+                ),
+                (
+                    "pending_tasks".to_string(),
+                    fam.pending_tasks.map_or(Value::Null, Value::Bool),
+                ),
                 ("legs".to_string(), Value::Num(fam.legs.max(1).to_string())),
                 ("files".to_string(), Value::Num(fam.files.to_string())),
                 (
@@ -495,6 +623,12 @@ impl Target for FamilyScan {
             "the word family appears in no file; combine_reason is the Disclaimer's own framing, classified not quoted"
                 .to_string(),
         ));
+        if self.flag_drops > 0 {
+            notes.push(Value::Str(format!(
+                "account profile flag tokens not recognized and dropped: {}",
+                self.flag_drops
+            )));
+        }
         Value::Obj(vec![
             ("families".to_string(), Value::Arr(list)),
             (

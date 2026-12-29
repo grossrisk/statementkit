@@ -119,7 +119,12 @@ report supplies the value; the full output catalogue is in
 - **Flex `AccountInformation`** unfolds from one wide row into Activity
   Statement CSV EAV rows (`Field` / `Value`), one per non-empty
   attribute, with the section-scoped `Currency` → `Base Currency` alias
-  and IBKR-aligned labels.
+  and IBKR-aligned labels. The Flex-only `family.families[]` profile keys
+  read these rows (`date_opened`, `date_funded`, `last_traded_date`,
+  `ib_entity`, `trading_permissions`, `tax_lot_matching_method`,
+  `dividend_reinvestment`, `syep_enrollment`, `pending_tasks`); printed
+  flag tokens normalize to JSON booleans and unrecognized tokens are
+  dropped and counted in a note.
 
 ## Fields carried by all three reports
 
