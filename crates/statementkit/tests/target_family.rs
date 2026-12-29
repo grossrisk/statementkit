@@ -3,7 +3,10 @@
 use statementkit::Session;
 
 fn report_fixture_set(chunk: usize) -> String {
-    let names = ["family_m1.csv", "family_m2.csv", "family_m3.csv"];
+    report_fixtures(&["family_m1.csv", "family_m2.csv", "family_m3.csv"], chunk)
+}
+
+fn report_fixtures(names: &[&str], chunk: usize) -> String {
     let mut s = Session::open(&["family"]).expect("target exists");
     for name in names {
         let path = format!("{}/../../tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -15,6 +18,8 @@ fn report_fixture_set(chunk: usize) -> String {
     }
     s.report_text()
 }
+
+const PA_SET: [&str; 3] = ["pa_meta_m1.csv", "pa_shape_m1b.csv", "pa_roll_m1.csv"];
 
 #[test]
 fn stated_membership_and_types() {
@@ -109,4 +114,64 @@ fn chunk_invariance() {
     for size in [1usize, 31, 4096] {
         assert_eq!(report_fixture_set(size), whole, "chunk {size}");
     }
+}
+
+#[test]
+fn pa_family_members_and_scope() {
+    let report = report_fixtures(&PA_SET, 7);
+    assert!(
+        report.contains("\"account\":\"Acme Capital Partners LLC\""),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "\"account\":\"Acme Capital Partners LLC\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"U10000001\",\"U10000002\"],\"legs\":2"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains("\"account\":\"AAA0000001\",\"marker\":null,\"account_type\":\"Individual\",\"capabilities\":null,\"master_name\":null,\"members\":[\"AAA0000002\",\"AAA0000003\"],\"legs\":3,\"files\":2"),
+        "{report}"
+    );
+    assert!(report.contains("\"combine_reason\":null"), "{report}");
+}
+
+#[test]
+fn pa_without_breakdown_has_null_members() {
+    let report = report_fixtures(&["pa_shape_m1a.csv"], 5);
+    assert!(report.contains("\"account\":\"U10000001\""), "{report}");
+    assert!(report.contains("\"members\":null"), "{report}");
+    assert!(report.contains("\"legs\":1"), "{report}");
+}
+
+#[test]
+fn pa_entity_scope_preserves_spaces() {
+    let report = report_fixtures(&["pa_entity_m1.csv"], 3);
+    assert!(
+        report.contains("\"account\":\"Acme Capital Partners LLC\""),
+        "{report}"
+    );
+    assert!(report.contains("\"members\":null"), "{report}");
+}
+
+#[test]
+fn pa_chunk_invariance() {
+    let whole = report_fixtures(&PA_SET, usize::MAX);
+    for size in [1usize, 31, 4096] {
+        assert_eq!(report_fixtures(&PA_SET, size), whole, "chunk {size}");
+    }
+}
+
+#[test]
+fn pa_fixtures_match_vector() {
+    let report = report_fixtures(&PA_SET, 7);
+    let want = std::fs::read_to_string(format!(
+        "{}/../../tests/vectors/family_pa.json",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .expect("vector missing");
+    let prefix = "{\"files\":3,\"targets\":{\"family\":";
+    let rest = report.strip_prefix(prefix).expect("report shape");
+    let end = rest.rfind(",\"meta\":").expect("meta block") - 1;
+    assert_eq!(&rest[..end], want.trim_end());
 }

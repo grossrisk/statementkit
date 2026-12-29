@@ -60,7 +60,7 @@ Columns mark the report family each target reads. A cadence is the file granular
 | [wash-sales](extractors/trading-structure.md#wash-sales) | monthly | monthly | — |
 | [roll-yield](extractors/trading-structure.md#roll-yield) | monthly | monthly | — |
 | [basis-recon](extractors/trading-structure.md#basis-recon) | monthly | monthly | — |
-| [family](extractors/family-and-corpus-metadata.md#family) | monthly or any frequency | monthly or any frequency | — |
+| [family](extractors/family-and-corpus-metadata.md#family) | monthly or any frequency | monthly or any frequency | ✓ |
 | [ticker-map](extractors/family-and-corpus-metadata.md#ticker-map) | monthly | monthly | — |
 | [quality](extractors/family-and-corpus-metadata.md#quality) | monthly | monthly | — |
 | [perf-summary](extractors/portfolio-analyst.md#perf-summary) | — | — | ✓ |

@@ -108,6 +108,13 @@ report supplies the value; the full output catalogue is in
   `Dividends`, `Interest`) reuse the nav-series vocabulary, while `Other`
   and the stated `Change in NAV` total remain PA-only keys — no
   nav-series component list change and no key removal.
+- **PA family membership** fills the same `family.families[].members`
+  field as Activity Statement `Account Information` · `Accounts Included`:
+  the `Introduction` row names the family subject (`Account`, whole
+  printed spelling) and canonicalizes `AccountType` → `Account Type`;
+  `Breakdown of Accounts` · `Account` rows are the members (`Total` and
+  the record's own account excluded). Flex XML has no membership list,
+  so `members` is null for Flex units.
 
 ## Fields carried by all three reports
 
@@ -160,3 +167,4 @@ report that prints no source.
 | `symbol-pnl.records[].description` | `Performance by Symbol` · `Description` | — (Realized & Unrealized Performance Summary prints no Description) | `FIFOPerformanceSummary*` · `@description` |
 | `interest.nav_interest_component`, `interest.residual` | — | `Change in NAV` · `Field` = `Interest`, `Change in Interest Accruals` → `Value` | `ChangeInNAV` · `@interest`, `@changeInInterestAccruals` |
 | `income.account_years[].commissions` | — | `Trades` · `Comm/Fee` (Forex `Comm in USD`) | `Trade` · `@ibCommission` (→ `Comm/Fee`) |
+| `family.families[].members` | `Breakdown of Accounts` · `Account` (`Total` and the record's own `account` excluded) | `Account Information` · `Accounts Included` (own account excluded) | — (Flex XML prints no membership list) |

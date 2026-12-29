@@ -98,6 +98,7 @@ routes to:
 | borrow fees | `Borrow Fee Details` | none | `HardToBorrowDetail(s)` | `Borrow Fee Details` |
 | realized/unrealized P/L | `Realized & Unrealized Performance Summary` | none | `FIFOPerformanceSummary*` (`totalRealizedPnl`→`Realized Total`) | same title |
 | account scope | `Statement` `Account` row | `Introduction` entity row | `FlexStatement/@accountId` + `AccountInformation` | unit meta |
+| family membership | `Account Information` · `Accounts Included` (own account excluded) | `Breakdown of Accounts` · `Account` (`Total` and the record's own account excluded) | — (no member list) | `family.families[].members` |
 | period | `Period From` / `Period To` rows | `MetaInfo` `Analysis Period` / `As Of` | `@fromDate` / `@toDate` (ISO-adapted) | unit meta |
 | base currency | `Statement` `Currency` row | `Introduction BaseCurrency` | `AccountInformation/@currency` | unit meta |
 
@@ -196,6 +197,7 @@ same output key.
 | `weights.snapshots[].nav` / `classes` | the `Net Asset Value` class stack: an undated stack (Activity Statement CSV, or a Flex pull with one report date) yields one snapshot at the period end; a Flex daily pull's dated stacks yield one snapshot per `Report Date` in the same array, with the position stack and closure riding the latest |
 | `leverage.snapshots[].cash_total` | the CSV twin's `Total Cash` label row or the Flex projection's `Ending Cash` row label |
 | `meta.files[].from` / `to` | `Period From`/`To` rows, `Analysis Period`/`As Of`, or `@fromDate`/`@toDate` |
+| `family.families[].members` | Activity Statement `Account Information` · `Accounts Included` or Portfolio Analyst `Breakdown of Accounts` · `Account` (`Total` and the record's own account excluded); Flex XML prints no membership list |
 
 ## What does not merge
 

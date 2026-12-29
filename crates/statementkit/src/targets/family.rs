@@ -53,6 +53,10 @@ struct Family {
 pub struct FamilyScan {
     account_meta: Option<String>,
     info: BTreeMap<String, String>,
+    pa_scope: Option<String>,
+    pa_type: Option<String>,
+    pa_breakdown: Option<Vec<String>>,
+    file_pa: bool,
     families: BTreeMap<String, Family>,
     file_has_nav: bool,
     file_has_combined: bool,
@@ -67,6 +71,10 @@ impl FamilyScan {
         FamilyScan {
             account_meta: None,
             info: BTreeMap::new(),
+            pa_scope: None,
+            pa_type: None,
+            pa_breakdown: None,
+            file_pa: false,
             families: BTreeMap::new(),
             file_has_nav: false,
             file_has_combined: false,
@@ -106,6 +114,18 @@ fn included_list(raw: &str) -> Vec<String> {
         .collect()
 }
 
+fn merge_included(fam: &mut Family, list: Vec<String>) {
+    fam.legs = fam.legs.max(list.len().max(1));
+    match &fam.included {
+        Some(cur) => {
+            if cur.len() < list.len() {
+                fam.included = Some(list);
+            }
+        }
+        None => fam.included = Some(list),
+    }
+}
+
 impl Target for FamilyScan {
     fn name(&self) -> &'static str {
         "family"
@@ -114,6 +134,10 @@ impl Target for FamilyScan {
     fn on_file_begin(&mut self) {
         self.account_meta = None;
         self.info.clear();
+        self.pa_scope = None;
+        self.pa_type = None;
+        self.pa_breakdown = None;
+        self.file_pa = false;
         self.file_has_nav = false;
         self.file_has_combined = false;
         self.file_combined_stated = false;
@@ -127,6 +151,9 @@ impl Target for FamilyScan {
     }
 
     fn on_section(&mut self, title: &str, fields: &[String]) {
+        if title == "Introduction" || title == "Breakdown of Accounts" {
+            self.file_pa = true;
+        }
         *self.sections_seen.entry(title.to_string()).or_default() += 1;
         if margin_like_word(title) || fields.iter().any(|f| margin_like_word(f)) {
             *self.margin_like.entry(title.to_string()).or_default() += 1;
@@ -138,6 +165,41 @@ impl Target for FamilyScan {
             "Account Information" => {
                 if let (Some(field), Some(value)) = (row.cell("Field"), row.cell("Value")) {
                     self.info.insert(field.to_string(), value.to_string());
+                }
+            }
+            "Introduction" => {
+                if row.label == "Introduction" {
+                    if let Some(a) = row.cell("Account") {
+                        let t = a.trim();
+                        if !t.is_empty() {
+                            self.pa_scope = Some(t.to_string());
+                        }
+                    }
+                    if let Some(t) = row.cell("Account Type") {
+                        if !t.trim().is_empty() {
+                            self.pa_type = Some(t.to_string());
+                        }
+                    }
+                }
+            }
+            "Breakdown of Accounts" => {
+                let mut member = None;
+                if let Some(a) = row.cell("Account") {
+                    let t = a.trim();
+                    if !t.is_empty()
+                        && !t.eq_ignore_ascii_case("total")
+                        && !t.eq_ignore_ascii_case("totals")
+                    {
+                        member = Some(bare_id(t));
+                    }
+                }
+                if let Some(id) = member {
+                    if !id.is_empty() {
+                        let list = self.pa_breakdown.get_or_insert_with(Vec::new);
+                        if !list.contains(&id) {
+                            list.push(id);
+                        }
+                    }
                 }
             }
             "Net Asset Value" => self.file_has_nav = true,
@@ -153,10 +215,11 @@ impl Target for FamilyScan {
             }
             _ => {}
         }
-        if row
-            .fields
-            .iter()
-            .any(|f| f == "Time Weighted Rate of Return")
+        if !self.file_pa
+            && row
+                .fields
+                .iter()
+                .any(|f| f == "Time Weighted Rate of Return")
             && row
                 .cell("Time Weighted Rate of Return")
                 .map(|v| !v.trim().is_empty())
@@ -168,7 +231,7 @@ impl Target for FamilyScan {
                 .unwrap_or_else(|| "unknown".to_string());
             self.family_for(&f).twr_rate_rows += 1;
         }
-        if TAGGED.contains(&row.title) {
+        if !self.file_pa && TAGGED.contains(&row.title) {
             if let Some(acct) = row.cell("Account") {
                 let f = self
                     .account_meta
@@ -186,17 +249,26 @@ impl Target for FamilyScan {
 
     fn on_file_end(&mut self) {
         let stated = self.info.get("Account").cloned();
-        let id = stated
-            .as_deref()
-            .map(bare_id)
-            .or_else(|| self.account_meta.clone())
-            .unwrap_or_else(|| "unknown".to_string());
-        let acc_type = self.info.get("Account Type").cloned();
+        let id = match stated.as_deref() {
+            Some(v) => bare_id(v),
+            None => self
+                .pa_scope
+                .clone()
+                .or_else(|| self.account_meta.clone())
+                .unwrap_or_else(|| "unknown".to_string()),
+        };
+        let acc_type = self
+            .info
+            .get("Account Type")
+            .cloned()
+            .or_else(|| self.pa_type.clone());
         let caps = self.info.get("Account Capabilities").cloned();
         let master = self.info.get("Master Name").cloned();
         let included = self.info.get("Accounts Included").cloned();
+        let pa_breakdown = self.pa_breakdown.clone();
         let has_nav = self.file_has_nav;
         let has_combined = self.file_has_combined;
+        let file_pa = self.file_pa;
         let reason = if self.file_digital_asset {
             "securities_digital_asset_accounts"
         } else if self.file_combined_stated {
@@ -219,18 +291,14 @@ impl Target for FamilyScan {
             fam.account_marker = marker_of(v);
         }
         if let Some(v) = included {
-            let list = included_list(&v);
-            fam.legs = fam.legs.max(list.len().max(1));
-            match &fam.included {
-                Some(cur) => {
-                    if cur.len() < list.len() {
-                        fam.included = Some(list);
-                    }
-                }
-                None => fam.included = Some(list),
-            }
+            merge_included(fam, included_list(&v));
         }
-        fam.combine_reason = Some(reason.to_string());
+        if let Some(list) = pa_breakdown {
+            merge_included(fam, list);
+        }
+        if !file_pa {
+            fam.combine_reason = Some(reason.to_string());
+        }
         if has_nav {
             fam.nav_files += 1;
         }
@@ -330,7 +398,8 @@ impl Target for FamilyScan {
         let mut notes = Vec::new();
         if self.families.values().all(|f| f.included.is_none()) {
             notes.push(Value::Str(
-                "no Accounts Included line in any fed file".to_string(),
+                "no membership list in any fed file (Account Information Accounts Included / Breakdown of Accounts)"
+                    .to_string(),
             ));
         }
         notes.push(Value::Str(
