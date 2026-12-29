@@ -285,6 +285,7 @@ fn canonical_fields(title: &str, fields: &mut [String]) {
                 *f = "Field".to_string()
             }
             "Rate" if title == "Base Currency Exchange Rate" => *f = "Exchange Rate".to_string(),
+            "AccountType" if title == "Introduction" => *f = "Account Type".to_string(),
             _ => {}
         }
     }
@@ -791,6 +792,16 @@ mod tests {
         let mut fields: Vec<String> = ["Currency", "Rate"].iter().map(|s| s.to_string()).collect();
         super::canonical_fields("Base Currency Exchange Rate", &mut fields);
         assert_eq!(fields, ["Currency", "Exchange Rate"]);
+
+        let mut fields: Vec<String> = ["Name", "Account", "Alias", "BaseCurrency", "AccountType"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        super::canonical_fields("Introduction", &mut fields);
+        assert_eq!(
+            fields,
+            ["Name", "Account", "Alias", "BaseCurrency", "Account Type"]
+        );
     }
 
     #[test]

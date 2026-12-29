@@ -45,7 +45,7 @@ Dividends,MetaInfo,As Of,"December 15, 2026"
 
 - `Analysis Period` fills unit `from`/`to`; `As Of` fills `meta.files[*].to` when no period end is otherwise known.
 - Targets receive every pair through the `on_section_meta` hook; the count appears in `FileSummary.meta_rows`.
-- The `Introduction` section's first data row names the report entity (the family's statement account), its `BaseCurrency` (surfaced as `meta.files[*].currency`) and the analysis window.
+- The `Introduction` section's first data row names the report entity (the family's statement account), its `BaseCurrency` (surfaced as `meta.files[*].currency`) and the analysis window; header spellings are canonicalized (`AccountType` → `Account Type`).
 
 ### Projected Portfolio Analyst sections
 
