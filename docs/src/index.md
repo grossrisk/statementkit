@@ -25,7 +25,7 @@ the paths and their source fields.
 - Published: crates.io (Rust), PyPI (Python), npm (Node, raw WASM),
   Maven Central (Java, natives embedded in the jar), and a
   remotely-fetchable Go module (cgo; `go get
-  github.com/grossrisk/statementkit/bindings/go`).
+  github.com/veratist/statementkit/bindings/go`).
 - No network I/O, no credentials, no telemetry; checkable in a network
   namespace.
 - Every fixture and example is synthetic. The library has never seen a

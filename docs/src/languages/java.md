@@ -4,9 +4,9 @@ Maven Central:
 
 ```xml
 <dependency>
-  <groupId>io.github.grossrisk</groupId>
+  <groupId>io.github.veratist</groupId>
   <artifactId>statementkit</artifactId>
-  <version>0.7.11</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

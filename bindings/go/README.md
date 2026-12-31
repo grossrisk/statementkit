@@ -5,7 +5,7 @@ relative flags, so a plain `go test ./...` works right after
 `cargo build --release -p statementkit-c`:
 
 ```go
-statementkit.Version() // "0.7.11"
+statementkit.Version() // "0.8.0"
 ```
 
 Streaming session over named targets:
@@ -26,7 +26,7 @@ Sentinels: `ErrEmpty`, `ErrInvalid`, `ErrPanic`, `ErrNullInput`
 
 Test: `go test ./...` (shared vectors from `tests/vectors/`).
 
-Distribution: `go get github.com/grossrisk/statementkit/bindings/go`
+Distribution: `go get github.com/veratist/statementkit/bindings/go`
 fetches the module (header included). The static library is not in the
 module zip: build it with `cargo build --release -p statementkit-c` and
 export `CGO_LDFLAGS=-L<dir containing libstatementkit_c.a>` when

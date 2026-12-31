@@ -67,13 +67,13 @@ library does not: build it, then point the linker at it:
 ```sh
 cargo build --release -p statementkit-c   # -> libstatementkit_c.a
 CGO_ENABLED=1 CGO_LDFLAGS=-L/path/to/statementkit/target/release \
-  go get github.com/grossrisk/statementkit/bindings/go
+  go get github.com/veratist/statementkit/bindings/go
 ```
 
 ### Node / TypeScript
 
 ```sh
-npm install statementkit
+npm install @veratist/statementkit
 ```
 
 Raw WASM: zero npm dependencies, zero native toolchain. TypeScript
@@ -105,8 +105,8 @@ for linux-x86_64, linux-aarch64 and windows-x86_64:
 
 ```xml
 <dependency>
-  <groupId>io.github.grossrisk</groupId>
+  <groupId>io.github.veratist</groupId>
   <artifactId>statementkit</artifactId>
-  <version>0.7.11</version>
+  <version>0.8.0</version>
 </dependency>
 ```

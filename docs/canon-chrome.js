@@ -38,7 +38,7 @@
       nav.appendChild(x);
     });
     var gh = document.createElement("a");
-    gh.href = "https://github.com/grossrisk/statementkit";
+    gh.href = "https://github.com/veratist/statementkit";
     gh.target = "_blank";
     gh.rel = "noopener";
     gh.textContent = "GitHub";

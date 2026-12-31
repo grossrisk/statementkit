@@ -5,8 +5,8 @@
 Parse brokerage statement content into actionable knowledge and numbers.
 
 [![license](assets/badge-license.svg)](LICENSE)&nbsp;
-[![docs](assets/badge-docs.svg)](https://grossrisk.github.io/statementkit/)&nbsp;
-[![release](assets/badge-release.svg)](https://github.com/grossrisk/statementkit/releases)
+[![docs](assets/badge-docs.svg)](https://veratist.github.io/statementkit/)&nbsp;
+[![release](assets/badge-release.svg)](https://github.com/veratist/statementkit/releases)
 
 `rust` · `c` · `python` · `node` · `java` · `go`
 
@@ -29,10 +29,10 @@ statement bytes ──▶ Session(["income", "trades"]) ──▶ compact JSON r
 | language | install |
 |---|---|
 | `python` | `pip install statementkit` |
-| `node` | `npm install statementkit` |
+| `node` | `npm install @veratist/statementkit` |
 | `rust` | `cargo add statementkit` |
-| `java` | `io.github.grossrisk:statementkit:0.7.11` · JDK 22+, natives embedded |
-| `go` | `go get github.com/grossrisk/statementkit/bindings/go` · build the static lib first (see docs) |
+| `java` | `io.github.veratist:statementkit:0.8.0` · JDK 22+, natives embedded |
+| `go` | `go get github.com/veratist/statementkit/bindings/go` · build the static lib first (see docs) |
 | `c` | link `libstatementkit_c.a` against `include/statementkit.h` |
 
 The API is `0.x`: expect additive changes.
@@ -61,13 +61,13 @@ with Session(["holdings", "return-series", "risk-measures"]) as s:
 ```
 
 The same session exists in C, Rust, Node, Go and Java — see the
-[language guides](https://grossrisk.github.io/statementkit/languages/rust.html).
+[language guides](https://veratist.github.io/statementkit/languages/rust.html).
 43 named extractor targets — from `income` and `trades` on statements to
 `holdings` and `risk-measures` on Portfolio Analyst CSV files, plus measure
 targets parameterized by caller-declared knobs
 (`"risk-ratios?rf=0.03"`) — are catalogued with field lists, example
 output, and a statement-family index in the
-[extractor overview](https://grossrisk.github.io/statementkit/extractors.html).
+[extractor overview](https://veratist.github.io/statementkit/extractors.html).
 
 ## Guarantees
 

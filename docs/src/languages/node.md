@@ -1,7 +1,7 @@
 # Node / TypeScript
 
 ```sh
-npm install statementkit
+npm install @veratist/statementkit
 ```
 
 Raw WASM: the C ABI crate compiled to `wasm32-unknown-unknown`, loaded
@@ -17,7 +17,7 @@ so the reader is the same for all of them; only the bytes differ.
 
 ```js
 import { readFile } from "node:fs/promises";
-import { openSession } from "statementkit";
+import { openSession } from "@veratist/statementkit";
 
 const s = await openSession(["income", "trades"]);
 s.feed(new Uint8Array(await readFile("statement.csv")));
@@ -39,7 +39,7 @@ the same session through the same calls:
 
 ```js
 import { readFile } from "node:fs/promises";
-import { openSession } from "statementkit";
+import { openSession } from "@veratist/statementkit";
 
 const s = await openSession(["trades"]);
 s.feed(new Uint8Array(await readFile("tests/fixtures/flex_sample.xml")));
@@ -55,7 +55,7 @@ from `tests/fixtures/` (your app feeds its own statement bytes):
 
 ```js
 import { readFile } from "node:fs/promises";
-import { openSession } from "statementkit";
+import { openSession } from "@veratist/statementkit";
 
 const s = await openSession(["income", "dividends", "trades"]);
 for (const name of ["income_m1", "dividends_m1", "trades_m1"]) {

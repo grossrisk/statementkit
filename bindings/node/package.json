@@ -1,11 +1,23 @@
 {
-  "name": "statementkit",
-  "version": "0.7.11",
+  "name": "@veratist/statementkit",
+  "version": "0.8.0",
   "description": "Parse brokerage statement content into actionable numbers (WASM build of the Rust core)",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/veratist/statementkit.git",
+    "directory": "bindings/node"
+  },
+  "homepage": "https://veratist.github.io/statementkit/",
+  "bugs": {
+    "url": "https://github.com/veratist/statementkit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",

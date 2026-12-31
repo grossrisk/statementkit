@@ -7,16 +7,16 @@
 `sk_wasm_free` exports. Zero npm dependencies, zero native toolchain.
 
 ```js
-import { ready, version } from "statementkit";
+import { ready, version } from "@veratist/statementkit";
 await ready();
-await version();   // "0.7.11"
+await version();   // "0.8.0"
 ```
 
 Streaming session over named targets:
 
 ```js
 import { readFile } from "node:fs/promises";
-import { openSession } from "statementkit";
+import { openSession } from "@veratist/statementkit";
 const s = await openSession(["income", "trades"]);
 s.feed(new Uint8Array(await readFile("statement.csv")));
 s.endFile();

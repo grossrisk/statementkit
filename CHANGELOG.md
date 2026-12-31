@@ -3,7 +3,14 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.8.0 — 2026-12-31
+
+BREAKING: the project moves to the veratist organization — Java coordinate, Go module path and npm package name change.
+
+- repository and docs move to `github.com/veratist/statementkit` and `veratist.github.io/statementkit`.
+- (breaking) Java coordinate moves to `io.github.veratist:statementkit`; `io.github.grossrisk:statementkit` freezes at 0.7.11.
+- (breaking) Go module path moves to `github.com/veratist/statementkit/bindings/go`; earlier tags keep the previous path.
+- (breaking) Node binding publishes as `@veratist/statementkit` on npm; the release workflow publishes it on tag.
 
 Additive: `trades.records[]` exposes fill attributes the parser already reads plus derived `role`, `forex` and `fill_key`; existing keys and values are unchanged.
 
