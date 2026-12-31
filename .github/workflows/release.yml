@@ -189,15 +189,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
       - run: npm run --silent build:wasm
         working-directory: bindings/node
       - run: npm test
         working-directory: bindings/node
-      - run: npm publish --provenance --access public
+      - run: npm publish --access public
         working-directory: bindings/node
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
