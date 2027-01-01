@@ -9,7 +9,7 @@
 ```js
 import { ready, version } from "@veratist/statementkit";
 await ready();
-await version();   // "0.8.0"
+await version();   // "0.8.1"
 ```
 
 Streaming session over named targets:

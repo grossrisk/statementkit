@@ -3,9 +3,13 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
-## Unreleased
+## 0.8.1 — 2027-01-01
+
+Output shapes and values are unchanged; the Go binding builds on macOS and Windows.
 
 - Go binding: per-GOOS cgo `LDFLAGS` (linux, darwin, windows) each link the static archive `libstatementkit_c.a` instead of the cdylib; darwin names the archive path because ld64 has no `-Bstatic`, windows carries the compiler-printed native libs, and the windows/arm64 build adds `-lunwind` from a GOARCH-tagged file. A `go-binding` CI job runs the shared vectors on ubuntu-latest, macos-15, macos-15-intel, windows-2022 (mingw-w64, `x86_64-pc-windows-gnu`) and windows-11-arm (llvm-mingw, `aarch64-pc-windows-gnullvm`).
+- npm publishing uses OIDC trusted publishing: `publish-npm` drops `NODE_AUTH_TOKEN` and `--provenance`, provenance is automatic.
+- README drops the static release badge.
 
 ## 0.8.0 — 2026-12-31
 

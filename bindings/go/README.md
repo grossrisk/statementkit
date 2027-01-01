@@ -34,7 +34,7 @@ repository set `CGO_LDFLAGS=-L<repo>/target/<target>/release` and
 `CGO_ENABLED=1` (with the matching `CC`).
 
 ```go
-statementkit.Version() // "0.8.0"
+statementkit.Version() // "0.8.1"
 ```
 
 Streaming session over named targets:

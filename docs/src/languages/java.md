@@ -6,7 +6,7 @@ Maven Central:
 <dependency>
   <groupId>io.github.veratist</groupId>
   <artifactId>statementkit</artifactId>
-  <version>0.8.0</version>
+  <version>0.8.1</version>
 </dependency>
 ```
 
