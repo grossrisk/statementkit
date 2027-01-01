@@ -5,8 +5,7 @@
 Parse brokerage statement content into actionable knowledge and numbers.
 
 [![license](assets/badge-license.svg)](LICENSE)&nbsp;
-[![docs](assets/badge-docs.svg)](https://veratist.github.io/statementkit/)&nbsp;
-[![release](assets/badge-release.svg)](https://github.com/veratist/statementkit/releases)
+[![docs](assets/badge-docs.svg)](https://veratist.github.io/statementkit/)
 
 `rust` · `c` · `python` · `node` · `java` · `go`
 
@@ -31,7 +30,7 @@ statement bytes ──▶ Session(["income", "trades"]) ──▶ compact JSON r
 | `python` | `pip install statementkit` |
 | `node` | `npm install @veratist/statementkit` |
 | `rust` | `cargo add statementkit` |
-| `java` | `io.github.veratist:statementkit:0.8.0` · JDK 22+, natives embedded |
+| `java` | `io.github.veratist:statementkit` · JDK 22+, natives embedded |
 | `go` | `go get github.com/veratist/statementkit/bindings/go` · build the static lib first (see docs) |
 | `c` | link `libstatementkit_c.a` against `include/statementkit.h` |
 

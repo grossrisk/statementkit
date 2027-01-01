@@ -4,11 +4,12 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
 
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S = "/home/heshiming/.hermes/cache/scratch"
-OUT = "/home/heshiming/assayer/statementkit/assets"
+OUT = os.path.join(REPO, "assets")
 os.makedirs(OUT, exist_ok=True)
 
-css = open("/home/heshiming/assayer/statementkit/docs/fonts.css").read()
+css = open(os.path.join(REPO, "docs/fonts.css")).read()
 faces = re.findall(r"@font-face\s*{([^}]*)}", css)
 def face_font(i, weight, tag):
     b64 = re.search(r'base64,([A-Za-z0-9+/=]+)', faces[i]).group(1)
@@ -136,10 +137,9 @@ open(f"{OUT}/mark.svg", "w").write(mark_svg(64))
 open(f"{OUT}/mark-16.svg", "w").write(mark_svg(16, letter="s", f_ratio=0.72))
 
 # Docs chrome consumes the same tiles; mdBook copies src/ into the book root.
-DOCS = "/home/heshiming/assayer/statementkit/docs/src"
+DOCS = os.path.join(REPO, "docs/src")
 for f in ("mark.svg", "mark-16.svg"):
     shutil.copyfile(f"{OUT}/{f}", f"{DOCS}/{f}")
 logo()
 badge("license", "Apache-2.0", "LICENSE", "badge-license.svg")
 badge("docs", "website", "https://veratist.github.io/statementkit/", "badge-docs.svg")
-badge("release", "0.5.0", "https://github.com/veratist/statementkit/releases", "badge-release.svg")

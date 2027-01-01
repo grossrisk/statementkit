@@ -3,7 +3,7 @@ version: 1
 slug: "readme-md"
 primary_target: "README.md"
 related_targets: ["assets/logo.svg", "assets/mark.svg", "assets/mark-16.svg",
-  "assets/badge-license.svg", "assets/badge-docs.svg", "assets/badge-release.svg"]
+  "assets/badge-license.svg", "assets/badge-docs.svg"]
 ---
 
 # Surface brief — GitHub README
@@ -16,10 +16,10 @@ Visitor: fintech developer deciding whether to adopt, before installing.
 THESIS: the repo front page is the canon world's second surface — the same
 white/hairline/single-blue identity as the docs site, compressed into a
 GitHub card. No popularity figures anywhere (project is early by owner's
-call): badges are facts only — license, docs, version.
+call): badges are facts only — license, docs.
 
 FIRST VIEWPORT: centered lockup (sk tile + Schibsted 700 wordmark), one-line
-tagline, badge row (license / docs / release), language tag row. Then: one
+tagline, badge row (license / docs), language tag row. Then: one
 paragraph, one-line pipeline diagram, install table, one Python example.
 
 ASSETS (committed, self-contained SVG — text converted to paths from the
@@ -45,7 +45,7 @@ light+dark, kerned rows): .impeccable/review/logo-variants{,-2}.html.
 
 ## Guarantees of content truth
 
-Install lines, example, and version taken from docs/src/quickstart.md and
+Install lines and example taken from docs/src/quickstart.md and
 docs/src/languages/*.md. C example deliberately omitted from README (ABI
 names live in the docs' C guide). Disclaimer stays on-surface (footer).
 
