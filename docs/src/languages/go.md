@@ -1,8 +1,30 @@
 # Go
 
-cgo over the static library. In the repository, a plain
-`go test ./...` works right after `cargo build --release -p
-statementkit-c`; the cgo flags are `${SRCDIR}`-relative.
+cgo over the static library. The `#cgo LDFLAGS` lines are per GOOS and
+each selects `libstatementkit_c.a`, never the cdylib: GNU ld uses
+`-Wl,-Bstatic -lstatementkit_c -Wl,-Bdynamic` (linux, windows); ld64 has
+no `-Bstatic`, so the darwin line names
+`${SRCDIR}/../../target/release/libstatementkit_c.a` directly.
+
+## Build
+
+- Linux and macOS: `cargo build --release -p statementkit-c`, then in the
+  repository a plain `cd bindings/go && go test ./...` works (the cgo flags
+  are `${SRCDIR}`-relative to `target/release/`).
+- Windows amd64: mingw-w64 gcc on PATH and the Rust
+  `x86_64-pc-windows-gnu` target (`rustup target add
+  x86_64-pc-windows-gnu`; `cargo build --release --target
+  x86_64-pc-windows-gnu -p statementkit-c`).
+- Windows arm64: llvm-mingw (`aarch64-w64-mingw32-clang`) on PATH and the
+  Rust `aarch64-pc-windows-gnullvm` target (`rustup target add
+  aarch64-pc-windows-gnullvm`; `cargo build --release --target
+  aarch64-pc-windows-gnullvm -p statementkit-c`); the arm64 link adds
+  `-lunwind`.
+
+The Windows targets write to `target/<target>/release/`, so export
+`CGO_ENABLED=1`, the matching `CC` (`x86_64-w64-mingw32-gcc` or
+`aarch64-w64-mingw32-clang`) and
+`CGO_LDFLAGS=-L<repo>/target/<target>/release` before `go test ./...`.
 
 Sentinels: `ErrEmpty`, `ErrInvalid`, `ErrPanic`, `ErrNullInput`
 (the last is unreachable: Go strings cannot be null).
@@ -136,6 +158,18 @@ printed return).
 
 `go get github.com/veratist/statementkit/bindings/go` fetches the
 module; the header ships inside it, the static library does not.
-Build the library (`cargo build --release -p statementkit-c`) and
-export `CGO_LDFLAGS=-L<dir containing libstatementkit_c.a>` when
-building your app. See [API references](../references.md).
+Build the library for the host (see [Build](#build)) and point cgo at it
+with `CGO_ENABLED=1`:
+
+- Linux and Windows: export `CGO_LDFLAGS=-L<dir containing
+  libstatementkit_c.a>`. The `${SRCDIR}/../../target/release` path does
+  not exist in the module zip and linkers ignore the `-L`. Windows also
+  needs `CC` set to the toolchain above (mingw-w64 gcc for amd64,
+  llvm-mingw clang for arm64).
+- macOS: the darwin directive names
+  `${SRCDIR}/../../target/release/libstatementkit_c.a`, which the module
+  zip does not carry, so add a `replace` to a repository checkout whose
+  `target/release` holds the built archive:
+  `replace github.com/veratist/statementkit/bindings/go => <checkout>/bindings/go`.
+
+See [API references](../references.md).

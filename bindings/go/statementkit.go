@@ -4,14 +4,20 @@
 // library links from ../../target/release via ${SRCDIR}-relative flags.
 // From the public module the library is absent (build artifacts are not
 // in the module zip), so export CGO_LDFLAGS=-L<dir containing
-// libstatementkit_c.a> when building. The header ships in include/,
-// kept byte-identical to the ABI header by a gate in
-// scripts/bindings-test.sh.
+// libstatementkit_c.a> when building. On macOS ld64 has no -Bstatic, so
+// the archive is named by path: point a go.mod replace at a repository
+// checkout whose target/release holds the library, or copy the archive
+// to the path the directive names. The header ships in include/, kept
+// byte-identical to the ABI header by a gate in scripts/bindings-test.sh.
 package statementkit
 
 /*
 #cgo CFLAGS: -I${SRCDIR}/include
-#cgo LDFLAGS: -L${SRCDIR}/../../target/release -Wl,-Bstatic -lstatementkit_c -Wl,-Bdynamic -lm -ldl -lpthread
+// GNU ld (linux, mingw-w64): -Bstatic picks the archive over the cdylib.
+#cgo linux LDFLAGS: -L${SRCDIR}/../../target/release -Wl,-Bstatic -lstatementkit_c -Wl,-Bdynamic -lm -ldl -lpthread
+#cgo windows LDFLAGS: -L${SRCDIR}/../../target/release -Wl,-Bstatic -lstatementkit_c -Wl,-Bdynamic -lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp
+// ld64 rejects -Bstatic, so the darwin archive is an explicit input path.
+#cgo darwin LDFLAGS: -L${SRCDIR}/../../target/release ${SRCDIR}/../../target/release/libstatementkit_c.a -lSystem -lc -lm
 #include "statementkit.h"
 #include <stdlib.h>
 */

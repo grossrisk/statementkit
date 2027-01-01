@@ -3,6 +3,10 @@
 Output shapes are part of the public contract: a shape change gets a
 release note here.
 
+## Unreleased
+
+- Go binding: per-GOOS cgo `LDFLAGS` (linux, darwin, windows) each link the static archive `libstatementkit_c.a` instead of the cdylib; darwin names the archive path because ld64 has no `-Bstatic`, windows carries the compiler-printed native libs, and the windows/arm64 build adds `-lunwind` from a GOARCH-tagged file. A `go-binding` CI job runs the shared vectors on ubuntu-latest, macos-15, macos-15-intel, windows-2022 (mingw-w64, `x86_64-pc-windows-gnu`) and windows-11-arm (llvm-mingw, `aarch64-pc-windows-gnullvm`).
+
 ## 0.8.0 — 2026-12-31
 
 BREAKING: the project moves to the veratist organization — Java coordinate, Go module path and npm package name change.
